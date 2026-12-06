@@ -190,11 +190,12 @@ type State struct {
 	Table                        uint32
 	Suspended, Done, MouseActive bool
 	Gamepad                      bool
+	CRT                          settings.CRTMode
 }
 
 func (e *Engine) State() State {
 	m := e.runner.Runtime.Model
-	return State{Tick: e.runner.Ticks, Mode: uint32(m.Mode), Table: uint32(m.Selected), Suspended: e.runner.Suspended, Done: e.runner.Done, MouseActive: e.MouseActive(), Gamepad: e.pad.Connected()}
+	return State{Tick: e.runner.Ticks, Mode: uint32(m.Mode), Table: uint32(m.Selected), Suspended: e.runner.Suspended, Done: e.runner.Done, MouseActive: e.MouseActive(), Gamepad: e.pad.Connected(), CRT: m.Settings.CRT}
 }
 
 // Close completes the shared frontend shutdown, including settings persistence.

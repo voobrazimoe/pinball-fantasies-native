@@ -5,6 +5,7 @@
 #import "gamepad.h"
 #include <stdio.h>
 static const char *pacingPath;
+static NSString *const fullscreenPreference=@"Fullscreen";
 #ifdef PF_DEMODEV
 static const char *demoPath, *canonicalPath, *demoLogPath;
 extern uint64_t pf_engine_create_demo(char *,char *,char *,int64_t,char *,uint32_t);
@@ -145,6 +146,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     dispatch_source_set_timer(_timer,_focused?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
         NSEC_PER_SEC/120,0);
     dispatch_resume(_timer);
+    if ([NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference]) [self toggleFullscreen:nil];
     [self step];
 }
 - (void)sleeping:(BOOL)sleeping { _sleeping=sleeping; [self syncFocus]; }
@@ -207,10 +209,13 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
            main-thread time that AppKit needs for keyboard dispatch and drawing.
            Expose/resize draws use the view's retained copy without an engine call. */
         if (!_haveFrame || ticks!=_frameTicks) {
-            uint8_t *pixels; int32_t width,height,stride;
+            uint8_t *pixels; int32_t width,height,stride,sourceWidth,sourceHeight;
             start=[self now];
-            [self check:pf_engine_frame(_engine,&pixels,&width,&height,&stride)];
-            if (![_view acceptPixels:pixels width:width height:height stride:stride])
+            NSSize drawable=(flags&PF_STATE_CRT) ? [_view convertRectToBacking:_view.bounds].size : NSZeroSize;
+            int32_t result=pf_engine_display_frame(_engine,(int32_t)drawable.width,(int32_t)drawable.height,
+                &pixels,&width,&height,&stride,&sourceWidth,&sourceHeight);
+            if (result!=PF_OK) { [self check:result]; return; }
+            if (![_view acceptPixels:pixels width:width height:height stride:stride sourceWidth:sourceWidth sourceHeight:sourceHeight])
                 [self fail:@"Invalid framebuffer or insufficient memory"];
             _frameTicks=ticks; _haveFrame=YES; _frames++;
             if (_pacing) _frameTime=fmax(_frameTime,([self now]-start)/1e6);
@@ -312,8 +317,16 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     if (_input.fullscreenPending) return;
     _input.fullscreenPending=true; [_window toggleFullScreen:nil];
 }
-- (void)windowDidEnterFullScreen:(NSNotification *)n { (void)n; pf_input_fullscreen_done(&_input); [self syncFocus]; }
-- (void)windowDidExitFullScreen:(NSNotification *)n { (void)n; pf_input_fullscreen_done(&_input); [self syncFocus]; }
+- (void)windowDidEnterFullScreen:(NSNotification *)n {
+    (void)n;
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:fullscreenPreference];
+    pf_input_fullscreen_done(&_input); [self syncFocus];
+}
+- (void)windowDidExitFullScreen:(NSNotification *)n {
+    (void)n;
+    [NSUserDefaults.standardUserDefaults setBool:NO forKey:fullscreenPreference];
+    pf_input_fullscreen_done(&_input); [self syncFocus];
+}
 - (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
 - (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
 - (void)windowDidBecomeKey:(NSNotification *)n { (void)n; [self syncFocus]; }

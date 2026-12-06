@@ -11,7 +11,10 @@ static void pf_deliver(pf_pcm_sink sink, void *ctx, const uint8_t *p, uint32_t n
 */
 import "C"
 import (
+	"image"
+	"pinballfantasies/internal/crt"
 	"pinballfantasies/internal/engine"
+	"pinballfantasies/internal/settings"
 	"sync"
 	"unsafe"
 )
@@ -21,6 +24,7 @@ type instance struct {
 	engine   *engine.Engine
 	frame    unsafe.Pointer
 	capacity int
+	crt      crt.Renderer
 }
 
 var registry = struct {
@@ -157,25 +161,40 @@ func pf_engine_frame(h C.uint64_t, p **C.uint8_t, w, height, stride *C.int32_t) 
 		return C.PF_INVALID
 	}
 	return invoke(h, func(i *instance) C.int32_t {
-		frame := i.engine.Frame()
-		n := len(frame.Pix)
-		if n > i.capacity {
-			buf := C.realloc(i.frame, C.size_t(n))
-			if buf == nil {
-				return C.PF_ERROR
-			}
-			i.frame = buf
-			i.capacity = n
-		}
-		if n > 0 {
-			C.memcpy(i.frame, unsafe.Pointer(&frame.Pix[0]), C.size_t(n))
-		}
-		*p = (*C.uint8_t)(i.frame)
-		*w = C.int32_t(frame.Rect.Dx())
-		*height = C.int32_t(frame.Rect.Dy())
-		*stride = C.int32_t(frame.Stride)
-		return C.PF_OK
+		return i.copyFrame(i.engine.Frame(), p, w, height, stride)
 	})
+}
+
+//export pf_engine_display_frame
+func pf_engine_display_frame(h C.uint64_t, dw, dh C.int32_t, p **C.uint8_t, w, height, stride, sw, sh *C.int32_t) C.int32_t {
+	if dw < 0 || dh < 0 || p == nil || w == nil || height == nil || stride == nil || sw == nil || sh == nil {
+		return C.PF_INVALID
+	}
+	return invoke(h, func(i *instance) C.int32_t {
+		source := i.engine.Frame()
+		*sw, *sh = C.int32_t(source.Rect.Dx()), C.int32_t(source.Rect.Dy())
+		frame := i.crt.Frame(source, image.Pt(int(dw), int(dh)), i.engine.State().CRT)
+		return i.copyFrame(frame, p, w, height, stride)
+	})
+}
+
+func (i *instance) copyFrame(frame *image.RGBA, p **C.uint8_t, w, h, stride *C.int32_t) C.int32_t {
+	n := len(frame.Pix)
+	if n > i.capacity {
+		buf := C.realloc(i.frame, C.size_t(n))
+		if buf == nil {
+			return C.PF_ERROR
+		}
+		i.frame = buf
+		i.capacity = n
+	}
+	if n > 0 {
+		C.memcpy(i.frame, unsafe.Pointer(&frame.Pix[0]), C.size_t(n))
+	}
+	*p = (*C.uint8_t)(i.frame)
+	*w, *h = C.int32_t(frame.Rect.Dx()), C.int32_t(frame.Rect.Dy())
+	*stride = C.int32_t(frame.Stride)
+	return C.PF_OK
 }
 
 //export pf_engine_state
@@ -200,6 +219,9 @@ func pf_engine_state(h C.uint64_t, tick *C.uint64_t, mode, table, flags *C.uint3
 		}
 		if s.Gamepad {
 			*flags |= 8
+		}
+		if s.CRT != settings.CRTOff {
+			*flags |= C.PF_STATE_CRT
 		}
 		return C.PF_OK
 	})

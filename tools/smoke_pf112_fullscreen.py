@@ -159,6 +159,7 @@ with tempfile.TemporaryDirectory(prefix='pf6-smoke-') as scores:
    assert ('fullscreen='+str(expected).lower()) in transitions[0],transitions
    assert not any(l.startswith('PF6: ') for l in lines[start:]),'shortcut Enter leaked into frontend'
    assert Path(scores,'PINBALL.CFG').read_bytes()==before,'fullscreen modified config'
+   assert Path(scores,'fullscreen.cfg').read_text()==f'{int(expected)}\n','fullscreen preference did not save'
    continuity=[l for l in lines[start:] if l.startswith('PF11.2 fullscreen audio lifecycle')]
    assert len(continuity)==1,continuity
    for field in ['clears=','starts=']:
@@ -207,7 +208,7 @@ with tempfile.TemporaryDirectory(prefix='pf6-smoke-') as scores:
   assert subprocess.check_output(['xrandr','--current'],text=True)==desktop_before,'desktop mode/refresh changed'
   print('Xrandr desktop modes/refresh unchanged')
   thread.join(timeout=2)
-  assert os.listdir(scores)==['PINBALL.CFG'],os.listdir(scores)
+  assert set(os.listdir(scores))=={'PINBALL.CFG','fullscreen.cfg'},os.listdir(scores)
   assert Path(scores,'PINBALL.CFG').read_bytes()==b'PFNC'+bytes([1,5,0,1,0,0,0]),'shortcut changed BALLS/config'
   ids={line.split('window ID=')[1].split()[0] for line in lines if 'window ID=' in line}
   assert len(ids)==1,ids

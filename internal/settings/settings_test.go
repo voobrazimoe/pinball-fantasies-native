@@ -17,7 +17,7 @@ func TestRecordAndPersistence(t *testing.T) {
 	source := []byte{1, 1, 2, 1, 1, 0}
 	os.WriteFile(filepath.Join(seed, "PINBALL.CFG"), source, 0600)
 	c, e = s.Load()
-	if e != nil || c != (Config{1, 1, ScrollSoft, 1, 1}) {
+	if e != nil || c != (Config{Balls: 1, Angle: 1, ScrollMode: ScrollSoft, Music: 1, Resolution: 1}) {
 		t.Fatal(c, e)
 	}
 	c.Cycle(2)
@@ -71,7 +71,7 @@ func TestNativeVersionMigrationValidation(t *testing.T) {
 			t.Fatal(legacy, e)
 		}
 		c, e := Decode(raw)
-		if e != nil || c != (Config{1, 1, ScrollSoft, 1, 1}) {
+		if e != nil || c != (Config{Balls: 1, Angle: 1, ScrollMode: ScrollSoft, Music: 1, Resolution: 1}) {
 			t.Fatal(c, e)
 		}
 		if string(c.Bytes()[:4]) != "PFNC" {
@@ -135,5 +135,51 @@ func TestNativeStoreFallbackAndInvalidSave(t *testing.T) {
 	entries, _ := os.ReadDir(s.Directory)
 	if len(entries) != 1 {
 		t.Fatal("atomic temporary file leak")
+	}
+}
+
+func TestCRTWireVersion(t *testing.T) {
+	cfg := Legacy()
+	old := []byte{'P', 'F', 'N', 'C', 2, 6, 0, 1, 2, 0, 1, 1}
+	if got, err := Decode(old); err != nil || got.CRT != CRTLottesFast {
+		t.Fatalf("v2 CRT ON did not migrate to Lottes Fast: %v, %v", got, err)
+	}
+	old[11] = 2
+	if _, err := Decode(old); err == nil {
+		t.Fatal("v2 accepted a CRT profile")
+	}
+	cfg.CRT = CRTHyllian
+	wire := cfg.Bytes()
+	if !bytes.Equal(wire, []byte{'P', 'F', 'N', 'C', 3, 6, 0, 1, 2, 0, 1, 2}) {
+		t.Fatalf("unexpected CRT config %v", wire)
+	}
+	if got, err := Decode(wire); got != cfg || err != nil {
+		t.Fatalf("decode CRT config: %v, %v", got, err)
+	}
+	wire[len(wire)-1] = 4
+	if _, err := Decode(wire); err == nil {
+		t.Fatal("accepted an invalid CRT value")
+	}
+}
+
+func TestFullscreenPreference(t *testing.T) {
+	directory := t.TempDir()
+	game := Store{Directory: directory}
+	if err := game.Save(Legacy()); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := LoadFullscreen(directory); got || err != nil {
+		t.Fatalf("first launch fullscreen = %t, %v", got, err)
+	}
+	for _, value := range []bool{true, false} {
+		if err := SaveFullscreen(directory, value); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := LoadFullscreen(directory); got != value || err != nil {
+			t.Fatalf("relaunch fullscreen = %t, %v, want %t", got, err, value)
+		}
+	}
+	if got, err := game.Load(); got != Legacy() || err != nil {
+		t.Fatalf("fullscreen changed game settings: %v, %v", got, err)
 	}
 }

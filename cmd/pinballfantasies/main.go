@@ -130,7 +130,7 @@ func run() error {
 		} else {
 			defer device.Close()
 		}
-		return platform.ShowFrontend(r, *duration, device)
+		return platform.ShowFrontend(r, *duration, device, optionsDir)
 	}
 	var frame *image.RGBA
 	path := filepath.Join(*data, "TABLE1.PRG")

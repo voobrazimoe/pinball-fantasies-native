@@ -1,12 +1,15 @@
 package platform
 
 import (
+	"fmt"
 	"image"
 	"os"
+	"pinballfantasies/internal/crt"
 	"pinballfantasies/internal/diagnostics"
 	"pinballfantasies/internal/frontend"
 	"pinballfantasies/internal/gamepad"
 	"pinballfantasies/internal/gameplay"
+	"pinballfantasies/internal/settings"
 	"pinballfantasies/internal/source"
 	"runtime"
 	"time"
@@ -15,12 +18,20 @@ import (
 type PhysicsControls struct{ Left, Right, Down, Release, Tilt, MusicToggle bool }
 
 // ShowFrontend drives deterministic 60 Hz INTRO and unchanged 71 Hz table syncs.
-func ShowFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice) error {
-	return showFrontend(r, duration, device, nil)
+func ShowFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice, configDirectory string) error {
+	return showFrontend(r, duration, device, configDirectory, nil)
 }
 
 // pumpHook is used only by the bounded native transition smoke.
-func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice, pumpHook func(*hostWindow)) error {
+func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice, configDirectory string, pumpHook func(*hostWindow)) error {
+	var fullscreen bool
+	if configDirectory != "" {
+		var err error
+		fullscreen, err = settings.LoadFullscreen(configDirectory)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Could not read fullscreen preference:", err)
+		}
+	}
 	first := r.Frame()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -38,13 +49,18 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 	defer audit.Close()
 	runner := source.New(r, time.Now)
 	noPresent := os.Getenv("PF12_NO_PRESENT") == "1"
-	if os.Getenv("PF12_AUDIT_FULLSCREEN") == "1" {
-		if e := host.presentation.ToggleFullscreen(); e != nil {
-			return e
+	auditFullscreen := os.Getenv("PF12_AUDIT_FULLSCREEN") == "1"
+	if fullscreen || auditFullscreen {
+		if err := host.presentation.ToggleFullscreen(); err != nil {
+			if auditFullscreen {
+				return err
+			}
+			fmt.Fprintln(os.Stderr, "Could not restore fullscreen:", err)
 		}
 	}
 	pad := gamepad.New()
 	var padFrame *image.RGBA
+	var displayCRT crt.Renderer
 	present := func() error {
 		start := time.Now()
 		frame := runner.Frame()
@@ -54,12 +70,16 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 			padFrame = composed
 		}
 		frame = composed
+		sourceSize := frame.Rect.Size()
+		if m.Settings.CRT != settings.CRTOff && !noPresent {
+			frame = displayCRT.Frame(frame, host.drawableSize(), m.Settings.CRT)
+		}
 		audit.mark("frame", start, host.presentation.IsFullscreen(), device)
 		if noPresent {
 			return nil
 		}
 		start = time.Now()
-		err := host.Present(frame)
+		err := host.presentFrame(frame, sourceSize)
 		audit.mark("present", start, host.presentation.IsFullscreen(), device)
 		return err
 	}
@@ -224,6 +244,11 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 			pendingFullscreen--
 			if err := host.ToggleFullscreen(device); err != nil {
 				return err
+			}
+			if configDirectory != "" {
+				if err := settings.SaveFullscreen(configDirectory, host.presentation.IsFullscreen()); err != nil {
+					fmt.Fprintln(os.Stderr, "Could not save fullscreen preference:", err)
+				}
 			}
 		}
 		// A transition may itself cross source deadlines. Refill before rendering.
