@@ -1,4 +1,5 @@
 #include "a3_host.h"
+#include "crt_shader.h"
 #include "presentation_policy.h"
 #include "presentation_diagnostics.h"
 #include <android/choreographer.h>
@@ -48,7 +49,7 @@ GLuint compileShader(GLenum type, const char* source) {
     return 0U;
 }
 
-GLuint createProgram() {
+GLuint createProgram(const char* fragmentShader) {
     constexpr char kVertexShader[] =
             "attribute vec2 aPosition;\n"
             "attribute vec2 aTexCoord;\n"
@@ -57,19 +58,11 @@ GLuint createProgram() {
             "  gl_Position = vec4(aPosition, 0.0, 1.0);\n"
             "  vTexCoord = aTexCoord;\n"
             "}\n";
-    constexpr char kFragmentShader[] =
-            "precision mediump float;\n"
-            "varying vec2 vTexCoord;\n"
-            "uniform sampler2D uTexture;\n"
-            "void main() {\n"
-            "  gl_FragColor = texture2D(uTexture, vTexCoord);\n"
-            "}\n";
-
     const GLuint vertex = compileShader(GL_VERTEX_SHADER, kVertexShader);
     if (vertex == 0U) {
         return 0U;
     }
-    const GLuint fragment = compileShader(GL_FRAGMENT_SHADER, kFragmentShader);
+    const GLuint fragment = compileShader(GL_FRAGMENT_SHADER, fragmentShader);
     if (fragment == 0U) {
         glDeleteShader(vertex);
         return 0U;
@@ -102,6 +95,14 @@ GLuint createProgram() {
     glDeleteProgram(program);
     return 0U;
 }
+
+constexpr char kPlainFragmentShader[] =
+        "precision mediump float;\n"
+        "varying vec2 vTexCoord;\n"
+        "uniform sampler2D uTexture;\n"
+        "void main() {\n"
+        "  gl_FragColor = texture2D(uTexture, vTexCoord);\n"
+        "}\n";
 
 std::vector<std::uint8_t> makeEmptyFrame() {
     std::vector<std::uint8_t> pixels(
@@ -183,10 +184,26 @@ public:
         }
         (void)eglSwapInterval(display_, 1);
 
-        program_ = createProgram();
+        program_ = createProgram(kPlainFragmentShader);
         if (program_ == 0U) {
             detach();
             return false;
+        }
+        // CRT is optional: without its program the plain frame is shown.
+        crtProgram_ = createProgram(crt::kFragmentShader);
+        if (crtProgram_ != 0U) {
+            crtPosition_ = glGetAttribLocation(crtProgram_, "aPosition");
+            crtTexCoord_ = glGetAttribLocation(crtProgram_, "aTexCoord");
+            crtTexture_ = glGetUniformLocation(crtProgram_, "uTexture");
+            crtSource_ = glGetUniformLocation(crtProgram_, "uSource");
+            crtMode_ = glGetUniformLocation(crtProgram_, "uMode");
+            crtStrength_ = glGetUniformLocation(crtProgram_, "uStrength");
+            if (crtPosition_ < 0 || crtTexCoord_ < 0 || crtTexture_ < 0 || crtSource_ < 0 ||
+                crtMode_ < 0 || crtStrength_ < 0) {
+                LOGE("A1_GL_ERROR CRT shader locations missing");
+                glDeleteProgram(crtProgram_);
+                crtProgram_ = 0U;
+            }
         }
         positionLocation_ = glGetAttribLocation(program_, "aPosition");
         texCoordLocation_ = glGetAttribLocation(program_, "aTexCoord");
@@ -235,7 +252,11 @@ public:
             if (program_ != 0U) {
                 glDeleteProgram(program_);
             }
+            if (crtProgram_ != 0U) {
+                glDeleteProgram(crtProgram_);
+            }
         }
+        crtProgram_ = 0U;
         texture_ = 0U;
         program_ = 0U;
         positionLocation_ = -1;
@@ -296,22 +317,20 @@ public:
         int64_t sourceTicks = -1;
         const int64_t engineStart = diagnostic ? presentation::monotonicNs() : 0;
         bool changed = true;
-        a3::DisplayFrame display{surfaceWidth, surfaceHeight};
-        int rasterWidth = 0, rasterHeight = 0;
-        const bool hasFrame = androidEngineFrame(a3::portrait(surfaceWidth, surfaceHeight), pixels_, rasterWidth,
-                                                  rasterHeight, diagnostic ? &sourceTicks : nullptr, &changed, &display);
-        if (hasFrame) { frameWidth_ = display.sourceWidth; frameHeight_ = display.sourceHeight; }
+        int crtProfile = 0;
+        const bool hasFrame = androidEngineFrame(a3::portrait(surfaceWidth, surfaceHeight), pixels_, frameWidth_, frameHeight_,
+                                                  diagnostic ? &sourceTicks : nullptr, &changed, &crtProfile);
         const int64_t uploadStart = diagnostic ? presentation::monotonicNs() : 0;
         if (diagnostic) diagnostics_.engine.add(uploadStart-engineStart);
         if (hasFrame && (changed || !textureCurrent_)) {
             textureCurrent_ = true;
             glBindTexture(GL_TEXTURE_2D, texture_);
-            if (textureWidth_ != rasterWidth || textureHeight_ != rasterHeight) {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
+            if (textureWidth_ != frameWidth_ || textureHeight_ != frameHeight_) {
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, frameWidth_, frameHeight_, 0,
                              GL_RGBA, GL_UNSIGNED_BYTE, pixels_.data());
-                textureWidth_ = rasterWidth; textureHeight_ = rasterHeight;
+                textureWidth_ = frameWidth_; textureHeight_ = frameHeight_;
             } else {
-                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, rasterWidth, rasterHeight,
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, frameWidth_, frameHeight_,
                                 GL_RGBA, GL_UNSIGNED_BYTE, pixels_.data());
             }
         }
@@ -343,20 +362,30 @@ public:
                 -1.0F,  1.0F, 0.0F, 0.0F,
                  1.0F,  1.0F, 1.0F, 0.0F};
 
-        glUseProgram(program_);
+        const bool crtOn = hasFrame && crtProfile > 0 && crtProgram_ != 0U;
+        const GLint position = crtOn ? crtPosition_ : positionLocation_;
+        const GLint texCoord = crtOn ? crtTexCoord_ : texCoordLocation_;
+        glUseProgram(crtOn ? crtProgram_ : program_);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture_);
-        glUniform1i(textureLocation_, 0);
+        if (crtOn) {
+            glUniform1i(crtTexture_, 0);
+            glUniform2f(crtSource_, static_cast<GLfloat>(frameWidth_), static_cast<GLfloat>(frameHeight_));
+            glUniform1i(crtMode_, crtProfile);
+            glUniform1f(crtStrength_, crt::strength(frameHeight_, viewportHeight));
+        } else {
+            glUniform1i(textureLocation_, 0);
+        }
         glBindBuffer(GL_ARRAY_BUFFER, 0U);
-        glEnableVertexAttribArray(static_cast<GLuint>(positionLocation_));
-        glEnableVertexAttribArray(static_cast<GLuint>(texCoordLocation_));
-        glVertexAttribPointer(static_cast<GLuint>(positionLocation_), 2, GL_FLOAT, GL_FALSE,
+        glEnableVertexAttribArray(static_cast<GLuint>(position));
+        glEnableVertexAttribArray(static_cast<GLuint>(texCoord));
+        glVertexAttribPointer(static_cast<GLuint>(position), 2, GL_FLOAT, GL_FALSE,
                               4 * static_cast<GLsizei>(sizeof(GLfloat)), kVertices);
-        glVertexAttribPointer(static_cast<GLuint>(texCoordLocation_), 2, GL_FLOAT, GL_FALSE,
+        glVertexAttribPointer(static_cast<GLuint>(texCoord), 2, GL_FLOAT, GL_FALSE,
                               4 * static_cast<GLsizei>(sizeof(GLfloat)), kVertices + 2);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-        glDisableVertexAttribArray(static_cast<GLuint>(positionLocation_));
-        glDisableVertexAttribArray(static_cast<GLuint>(texCoordLocation_));
+        glDisableVertexAttribArray(static_cast<GLuint>(position));
+        glDisableVertexAttribArray(static_cast<GLuint>(texCoord));
 
         const int64_t swapStart = diagnostic ? presentation::monotonicNs() : 0;
         if (diagnostic) diagnostics_.draw.add(swapStart-drawStart);
@@ -430,6 +459,8 @@ private:
     GLint positionLocation_ = -1;
     GLint texCoordLocation_ = -1;
     GLint textureLocation_ = -1;
+    GLuint crtProgram_ = 0U;
+    GLint crtPosition_ = -1, crtTexCoord_ = -1, crtTexture_ = -1, crtSource_ = -1, crtMode_ = -1, crtStrength_ = -1;
     int lastSurfaceWidth_ = -1;
     int lastSurfaceHeight_ = -1;
     bool firstFrame_ = true;

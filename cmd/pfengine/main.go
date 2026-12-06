@@ -221,7 +221,7 @@ func pf_engine_state(h C.uint64_t, tick *C.uint64_t, mode, table, flags *C.uint3
 			*flags |= 8
 		}
 		if s.CRT != settings.CRTOff {
-			*flags |= C.PF_STATE_CRT
+			*flags |= C.PF_STATE_CRT | C.uint32_t(s.CRT)<<5
 		}
 		return C.PF_OK
 	})
