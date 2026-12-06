@@ -25,11 +25,10 @@ deferred with DMO1. Nothing changes release versions, tags, assets or publicatio
 
 ## Identity and provenance
 
-Current private inputs were read from `/Users/mess/work/Pinballs/pinbfan` and
-canonical A from `/Users/mess/work/PINBALLF`. The earlier private audit is
-`/Users/mess/work/Pinballs-audit-2026-10-06/REPORT.ru.md`, with its
-`final-comparison.json` and `archive-evidence.json`. Runtime inputs were hashed
-again in this task; the source archive itself was not fetched or revalidated.
+The private inputs came from the local `pinbfan` folder and canonical A from
+the local `PINBALLF` folder. The earlier private audit contains `REPORT.ru.md`,
+`final-comparison.json` and `archive-evidence.json`. This pass recalculated the
+runtime input hashes and reused the earlier source archive evidence.
 
 The five-file runtime fingerprint is
 `e7d9aaedf4f06f67d1553d88be0b0f87568bb1da49344b1a7f070f37c160809e`.
