@@ -24,7 +24,7 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	v.sidebarInfo(out, m.SidebarTick, v.Art.OptionsInfo)
 	values := m.Settings.Values()
-	rows := []string{"OPTIONS MENU", "", "  BALLS:        " + values[0], "  ANGLE:        " + values[1], "  SCROLLING:    " + values[2], "  MUSIC:        " + values[3], "  RESOLUTION:   " + values[4], "  CRT:       " + values[5], "  SAVE AND EXIT         "}
+	rows := []string{"OPTIONS MENU", "", "  BALLS:        " + values[0], "  ANGLE:        " + values[1], "  SCROLLING:    " + values[2], "  MUSIC:        " + values[3], "  RESOLUTION:   " + values[4], "  CRT:          " + values[5], "  SAVE AND EXIT         "}
 	font := v.Art.Font
 	level := 63
 	if m.OptionTick < 45 && !m.OptionsLeaving {

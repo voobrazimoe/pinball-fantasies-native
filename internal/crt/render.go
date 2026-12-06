@@ -3,6 +3,7 @@
 package crt
 
 import (
+	"bytes"
 	"image"
 	"math"
 	"pinballfantasies/internal/settings"
@@ -12,9 +13,11 @@ const (
 	weightUnit = 256
 	linearMax  = 4095
 	beamLevels = 8
-	// Bound work on high-DPI displays. The native presenter scales this raster
-	// to its viewport, and the beam is softened at the raster's sampling rate.
-	maxPixels = 820000
+	// Bound work on high-DPI displays. Above the budget the raster is an exact
+	// integer fraction of the on-screen size, so the presenter's nearest-neighbor
+	// scaling repeats every raster row the same number of times and scanlines
+	// stay even. 1920x1080 and smaller screens are filtered at native size.
+	maxPixels = 1600000
 )
 
 type horizontalTap struct {
@@ -39,6 +42,10 @@ type Renderer struct {
 	y                   []verticalTap
 	rows                []linearRGB
 	result              *image.RGBA
+	// The last filtered source, kept to skip work when a host presents the
+	// same frame again at a display refresh between 60/71 Hz source ticks.
+	previous []byte
+	valid    bool
 }
 
 func LogicalSize(source image.Point) image.Point {
@@ -50,11 +57,14 @@ func LogicalSize(source image.Point) image.Point {
 
 func rasterSize(source, drawable image.Point) image.Point {
 	logical := LogicalSize(source)
+	// The same letterbox the hosts apply to the logical frame.
 	scale := math.Min(float64(drawable.X)/float64(logical.X), float64(drawable.Y)/float64(logical.Y))
-	if area := scale * scale * float64(logical.X) * float64(logical.Y); area > maxPixels {
-		scale *= math.Sqrt(maxPixels / area)
+	screen := image.Pt(max(1, int(float64(logical.X)*scale)), max(1, int(float64(logical.Y)*scale)))
+	factor := 1
+	for screen.X/factor*(screen.Y/factor) > maxPixels {
+		factor++
 	}
-	return image.Pt(max(1, int(float64(logical.X)*scale)), max(1, int(float64(logical.Y)*scale)))
+	return image.Pt(max(1, screen.X/factor), max(1, screen.Y/factor))
 }
 
 // Frame returns an opaque presentation raster valid through the next call.
@@ -68,34 +78,75 @@ func (r *Renderer) Frame(src *image.RGBA, drawable image.Point, mode settings.CR
 	if r.mode != mode || r.source != input || r.destination != output {
 		r.configure(input, output, mode)
 	}
-
+	if r.unchanged(src) {
+		return r.result
+	}
 	for y := 0; y < input.Y; y++ {
 		row := src.Pix[y*src.Stride:][:input.X*4]
 		r.filterRow(r.rows[y*output.X:][:output.X], row)
 	}
-	for y, tap := range r.y {
-		a := r.rows[tap.first*output.X:][:output.X]
-		b := r.rows[tap.second*output.X:][:output.X]
-		out := r.result.Pix[y*r.result.Stride:][:output.X*4]
-		for x, first := range a {
-			second := b[x]
-			weightA, weightB := tap.weightFirst[0], tap.weightSecond[0]
-			if mode == settings.CRTHyllian {
-				weightA = tap.weightFirst[beamIndex(first)]
-				weightB = tap.weightSecond[beamIndex(second)]
-			}
-			i := x * 4
-			out[i] = encodeLinear(first.r, second.r, weightA, weightB)
-			out[i+1] = encodeLinear(first.g, second.g, weightA, weightB)
-			out[i+2] = encodeLinear(first.b, second.b, weightA, weightB)
-			out[i+3] = 255
+	for y := range r.y {
+		r.verticalRow(y)
+	}
+	r.valid = true
+	return r.result
+}
+
+// unchanged compares the source with the last filtered one and remembers it.
+func (r *Renderer) unchanged(src *image.RGBA) bool {
+	size := src.Rect.Size()
+	width := size.X * 4
+	same := r.valid && len(r.previous) == width*size.Y
+	r.previous = r.previous[:0]
+	if cap(r.previous) < width*size.Y {
+		r.previous = make([]byte, 0, width*size.Y)
+		same = false
+	}
+	previous := r.previous[:width*size.Y]
+	for y := 0; y < size.Y; y++ {
+		row := src.Pix[y*src.Stride:][:width]
+		if same && !bytes.Equal(previous[y*width:][:width], row) {
+			same = false
+		}
+		if !same {
+			copy(previous[y*width:], row)
 		}
 	}
-	return r.result
+	r.previous = previous
+	return same
+}
+
+func (r *Renderer) verticalRow(y int) {
+	tap := r.y[y]
+	width := r.destination.X
+	a := r.rows[tap.first*width:][:width]
+	b := r.rows[tap.second*width:][:width]
+	out := r.result.Pix[y*r.result.Stride:][:width*4]
+	if r.mode == settings.CRTHyllian {
+		for x, first := range a {
+			second := b[x]
+			blend(out[x*4:x*4+4:x*4+4], first, second, tap.weightFirst[beamIndex(first)], tap.weightSecond[beamIndex(second)])
+		}
+		return
+	}
+	weightA, weightB := tap.weightFirst[0], tap.weightSecond[0]
+	for x, first := range a {
+		blend(out[x*4:x*4+4:x*4+4], first, b[x], weightA, weightB)
+	}
+}
+
+// blend mixes two linear samples. Vertical weights are never negative.
+func blend(out []byte, first, second linearRGB, weightA, weightB int) {
+	a, b := uint32(weightA), uint32(weightB)
+	out[0] = toDisplay[min(linearMax, (uint32(first.r)*a+uint32(second.r)*b+weightUnit/2)>>8)]
+	out[1] = toDisplay[min(linearMax, (uint32(first.g)*a+uint32(second.g)*b+weightUnit/2)>>8)]
+	out[2] = toDisplay[min(linearMax, (uint32(first.b)*a+uint32(second.b)*b+weightUnit/2)>>8)]
+	out[3] = 255
 }
 
 func (r *Renderer) configure(input, output image.Point, mode settings.CRTMode) {
 	r.source, r.destination, r.mode = input, output, mode
+	r.valid = false
 	if r.result == nil || r.result.Rect.Size() != output {
 		r.result = image.NewRGBA(image.Rectangle{Max: output})
 	}
@@ -235,11 +286,6 @@ func horizontalChannel(row []byte, tap horizontalTap, channel int, antiRing bool
 func beamIndex(color linearRGB) int {
 	// A bright channel is enough to widen the beam on a saturated highlight.
 	return int(max(color.r, color.g, color.b)) * beamLevels / (linearMax + 1)
-}
-
-func encodeLinear(first, second uint16, weightA, weightB int) byte {
-	value := (int(first)*weightA + int(second)*weightB + weightUnit/2) / weightUnit
-	return toDisplay[min(linearMax, max(0, value))]
 }
 
 var toLinear = func() [256]int {

@@ -75,3 +75,30 @@ func BenchmarkCRTFullTable(b *testing.B) {
 		})
 	}
 }
+
+func TestCRTRasterIsIntegerFractionOfScreen(t *testing.T) {
+	// 4K: the 640x480 logical frame fills 2880x2160; the raster is exactly half.
+	if got := rasterSize(image.Pt(640, 240), image.Pt(3840, 2160)); got != image.Pt(1440, 1080) {
+		t.Fatalf("4K raster = %v", got)
+	}
+	// 1080p is filtered at the size it is shown.
+	if got := rasterSize(image.Pt(320, 240), image.Pt(1920, 1080)); got != image.Pt(1440, 1080) {
+		t.Fatalf("1080p raster = %v", got)
+	}
+}
+
+func TestCRTReusesUnchangedSource(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 16, 12))
+	var renderer Renderer
+	drawable := image.Pt(64, 48)
+	first := bytes.Clone(renderer.Frame(src, drawable, settings.CRTLottesFast).Pix)
+	if !bytes.Equal(renderer.Frame(src, drawable, settings.CRTLottesFast).Pix, first) {
+		t.Fatal("unchanged source changed the raster")
+	}
+	for i := range src.Pix {
+		src.Pix[i] = 255
+	}
+	if bytes.Equal(renderer.Frame(src, drawable, settings.CRTLottesFast).Pix, first) {
+		t.Fatal("a changed source reused the previous raster")
+	}
+}

@@ -28,7 +28,7 @@ const (
 	CRTPiLite
 )
 
-var crtNames = [...]string{"OFF", "LOTTES FAST", "HYLLIAN", "PI LITE"}
+var crtNames = [...]string{"OFF    ", "LOTTES ", "HYLLIAN", "PI     "}
 
 // Config contains native settings only. DOS S_MODE belongs to LegacyRecord.
 type Config struct {

@@ -96,7 +96,7 @@ type Model struct {
 	selectionDelay                   int
 	OptionsPending                   bool
 	OptionsOrigin                    Mode
-	optionEntryCRT                   settings.CRTMode
+	optionEntry                      settings.Config
 
 	Settings                             settings.Config
 	SettingsStore                        *settings.Store
@@ -431,7 +431,7 @@ func (m *Model) Update(in Input) error {
 				}
 				fallthrough
 			case Escape:
-				if m.Settings.CRT != m.optionEntryCRT {
+				if m.Settings != m.optionEntry {
 					m.saveSettings()
 				}
 				m.OptionsLeaving = true
@@ -747,7 +747,7 @@ func storageWarning(what string, e error) {
 
 func (m *Model) openOptions() {
 	m.OptionsOrigin = m.Mode
-	m.optionEntryCRT = m.Settings.CRT
+	m.optionEntry = m.Settings
 	m.Mode = Options
 	m.OptionRow = 0
 	m.OptionTick = 0
