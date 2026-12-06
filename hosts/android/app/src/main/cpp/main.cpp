@@ -296,18 +296,22 @@ public:
         int64_t sourceTicks = -1;
         const int64_t engineStart = diagnostic ? presentation::monotonicNs() : 0;
         bool changed = true;
-        const bool hasFrame = androidEngineFrame(a3::portrait(surfaceWidth, surfaceHeight), pixels_, frameWidth_, frameHeight_, diagnostic ? &sourceTicks : nullptr, &changed);
+        a3::DisplayFrame display{surfaceWidth, surfaceHeight};
+        int rasterWidth = 0, rasterHeight = 0;
+        const bool hasFrame = androidEngineFrame(a3::portrait(surfaceWidth, surfaceHeight), pixels_, rasterWidth,
+                                                  rasterHeight, diagnostic ? &sourceTicks : nullptr, &changed, &display);
+        if (hasFrame) { frameWidth_ = display.sourceWidth; frameHeight_ = display.sourceHeight; }
         const int64_t uploadStart = diagnostic ? presentation::monotonicNs() : 0;
         if (diagnostic) diagnostics_.engine.add(uploadStart-engineStart);
         if (hasFrame && (changed || !textureCurrent_)) {
             textureCurrent_ = true;
             glBindTexture(GL_TEXTURE_2D, texture_);
-            if (textureWidth_ != frameWidth_ || textureHeight_ != frameHeight_) {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, frameWidth_, frameHeight_, 0,
+            if (textureWidth_ != rasterWidth || textureHeight_ != rasterHeight) {
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, rasterWidth, rasterHeight, 0,
                              GL_RGBA, GL_UNSIGNED_BYTE, pixels_.data());
-                textureWidth_ = frameWidth_; textureHeight_ = frameHeight_;
+                textureWidth_ = rasterWidth; textureHeight_ = rasterHeight;
             } else {
-                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, frameWidth_, frameHeight_,
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, rasterWidth, rasterHeight,
                                 GL_RGBA, GL_UNSIGNED_BYTE, pixels_.data());
             }
         }

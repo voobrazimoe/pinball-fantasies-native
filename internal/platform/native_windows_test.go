@@ -321,7 +321,7 @@ func TestNativeWin32FocusPause(t *testing.T) {
 		}
 	}
 	stage := 0
-	err = showFrontend(r, time.Second, nil, func(h *hostWindow) {
+	err = showFrontend(r, time.Second, nil, "", func(h *hostWindow) {
 		switch stage {
 		case 0:
 			windowProc(h.hwnd, 0x8, 0, 0)
@@ -401,7 +401,7 @@ func TestNativeFullscreenMusicTransitions(t *testing.T) {
 			count := 0
 			var hwnd uintptr
 			var geometry WindowGeometry
-			err = showFrontend(r, 10*time.Second, a, func(h *hostWindow) {
+			err = showFrontend(r, 10*time.Second, a, "", func(h *hostWindow) {
 				if hwnd == 0 {
 					hwnd = h.hwnd
 					// Keep the window away from desktop-manager edge snapping in Wine.

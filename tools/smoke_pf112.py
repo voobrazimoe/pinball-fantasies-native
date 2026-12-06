@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory(prefix='pf6-smoke-') as scores:
   press('Down');press('Down')
   for _ in range(3):press('Return') # HARD -> MEDIUM -> SOFT -> OFF
   screenshot('options-off')
-  press('Down');press('Down');press('Down')
+  press('Down');press('Down');press('Down');press('Down')
   press('Return','PF6: selector (table 1)')
   for table in range(1,5):
    press('F'+str(table),'PF6: table attract (table %d)'%table);press('Return','PF6: playing (table %d)'%table)

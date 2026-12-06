@@ -99,7 +99,7 @@ type hostWindow struct {
 	inputLog                                 *os.File
 	events                                   []hostEvent
 	pixels                                   []byte
-	size                                     image.Point
+	size, bitmapSize                         image.Point
 	saved                                    placement
 	style                                    uintptr
 	err                                      error
@@ -362,14 +362,23 @@ func (h *hostWindow) Event() hostEvent {
 }
 func (h *hostWindow) Held() int { return h.refreshInput("held", 0, 0, false) }
 func (h *hostWindow) Present(f *image.RGBA) error {
+	return h.presentFrame(f, f.Rect.Size())
+}
+func (h *hostWindow) drawableSize() image.Point {
+	var client rect
+	up("GetClientRect").Call(h.hwnd, uintptr(unsafe.Pointer(&client)))
+	return image.Pt(int(client.Right), int(client.Bottom))
+}
+func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 	if h.err != nil {
 		return h.err
 	}
-	if h.size != f.Rect.Size() {
+	if h.size != sourceSize {
 		h.surfaceNeedsClear = true
-		diagnostics.Printf("PF12 presentation %dx%d window ID=%d fullscreen=%t\n", f.Rect.Dx(), f.Rect.Dy(), h.hwnd, h.presentation.IsFullscreen())
+		diagnostics.Printf("PF12 presentation %dx%d window ID=%d fullscreen=%t\n", sourceSize.X, sourceSize.Y, h.hwnd, h.presentation.IsFullscreen())
 	}
-	h.size = f.Rect.Size()
+	h.size = sourceSize
+	h.bitmapSize = f.Rect.Size()
 	h.pixels = frameBGRA(h.pixels, f)
 	h.dirty = true
 	if err := h.draw(); err != nil {
@@ -508,8 +517,8 @@ func (h *hostWindow) drawDC(dc uintptr) error {
 			return err
 		}
 		dst := aspectRect(size, logicalSize(h.size))
-		bi := bitmapInfo{Size: 40, Width: int32(h.size.X), Height: -int32(h.size.Y), Planes: 1, Bits: 32}
-		v, _, e := h.drawCall(callTimes, "StretchDIBits", h.surfaceDC, uintptr(dst.Min.X), uintptr(dst.Min.Y), uintptr(dst.Dx()), uintptr(dst.Dy()), 0, 0, uintptr(h.size.X), uintptr(h.size.Y), uintptr(unsafe.Pointer(&h.pixels[0])), uintptr(unsafe.Pointer(&bi)), 0, 0xcc0020)
+		bi := bitmapInfo{Size: 40, Width: int32(h.bitmapSize.X), Height: -int32(h.bitmapSize.Y), Planes: 1, Bits: 32}
+		v, _, e := h.drawCall(callTimes, "StretchDIBits", h.surfaceDC, uintptr(dst.Min.X), uintptr(dst.Min.Y), uintptr(dst.Dx()), uintptr(dst.Dy()), 0, 0, uintptr(h.bitmapSize.X), uintptr(h.bitmapSize.Y), uintptr(unsafe.Pointer(&h.pixels[0])), uintptr(unsafe.Pointer(&bi)), 0, 0xcc0020)
 		runtime.KeepAlive(h.pixels)
 		if v == 0 || uint32(v) == 0xffffffff {
 			return apiError("offscreen StretchDIBits", e)

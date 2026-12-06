@@ -283,6 +283,11 @@ static void frameTests(void) {
     view.frame=NSMakeRect(0,0,4,8); [view layout];
     assert(frame.frame.size.width==4 && frame.frame.size.height==3 && frame.frame.origin.y==2.5);
     assert(![frame animationForKey:@"contents"] && ![frame animationForKey:@"bounds"]);
+    uint8_t rows[24]={0};
+    assert([view acceptPixels:rows width:2 height:3 stride:8 sourceWidth:1 sourceHeight:2]);
+    [view updateLayer];
+    CGImageRef crt=(__bridge CGImageRef)frame.contents;
+    assert(CGImageGetHeight(crt)==3 && frame.frame.size.width==4 && frame.frame.size.height==8);
     puts("PASS layer presenter: immutable frames, orientation, nearest colours, bars, selector aspect, resize without animation");
 }
 static void abiTests(void) {

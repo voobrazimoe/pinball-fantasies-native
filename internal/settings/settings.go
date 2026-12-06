@@ -2,6 +2,7 @@
 package settings
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,11 +19,23 @@ const (
 	ScrollOff
 )
 
+type CRTMode uint8
+
+const (
+	CRTOff CRTMode = iota
+	CRTLottesFast
+	CRTHyllian
+	CRTPiLite
+)
+
+var crtNames = [...]string{"OFF    ", "LOTTES ", "HYLLIAN", "PI     "}
+
 // Config contains native settings only. DOS S_MODE belongs to LegacyRecord.
 type Config struct {
 	Balls, Angle      byte
 	ScrollMode        ScrollMode
 	Music, Resolution byte
+	CRT               CRTMode
 }
 
 type LegacyRecord struct{ Balls, Angle, Scrolling, Music, Resolution, Mode byte }
@@ -43,20 +56,25 @@ func DecodeLegacy(b []byte) (LegacyRecord, error) {
 	return LegacyRecord{b[0], b[1], b[2], b[3], b[4], b[5]}, nil
 }
 func (r LegacyRecord) Native() Config {
-	return Config{r.Balls, r.Angle, ScrollMode(r.Scrolling), r.Music, r.Resolution}
+	return Config{Balls: r.Balls, Angle: r.Angle, ScrollMode: ScrollMode(r.Scrolling), Music: r.Music, Resolution: r.Resolution}
 }
 func Defaults() Config { return Config{ScrollMode: ScrollMedium} }
 
 // Legacy preserves the accepted high-mode, low-angle, soft-scroll oracles.
 func Legacy() Config { return Config{Angle: 1, ScrollMode: ScrollSoft, Resolution: 1} }
 
-// Native v1: PFNC, version=1, payload length=5, then the five native fields.
-// Future versions may define a different payload; unknown versions are rejected.
+// Native v2 stored CRT on/off. Native v3 stores the selected profile, with
+// Lottes Fast taking the place of the old ON value. OFF can still be saved as v1.
 func (c Config) Bytes() []byte {
-	return []byte{'P', 'F', 'N', 'C', 1, 5, c.Balls, c.Angle, byte(c.ScrollMode), c.Music, c.Resolution}
+	b := []byte{'P', 'F', 'N', 'C', 1, 5, c.Balls, c.Angle, byte(c.ScrollMode), c.Music, c.Resolution}
+	if c.CRT != CRTOff {
+		b[4], b[5] = 3, 6
+		b = append(b, byte(c.CRT))
+	}
+	return b
 }
 func (c Config) Validate() error {
-	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 {
+	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite {
 		return fmt.Errorf("invalid native settings")
 	}
 	return nil
@@ -66,13 +84,25 @@ func Decode(b []byte) (Config, error) {
 		if len(b) < 6 {
 			return Defaults(), fmt.Errorf("truncated native header")
 		}
-		if b[4] != 1 {
-			return Defaults(), fmt.Errorf("unsupported native config version %d", b[4])
+		version := b[4]
+		payload := 6
+		switch version {
+		case 1:
+			payload = 5
+		case 2, 3:
+		default:
+			return Defaults(), fmt.Errorf("unsupported native config version %d", version)
 		}
-		if b[5] != 5 || len(b) != 11 {
+		if int(b[5]) != payload || len(b) != 6+payload {
 			return Defaults(), fmt.Errorf("invalid native payload length")
 		}
-		c := Config{b[6], b[7], ScrollMode(b[8]), b[9], b[10]}
+		c := Config{Balls: b[6], Angle: b[7], ScrollMode: ScrollMode(b[8]), Music: b[9], Resolution: b[10]}
+		if version >= 2 {
+			if version == 2 && b[11] > 1 {
+				return Defaults(), fmt.Errorf("invalid native CRT value %d", b[11])
+			}
+			c.CRT = CRTMode(b[11])
+		}
 		if e := c.Validate(); e != nil {
 			return Defaults(), e
 		}
@@ -85,6 +115,10 @@ func Decode(b []byte) (Config, error) {
 	return r.Native(), nil // Both DOS COLOR and MONO import to native COLOR.
 }
 func (c *Config) Cycle(row int) {
+	if row == 5 {
+		c.CRT = (c.CRT + 1) % CRTMode(len(crtNames))
+		return
+	}
 	if row == 2 {
 		c.ScrollMode = (c.ScrollMode + 1) % 4
 		return
@@ -97,8 +131,8 @@ func (c *Config) Cycle(row int) {
 		*field = (*field + 1) % 2
 	}
 }
-func (c Config) Values() [5]string {
-	return [5]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution]}
+func (c Config) Values() [6]string {
+	return [6]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT]}
 }
 
 // FieldHeight is the source camera viewport, even when native OFF hides it.
@@ -170,18 +204,50 @@ func (s Store) Load() (Config, error) {
 	return c, nil
 }
 func (s Store) Save(c Config) error {
-	if _, e := Decode(c.Bytes()); e != nil {
+	if e := c.Validate(); e != nil {
 		return e
 	}
-	if e := os.MkdirAll(s.Directory, 0700); e != nil {
+	return saveFile(s.Directory, "PINBALL.CFG", c.Bytes())
+}
+
+const fullscreenName = "fullscreen.cfg"
+
+func LoadFullscreen(directory string) (bool, error) {
+	b, err := os.ReadFile(filepath.Join(directory, fullscreenName))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	switch string(b) {
+	case "1\n":
+		return true, nil
+	case "0\n":
+		return false, nil
+	default:
+		return false, fmt.Errorf("invalid fullscreen preference in %s", fullscreenName)
+	}
+}
+
+func SaveFullscreen(directory string, fullscreen bool) error {
+	value := "0\n"
+	if fullscreen {
+		value = "1\n"
+	}
+	return saveFile(directory, fullscreenName, []byte(value))
+}
+
+func saveFile(directory, name string, b []byte) error {
+	if e := os.MkdirAll(directory, 0700); e != nil {
 		return e
 	}
-	f, e := os.CreateTemp(s.Directory, ".options-*")
+	f, e := os.CreateTemp(directory, ".options-*")
 	if e != nil {
 		return e
 	}
 	defer os.Remove(f.Name())
-	_, e = f.Write(c.Bytes())
+	_, e = f.Write(b)
 	if e == nil {
 		e = f.Sync()
 	}
@@ -192,5 +258,5 @@ func (s Store) Save(c Config) error {
 	if ce != nil {
 		return ce
 	}
-	return os.Rename(f.Name(), filepath.Join(s.Directory, "PINBALL.CFG"))
+	return os.Rename(f.Name(), filepath.Join(directory, name))
 }

@@ -101,7 +101,7 @@ func TestOptionsControlsPersistenceAndAudioContinuity(t *testing.T) {
 			for i := 0; i < 5; i++ {
 				input = append(input, Enter, Down)
 			}
-			input = append(input, Enter)
+			input = append(input, Down, Enter) // skip CRT and keep the original settings journey
 			for i := 0; i < 41; i++ {
 				input = append(input, 0)
 			}
@@ -346,19 +346,72 @@ func TestOptionsVisualRowsAndDefaults(t *testing.T) {
 	runKey(t, r, F5)
 	runTicks(t, r, 46)
 	checkpoint(t, "options-defaults", r.Frame())
-	for row := 0; row < 6; row++ {
+	for row := 0; row <= optionSaveRow; row++ {
 		if r.Model.OptionRow != row {
 			t.Fatal("cursor order", row)
 		}
 		checkpoint(t, fmt.Sprintf("options-selected%d", row), r.Frame())
-		if row < 5 {
+		if row < optionSaveRow {
 			runKey(t, r, Down)
 		}
 	}
 	runKey(t, r, Up)
+	runKey(t, r, Up)
 	runKey(t, r, Space)
 	if r.Model.Settings.Resolution != 1 {
 		t.Fatal("Space did not toggle")
+	}
+}
+
+func TestCRTOptionPreviewAndPersistence(t *testing.T) {
+	store := &settings.Store{Directory: t.TempDir()}
+	load := func() *Runtime {
+		t.Helper()
+		r, err := LoadConfigured(testinputs.DemoDir(), nil, store)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	openCRT := func(r *Runtime) {
+		runKey(t, r, Space)
+		runKey(t, r, F5)
+		runTicks(t, r, 46)
+		runKey(t, r, Up) // Wrap to Save and Exit.
+		runKey(t, r, Up) // CRT sits immediately above it.
+		if r.Model.Mode != Options || r.Model.OptionRow != optionSaveRow-1 {
+			t.Fatal("could not select CRT row")
+		}
+	}
+	r := load()
+	openCRT(r)
+	if r.Model.Settings.CRT != settings.CRTOff {
+		t.Fatal("CRT defaults to an enabled profile")
+	}
+	for _, profile := range []settings.CRTMode{settings.CRTLottesFast, settings.CRTHyllian} {
+		runKey(t, r, Enter)
+		if r.Model.Settings.CRT != profile || r.Model.OptionsLeaving {
+			t.Fatalf("CRT profile %d did not preview in place", profile)
+		}
+	}
+	runKey(t, r, Down)
+	runKey(t, r, Enter)
+	if !r.Model.OptionsLeaving {
+		t.Fatal("Save and Exit did not leave options")
+	}
+	r = load()
+	if r.Model.Settings.CRT != settings.CRTHyllian {
+		t.Fatal("the selected CRT profile did not survive reload")
+	}
+	openCRT(r)
+	runKey(t, r, Space)
+	if r.Model.Settings.CRT != settings.CRTPiLite {
+		t.Fatal("could not select Pi Lite")
+	}
+	runKey(t, r, Space)
+	runKey(t, r, Escape)
+	if load().Model.Settings.CRT != settings.CRTOff {
+		t.Fatal("CRT stayed enabled after turning it off and exiting")
 	}
 }
 

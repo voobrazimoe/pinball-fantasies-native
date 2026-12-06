@@ -133,7 +133,11 @@ TABLE4.PRG TABLE4.MOD
 
 ## Настройки и режим полного стола
 
-В F5 доступны 3/5 шаров, HIGH/LOW angle, HARD/MEDIUM/SOFT/OFF scrolling, музыка и NORMAL/HIGH resolution.
+В настройках F5 доступны профили `CRT: OFF`, `LOTTES`, `HYLLIAN` и `PI`. На Android тот же пункт находится в меню **Options**. Эффект виден сразу, а выбор сохраняется между запусками. Профили сохраняют пропорции кадра и смягчают линии развёртки при небольшом размере окна.
+
+Lottes Fast использует косинусный профиль луча и гауссово сглаживание по горизонтали. Hyllian использует более резкую кубическую интерполяцию и расширяет луч на светлых участках. Pi Lite — лёгкий профиль в духе CRT-Pi. См. [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) и [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
+
+На Windows, Linux и macOS игра открывается в последнем выбранном режиме окна. Чтобы выйти из полноэкранного режима, нажмите ту же комбинацию клавиш.
 
 `SCROLLING: OFF` — нативное расширение. Оно показывает целиком игровое поле 320×576 вместе с матрицей 320×33, итоговый логический кадр — 320×609. Физика и правила остаются теми же, что и в режимах с прокруткой.
 

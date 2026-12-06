@@ -13,9 +13,8 @@ type windowBackend interface {
 	RestoreGeometry(WindowGeometry)
 }
 
-// WindowPresentation owns session-only host state. The backend may use SDL or
-// native window APIs; no gameplay, configuration, texture or audio state enters
-// this operation. Startup is always windowed.
+// WindowPresentation owns the native window transition and windowed geometry.
+// The runtime applies and saves the fullscreen preference around transitions.
 type WindowPresentation struct {
 	backend    windowBackend
 	fullscreen bool

@@ -133,7 +133,11 @@ After an eight-player game, the original attract-mode behavior ignores `Enter`; 
 
 ## Options and full-table mode
 
-The native F5 options include 3/5 balls, HIGH/LOW angle, HARD/MEDIUM/SOFT/OFF scrolling, music and NORMAL/HIGH resolution.
+The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. Open **Options** on Android for the same profiles. The selection previews immediately and persists across launches. The profiles keep the frame's aspect ratio and soften scanlines when the window is too small to resolve them evenly.
+
+Lottes Fast uses a cosine beam and horizontal Gaussian filtering. Hyllian uses sharper cubic filtering and widens the beam on highlights. Pi Lite is a lightweight profile inspired by CRT-Pi. See [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) and [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
+
+Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the same fullscreen shortcut to switch back to a window.
 
 `SCROLLING: OFF` is a native extension that shows the complete 320×576 playfield together with the 320×33 matrix, producing a 320×609 logical frame. Gameplay continues through the same physics and rules as the scrolling modes.
 

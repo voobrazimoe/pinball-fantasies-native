@@ -95,6 +95,7 @@ type hostWindow struct {
 	renderer           *C.SDL_Renderer
 	texture            *C.SDL_Texture
 	size               image.Point
+	textureSize        image.Point
 	presentation       WindowPresentation
 	mouseActive        bool
 	controller         *C.SDL_GameController
@@ -185,22 +186,32 @@ func (h *hostWindow) Close() {
 	C.SDL_QuitSubSystem(C.SDL_INIT_VIDEO)
 }
 func (h *hostWindow) Present(frame *image.RGBA) error {
+	return h.presentFrame(frame, frame.Rect.Size())
+}
+func (h *hostWindow) drawableSize() image.Point {
+	var w, height C.int
+	C.SDL_GetRendererOutputSize(h.renderer, &w, &height)
+	return image.Pt(int(w), int(height))
+}
+func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) error {
 	fail := func() error { return fmt.Errorf("SDL2: %s", C.GoString(C.SDL_GetError())) }
-	if h.size != frame.Rect.Size() {
-		if h.texture != nil {
-			C.SDL_DestroyTexture(h.texture)
-			h.texture = nil
-		}
-		h.size = frame.Rect.Size()
-		diagnostics.Printf("PF11.2 presentation %dx%d window ID=%d fullscreen=%t\n", h.size.X, h.size.Y, uint32(C.SDL_GetWindowID(h.window)), h.presentation.IsFullscreen())
-		logical := logicalSize(h.size)
+	if h.size != sourceSize {
+		logical := logicalSize(sourceSize)
 		if C.SDL_RenderSetLogicalSize(h.renderer, C.int(logical.X), C.int(logical.Y)) != 0 {
 			return fail()
 		}
-		h.texture = C.SDL_CreateTexture(h.renderer, C.SDL_PIXELFORMAT_RGBA32, C.SDL_TEXTUREACCESS_STREAMING, C.int(h.size.X), C.int(h.size.Y))
+		h.size = sourceSize
+		diagnostics.Printf("PF11.2 presentation %dx%d window ID=%d fullscreen=%t\n", h.size.X, h.size.Y, uint32(C.SDL_GetWindowID(h.window)), h.presentation.IsFullscreen())
+	}
+	if size := frame.Rect.Size(); h.texture == nil || h.textureSize != size {
+		if h.texture != nil {
+			C.SDL_DestroyTexture(h.texture)
+		}
+		h.texture = C.SDL_CreateTexture(h.renderer, C.SDL_PIXELFORMAT_RGBA32, C.SDL_TEXTUREACCESS_STREAMING, C.int(size.X), C.int(size.Y))
 		if h.texture == nil {
 			return fail()
 		}
+		h.textureSize = size
 	}
 	if C.SDL_UpdateTexture(h.texture, nil, unsafe.Pointer(&frame.Pix[0]), C.int(frame.Stride)) != 0 {
 		return fail()

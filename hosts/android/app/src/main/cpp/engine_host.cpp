@@ -48,6 +48,8 @@ struct Presented {
     const uint8_t* buffer = nullptr;
     size_t size = 0;
     int width = 0, height = 0;
+    int drawableWidth = 0, drawableHeight = 0;
+    int32_t sourceWidth = 0, sourceHeight = 0;
 } presented;
 void stop() {
     presented = {};
@@ -125,7 +127,8 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(nativeInput)(JNIEnv*, jclass, jlong
  case 5: pf_engine_plunger_target(persistent, a); break;
  }
 }
-bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height, int64_t* advancedTicks, bool* changed) {
+bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height,
+                        int64_t* advancedTicks, bool* changed, a3::DisplayFrame* display) {
  std::lock_guard<std::mutex> guard(lock);
  if (advancedTicks) *advancedTicks = -1;
  if (changed) *changed = true;
@@ -138,21 +141,29 @@ bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width,
  if (pf_engine_set_presentation(persistent, portrait ? 1 : 0) != PF_OK ||
      pf_engine_advance(persistent, now(), a4::PcmBuffer::sink, &androidAudioBuffer()) != PF_OK) return false;
  const bool current = pf_engine_state(persistent,&after,&mode,&table,&flags)==PF_OK;
+ const bool filtered = current && display && (flags & PF_STATE_CRT) != 0;
+ const int dw = filtered ? display->drawableWidth : 0;
+ const int dh = filtered ? display->drawableHeight : 0;
  if (measured && current && after>=before)
      *advancedTicks = static_cast<int64_t>(after-before);
  // Displays faster than the 71 Hz source see the same frame several times.
  if (current && presented.valid && presented.engine == persistent && presented.tick == after &&
-     presented.portrait == portrait && presented.buffer == pixels.data() && presented.size == pixels.size()) {
+     presented.portrait == portrait && presented.buffer == pixels.data() && presented.size == pixels.size() &&
+     presented.drawableWidth == dw && presented.drawableHeight == dh) {
   width = presented.width; height = presented.height;
+  if (display) { display->sourceWidth = presented.sourceWidth; display->sourceHeight = presented.sourceHeight; }
   if (changed) *changed = false;
   return true;
  }
  uint8_t* borrowed = nullptr;
- int32_t w = 0, h = 0, stride = 0;
- if (pf_engine_frame(persistent, &borrowed, &w, &h, &stride) != PF_OK ||
-     !a3::copyFrame(borrowed, w, h, stride, pixels)) { presented = {}; return false; }
+ int32_t w = 0, h = 0, stride = 0, sw = 0, sh = 0;
+ int32_t result;
+ if (filtered) result = pf_engine_display_frame(persistent, dw, dh, &borrowed, &w, &h, &stride, &sw, &sh);
+ else { result = pf_engine_frame(persistent, &borrowed, &w, &h, &stride); sw = w; sh = h; }
+ if (result != PF_OK || !a3::copyFrame(borrowed, w, h, stride, pixels)) { presented = {}; return false; }
  width = w; height = h;
- presented = {current, portrait, persistent, after, pixels.data(), pixels.size(), w, h};
+ if (display) { display->sourceWidth = sw; display->sourceHeight = sh; }
+ presented = {current, portrait, persistent, after, pixels.data(), pixels.size(), w, h, dw, dh, sw, sh};
  return true;
 }
 extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nativeHasEngine)(JNIEnv*, jclass, jlong token) {

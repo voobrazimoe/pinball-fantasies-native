@@ -32,6 +32,10 @@
 }
 - (BOOL)wantsUpdateLayer { return YES; }
 - (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s {
+    return [self acceptPixels:pixels width:w height:h stride:s sourceWidth:w sourceHeight:h];
+}
+- (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s
+    sourceWidth:(int32_t)sourceW sourceHeight:(int32_t)sourceH {
     if (!pixels || !pf_frame_valid(w,h,s)) return NO;
     /* Core Animation may retain an older image while compositing. Give every
        submitted image immutable storage, independent of the borrowed ABI view. */
@@ -44,7 +48,7 @@
     CGDataProviderRelease(provider); CGColorSpaceRelease(color); CFRelease(data);
     if (!image) return NO;
     if (_image) CGImageRelease(_image);
-    _image=image; _width=w; _height=h;
+    _image=image; _width=sourceW; _height=sourceH;
     self.needsDisplay=YES; return YES;
 }
 - (void)placeFrame {

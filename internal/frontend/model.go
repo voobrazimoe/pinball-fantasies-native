@@ -77,6 +77,9 @@ type Session interface {
 	Cue(string)
 }
 type Factory func(top tablelogic.Decimal) (Session, error)
+
+const optionSaveRow = 6
+
 type Model struct {
 	sessionSynced                    bool
 	sourceScoreStage                 int // 1: SPINTSEL/get/read/wait; 2: source completion tasks.
@@ -93,6 +96,7 @@ type Model struct {
 	selectionDelay                   int
 	OptionsPending                   bool
 	OptionsOrigin                    Mode
+	optionEntry                      settings.Config
 
 	Settings                             settings.Config
 	SettingsStore                        *settings.Store
@@ -417,17 +421,19 @@ func (m *Model) Update(in Input) error {
 			}
 			switch k {
 			case Up:
-				m.OptionRow = (m.OptionRow + 5) % 6
+				m.OptionRow = (m.OptionRow + optionSaveRow) % (optionSaveRow + 1)
 			case Down:
-				m.OptionRow = (m.OptionRow + 1) % 6
+				m.OptionRow = (m.OptionRow + 1) % (optionSaveRow + 1)
 			case Enter, Space:
-				if m.OptionRow == 5 {
-					m.OptionsLeaving = true
-					m.OptionTick = 0
-				} else {
+				if m.OptionRow != optionSaveRow {
 					m.Settings.Cycle(m.OptionRow)
+					break
 				}
+				fallthrough
 			case Escape:
+				if m.Settings != m.optionEntry {
+					m.saveSettings()
+				}
 				m.OptionsLeaving = true
 				m.OptionTick = 0
 			}
@@ -741,6 +747,7 @@ func storageWarning(what string, e error) {
 
 func (m *Model) openOptions() {
 	m.OptionsOrigin = m.Mode
+	m.optionEntry = m.Settings
 	m.Mode = Options
 	m.OptionRow = 0
 	m.OptionTick = 0
