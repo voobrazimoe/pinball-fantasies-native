@@ -10,10 +10,6 @@ inline bool frameValid(int w, int h, int stride) {
 }
 inline bool portrait(int w, int h) { return h >= w; }
 struct Viewport { int x, y, w, h; };
-struct DisplayFrame {
-    int drawableWidth, drawableHeight;
-    int sourceWidth = 0, sourceHeight = 0;
-};
 inline Viewport letterbox(int sw, int sh, int w, int h) {
     // Original 640x240 frontend pixels have 2:1 vertical pixel aspect.
     const double logicalHeight = (w == 640 && h == 240) ? 480 : h;
@@ -33,8 +29,10 @@ inline bool copyFrame(const uint8_t* p, int w, int h, int stride, std::vector<ui
 // to the host vector, never to the engine, after this function returns.
 // The frame only changes with a source tick or presentation change; otherwise
 // the previous pixels are kept and *changed is false, so no upload is needed.
+// *crtProfile receives the selected CRT profile (0 off, 1 Lottes, 2 Hyllian,
+// 3 Pi); the pixels are always the unfiltered source frame.
 bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height,
-                        int64_t* advancedTicks = nullptr, bool* changed = nullptr, a3::DisplayFrame* display = nullptr);
+                        int64_t* advancedTicks = nullptr, bool* changed = nullptr, int* crtProfile = nullptr);
 
 // Renderer publishes the exact GL viewport, with surface dimensions.
 void androidPublishViewport(int x,int y,int w,int h,int sw,int sh,int fw,int fh);
