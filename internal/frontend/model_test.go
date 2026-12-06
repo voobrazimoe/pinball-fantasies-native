@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"pinballfantasies/internal/partyland"
 	"pinballfantasies/internal/physics"
+	"pinballfantasies/internal/settings"
 	"pinballfantasies/internal/testinputs"
 	"reflect"
 	"testing"
@@ -79,6 +80,39 @@ func enterGame(t *testing.T, m *Model) {
 		t.Fatal("single player start")
 	}
 }
+
+func TestCRTShortcutInPlayAndPause(t *testing.T) {
+	m, _, _ := setup(t)
+	m.SettingsStore = &settings.Store{Directory: t.TempDir()}
+	key(t, m, Space)
+	key(t, m, F1)
+	key(t, m, S)
+	if m.Mode != TableAttract || m.Settings.CRT != settings.CRTOff {
+		t.Fatal("S in attract mode changed the CRT profile")
+	}
+	key(t, m, Enter)
+	for _, profile := range []settings.CRTMode{settings.CRTLottesFast, settings.CRTHyllian, settings.CRTPiLite, settings.CRTOff} {
+		key(t, m, S)
+		if m.Mode != Playing || m.Settings.CRT != profile {
+			t.Fatalf("expected profile %d during play, got %d in mode %d", profile, m.Settings.CRT, m.Mode)
+		}
+	}
+	key(t, m, P)
+	ticks := m.Session.(*fakeSession).tick
+	key(t, m, S)
+	if m.Mode != Paused || m.Settings.CRT != settings.CRTLottesFast || m.Session.(*fakeSession).tick != ticks {
+		t.Fatal("switching CRT on pause changed the game state")
+	}
+	if saved, err := m.SettingsStore.Load(); err != nil || saved.CRT != settings.CRTLottesFast {
+		t.Fatalf("CRT shortcut did not save its profile: %v, %v", saved, err)
+	}
+	m.Mode = Initials
+	key(t, m, S)
+	if m.Entered != 1 || m.Entry[0] != 'S' || m.Settings.CRT != settings.CRTLottesFast {
+		t.Fatal("S did not enter an initial unchanged")
+	}
+}
+
 func TestStartupAndSelector(t *testing.T) {
 	m, _, calls := setup(t)
 	if m.Mode != Startup || m.Selected != 1 || m.Hz() != 60 {

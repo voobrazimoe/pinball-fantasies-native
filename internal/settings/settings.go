@@ -114,9 +114,13 @@ func Decode(b []byte) (Config, error) {
 	}
 	return r.Native(), nil // Both DOS COLOR and MONO import to native COLOR.
 }
+func (c *Config) CycleCRT() {
+	c.CRT = (c.CRT + 1) % CRTMode(len(crtNames))
+}
+
 func (c *Config) Cycle(row int) {
 	if row == 5 {
-		c.CRT = (c.CRT + 1) % CRTMode(len(crtNames))
+		c.CycleCRT()
 		return
 	}
 	if row == 2 {

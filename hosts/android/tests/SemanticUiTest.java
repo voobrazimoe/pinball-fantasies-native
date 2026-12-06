@@ -12,6 +12,7 @@ public final class SemanticUiTest {
         for(int mode=0;mode<12;mode++) {
             check(ui.update(mode,2,4)); check(!ui.update(mode,2,4));
             check(Arrays.equals(ui.actions(),expected[mode]));
+            check(Arrays.asList(ui.utilities()).contains("CRT") == (mode==SemanticUi.PLAYING || mode==SemanticUi.PAUSED));
             for(String utility:ui.utilities()) check(!utility.contains("Data") && !utility.contains("Import"));
             check(ui.gameplay()==(mode==5) && ui.plunger()==(mode==5));
             for(String action:ui.actions()) check(!action.matches("F[1-8]|Enter|Esc|P|M|Y|N"));
@@ -31,6 +32,7 @@ public final class SemanticUiTest {
         check(makes.size()==8 && ui.players==8); ui.players(-99); check(ui.players==1);
         ui.players(5); ui.update(5,1,0); ui.update(4,1,0); check(ui.players==1);
         check(ui.code("Resume")==28 && ui.code("Exit table")==1);
+        check(ui.code("CRT")==31 && ui.code("CRT")==Controls.make(47)); // Android KEYCODE_S
         check(ui.code("Yes")==21 && ui.code("No")==49);
         check(ui.code("Up")==72 && ui.code("Down")==80 && ui.code("Select")==28 && ui.code("Back")==1);
         String letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";

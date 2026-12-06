@@ -49,6 +49,7 @@ const (
 	Escape Key = 1
 	Enter  Key = 28
 	P      Key = 25
+	S      Key = 31
 	Space  Key = 57
 	F1     Key = 59
 	F2     Key = 60
@@ -349,6 +350,12 @@ func (m *Model) Update(in Input) error {
 		keys = keys[len(keys)-1:]
 	} // SCAN_CODE is one byte.
 	for _, k := range keys {
+		// In attract mode and high-score entry S keeps its original meaning.
+		if k == S && (m.Mode == Playing || m.Mode == Paused) {
+			m.Settings.CycleCRT()
+			m.saveSettings()
+			continue
+		}
 		keyMode := m.Mode
 		switch m.Mode {
 		case Startup:

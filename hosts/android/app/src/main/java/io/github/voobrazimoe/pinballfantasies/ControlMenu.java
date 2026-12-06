@@ -135,6 +135,7 @@ final class ControlMenu extends FrameLayout {
             case "Pause": return "P";
             case "Advanced keyboard": return "F1-8";
             case "Music": return "M";
+            case "CRT": return "S";
             case "Exit table": case "Back to tables": case "Back": return "ESC";
             case "Resume": case "Select": return "ENT";
             case "Up": return "↑";
@@ -210,9 +211,12 @@ final class ControlMenu extends FrameLayout {
                 }}
                 letters(content);
             } else {
-                // A short drop-down list under the tab, one full-width key per action.
+                // Music and CRT share a row to keep the menu clear of the flipper zones.
+                LinearLayout musicRow=null;
                 for(String label:state.utilities()) {
-                    VgaButton b=button(row(content),label,()->{
+                    LinearLayout actions=label.equals("CRT") && musicRow!=null ? musicRow : row(content);
+                    if(label.equals("Music")) musicRow=actions;
+                    VgaButton b=button(actions,label,()->{
                         if(label.equals("Advanced keyboard")) {advanced=true; opened=false; rebuild();}
                         else action(label);
                     });

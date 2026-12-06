@@ -369,8 +369,9 @@ at most 360 dp wide and leaves at least 12 dp outside each safe edge. Landscape
 uses three columns then Stones 'N Bones / Options, at most 600 dp wide, with the
 same 64 dp cells. Neither selector scrolls. Ordinary contextual panels use 48 dp
 rows and a 360 dp maximum width in both orientations.
-The playing utility list (Pause, Music, Advanced keyboard; 44 dp rows, at most
-280 dp wide) sits under the menu tab and above flipper guard areas. Only advanced/initials keyboards may use ScrollView. Hidden
+The playing utility list (Pause, Music and CRT on a shared row, Advanced keyboard;
+44 dp rows, at most 280 dp wide) sits under the menu tab and above flipper guard areas.
+Only advanced/initials keyboards may use ScrollView. Hidden
 panels are GONE and clear their touch exclusion rectangle. The menu has a 48 dp accessible touch target; its viewport-relative placement is described below. System bars, cutouts and gesture insets are respected.
 
 The placement pass anchors SELECTOR / SELECTOR_TEXT, ATTRACT, OPTIONS, PAUSED

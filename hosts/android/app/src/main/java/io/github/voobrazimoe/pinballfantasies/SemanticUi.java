@@ -29,7 +29,8 @@ final class SemanticUi {
     }
     String[] utilities() {
         switch(mode) {
-            case PLAYING: return new String[]{"Pause","Music","Advanced keyboard"};
+            case PLAYING: return new String[]{"Pause","Music","CRT","Advanced keyboard"};
+            case PAUSED: return new String[]{"CRT","Advanced keyboard"};
             case ATTRACT: return new String[]{"Back to tables","Advanced keyboard"};
             default: return new String[]{"Advanced keyboard"};
         }
@@ -43,6 +44,7 @@ final class SemanticUi {
             case "Select": case "Resume": return 28;
             case "Back": case "Exit table": case "Back to tables": return 1;
             case "Pause": return 25; case "Music": return 50;
+            case "CRT": return 31;
             case "Yes": return 21; case "No": return 49;
             default: return action.length()==1 && action.charAt(0)>='A' && action.charAt(0)<='Z'
                     ? Controls.make(29+action.charAt(0)-'A') : -1;

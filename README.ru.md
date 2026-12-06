@@ -115,6 +115,7 @@ TABLE4.PRG TABLE4.MOD
 | `Space` | Толчок стола; повторные толчки могут вызвать tilt |
 | `P` | Пауза |
 | `M` | Включить/выключить музыку |
+| `S` | Переключить профиль CRT в игре или на паузе |
 | `Alt+Enter` (Windows/Linux) | Borderless fullscreen |
 | `Option+Return`, `Command+F` или View → Toggle Full Screen (macOS) | Нативный fullscreen |
 | `Esc` | Назад / выход в зависимости от экрана |
@@ -133,7 +134,7 @@ TABLE4.PRG TABLE4.MOD
 
 ## Настройки и режим полного стола
 
-В настройках F5 доступны профили `CRT: OFF`, `LOTTES`, `HYLLIAN` и `PI`. На Android тот же пункт находится в меню **Options**. Эффект виден сразу, а выбор сохраняется между запусками. Профили сохраняют пропорции кадра и смягчают линии развёртки при небольшом размере окна.
+В настройках F5 доступны профили `CRT: OFF`, `LOTTES`, `HYLLIAN` и `PI`. На Android профиль можно выбрать в **Options** или переключить кнопкой **CRT** в игровом меню. Эффект виден сразу, а выбор сохраняется между запусками. Профили сохраняют пропорции кадра и смягчают линии развёртки при небольшом размере окна.
 
 Lottes Fast использует косинусный профиль луча и гауссово сглаживание по горизонтали. Hyllian использует более резкую кубическую интерполяцию и расширяет луч на светлых участках. Pi Lite — лёгкий профиль в духе CRT-Pi. См. [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) и [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
 
