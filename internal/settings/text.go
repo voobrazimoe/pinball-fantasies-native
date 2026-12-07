@@ -11,8 +11,9 @@ import (
 
 // TextName is a plain key=value copy of the options that a launcher can edit
 // (RecompLauncher edits only ini/toml/json files). The binary PINBALL.CFG
-// stays the game's own record; when the text file exists it is read after it
-// and wins, and every save writes both.
+// stays the game's own record. Only under the launcher (Store.Text) the text
+// file is read after it and wins, is written back into it at startup, and
+// every save writes both.
 const TextName = "settings.ini"
 
 var textKeys = []struct {
@@ -89,9 +90,4 @@ func loadText(directory string, c Config) (Config, error) {
 		return c, e
 	}
 	return c.ApplyText(b), nil
-}
-
-func hasText(directory string) bool {
-	_, e := os.Stat(filepath.Join(directory, TextName))
-	return e == nil
 }

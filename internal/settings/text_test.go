@@ -24,7 +24,7 @@ func TestTextIgnoresJunk(t *testing.T) {
 	}
 }
 
-func TestStoreTextWinsAndIsKept(t *testing.T) {
+func TestStoreTextOnlyUnderLauncher(t *testing.T) {
 	dir := t.TempDir()
 	plain := Store{Directory: dir}
 	if err := plain.Save(Defaults()); err != nil {
@@ -33,26 +33,33 @@ func TestStoreTextWinsAndIsKept(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, TextName)); !os.IsNotExist(err) {
 		t.Fatalf("settings.ini written without a launcher: %v", err)
 	}
-	launcher := Store{Directory: dir, Text: true}
-	c := Defaults()
-	c.Music = 1
-	if err := launcher.Save(c); err != nil {
-		t.Fatal(err)
-	}
-	// The launcher edits the text file between runs; it wins over PINBALL.CFG.
+	// The launcher edits the text file between runs.
 	if err := os.WriteFile(filepath.Join(dir, TextName), []byte("angle=low\nmusic=off\ncrt=lottes\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := plain.Load()
+	// Without the launcher it is ignored: the game works as before.
+	if got, err := plain.Load(); err != nil || got != Defaults() {
+		t.Fatalf("plain load %+v, %v", got, err)
+	}
+	launcher := Store{Directory: dir, Text: true}
+	got, err := launcher.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.Angle != 1 || got.Music != 1 || got.CRT != CRTLottesFast {
 		t.Fatalf("text not applied: %+v", got)
 	}
-	// An existing settings.ini keeps following in-game saves.
+	// ...and is written straight back into the game's own PINBALL.CFG.
+	raw, err := os.ReadFile(filepath.Join(dir, "PINBALL.CFG"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := Decode(raw); err != nil || cfg != got {
+		t.Fatalf("PINBALL.CFG after load %+v, %v; want %+v", cfg, err, got)
+	}
+	// F5 saves keep settings.ini in step.
 	got.Balls = 1
-	if err := plain.Save(got); err != nil {
+	if err := launcher.Save(got); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(filepath.Join(dir, TextName))

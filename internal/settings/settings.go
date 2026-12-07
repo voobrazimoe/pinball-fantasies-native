@@ -190,8 +190,8 @@ func MonoRGB(b []byte) []byte {
 
 type Store struct {
 	Directory, SeedDirectory string
-	// Text keeps settings.ini beside PINBALL.CFG even before one exists
-	// (set under RecompLauncher). An existing settings.ini is always kept.
+	// Text turns on settings.ini beside PINBALL.CFG, only under RecompLauncher.
+	// Without it the store reads and writes PINBALL.CFG alone, as before.
 	Text bool
 }
 
@@ -209,7 +209,21 @@ func (s Store) Load() (Config, error) {
 			c = decoded
 		}
 	}
-	return loadText(s.Directory, c)
+	if !s.Text {
+		return c, nil
+	}
+	merged, e := loadText(s.Directory, c)
+	if e != nil {
+		return merged, e
+	}
+	// settings.ini (edited by the launcher) wins at startup and is written
+	// back into the game's own PINBALL.CFG straight away.
+	if merged != c {
+		if e := saveFile(s.Directory, "PINBALL.CFG", merged.Bytes()); e != nil {
+			return merged, e
+		}
+	}
+	return merged, nil
 }
 func (s Store) Save(c Config) error {
 	if e := c.Validate(); e != nil {
@@ -218,7 +232,7 @@ func (s Store) Save(c Config) error {
 	if e := saveFile(s.Directory, "PINBALL.CFG", c.Bytes()); e != nil {
 		return e
 	}
-	if s.Text || hasText(s.Directory) {
+	if s.Text {
 		return saveFile(s.Directory, TextName, c.Text())
 	}
 	return nil
