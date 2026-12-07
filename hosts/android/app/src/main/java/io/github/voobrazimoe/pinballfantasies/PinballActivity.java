@@ -45,6 +45,17 @@ public final class PinballActivity extends GameActivity {
     private HardwareKeyboard keyboard;
     private AndroidGamepad gamepad;
     private boolean gamepadEngineReady;
+    private android.hardware.SensorManager sensors;
+    private android.hardware.Sensor accelerometer;
+    private final ShakeDetector shakeDetector=new ShakeDetector();
+    private boolean shakeListening;
+    private final android.hardware.SensorEventListener shakeListener=new android.hardware.SensorEventListener() {
+        @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+            if (controls!=null && shakeDetector.sample(e.values[0],e.values[1],e.values[2],e.timestamp))
+                controls.shake();
+        }
+        @Override public void onAccuracyChanged(android.hardware.Sensor sensor,int accuracy) {}
+    };
     private final int[] viewport=new int[8];
     static native void nativeViewport(int[] bounds);
     private final android.os.Handler uiHandler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -235,6 +246,13 @@ public final class PinballActivity extends GameActivity {
         interaction.addView(menu,new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         overlay.state=menu.state;
+        sensors=(android.hardware.SensorManager)getSystemService(SENSOR_SERVICE);
+        accelerometer=sensors==null ? null : sensors.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+        menu.shake=getPreferences(MODE_PRIVATE).getBoolean("shake_nudge",true);
+        menu.shakeChanged=()->{
+            getPreferences(MODE_PRIVATE).edit().putBoolean("shake_nudge",menu.shake).apply();
+            syncShake();
+        };
         controls.gameplay=false;
         keyboard=new HardwareKeyboard(this,present->{
             menu.keyboardMode(present);
@@ -314,6 +332,17 @@ public final class PinballActivity extends GameActivity {
         syncAudio();
         controls.enabled=resumed && focused && nativeHasEngine(session);
         if (!controls.enabled) controls.clear();
+        syncShake();
+    }
+    // The accelerometer runs only while the game can take input and the player wants shake nudges.
+    private void syncShake() {
+        boolean want=accelerometer!=null && menu!=null && menu.shake && resumed && focused;
+        if (want==shakeListening) return;
+        shakeListening=want;
+        if (want) {
+            shakeDetector.reset();
+            sensors.registerListener(shakeListener,accelerometer,android.hardware.SensorManager.SENSOR_DELAY_GAME);
+        } else sensors.unregisterListener(shakeListener);
     }
     @Override protected void onPause() {
         resumed=false; syncInputs(); super.onPause();

@@ -29,8 +29,8 @@ final class SemanticUi {
     }
     String[] utilities() {
         switch(mode) {
-            case PLAYING: return new String[]{"Pause","Music","CRT","Advanced keyboard"};
-            case PAUSED: return new String[]{"CRT","Advanced keyboard"};
+            case PLAYING: return new String[]{"Pause","Music","CRT","Shake","Advanced keyboard"};
+            case PAUSED: return new String[]{"CRT","Shake","Advanced keyboard"};
             case ATTRACT: return new String[]{"Back to tables","Advanced keyboard"};
             default: return new String[]{"Advanced keyboard"};
         }
