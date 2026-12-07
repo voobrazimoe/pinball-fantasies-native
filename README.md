@@ -133,7 +133,7 @@ After an eight-player game, the original attract-mode behavior ignores `Enter`; 
 
 ## RecompLauncher
 
-Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`).
+Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`). There the options also live in a plain `settings.ini`, so balls, angle, music, scrolling, resolution and CRT can be changed on the game's page in the launcher; the F5 menu keeps it in step.
 
 ## Options and full-table mode
 

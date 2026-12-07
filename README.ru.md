@@ -133,7 +133,7 @@ TABLE4.PRG TABLE4.MOD
 
 ## RecompLauncher
 
-Pinball Fantasies есть в каталоге [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). Начиная с v0.1.10 в каждом релизе есть `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` и zip-архивы для macOS с `recomplauncher.json` внутри, поэтому лаунчер ставит и обновляет игру на Windows, Linux и macOS. В лаунчере можно указать папку с DOS-версией или пропустить этот шаг и играть во встроенное демо. Настройки, рекорды и импортированные файлы хранятся в папке данных лаунчера (`RECOMPLAUNCHER_DATA`).
+Pinball Fantasies есть в каталоге [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). Начиная с v0.1.10 в каждом релизе есть `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` и zip-архивы для macOS с `recomplauncher.json` внутри, поэтому лаунчер ставит и обновляет игру на Windows, Linux и macOS. В лаунчере можно указать папку с DOS-версией или пропустить этот шаг и играть во встроенное демо. Настройки, рекорды и импортированные файлы хранятся в папке данных лаунчера (`RECOMPLAUNCHER_DATA`). Там же лежит текстовый `settings.ini`, поэтому шары, угол, музыку, прокрутку, разрешение и CRT можно менять прямо на странице игры в лаунчере; меню F5 обновляет этот же файл.
 
 ## Настройки и режим полного стола
 

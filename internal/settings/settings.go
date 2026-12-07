@@ -188,30 +188,40 @@ func MonoRGB(b []byte) []byte {
 	return b
 }
 
-type Store struct{ Directory, SeedDirectory string }
+type Store struct {
+	Directory, SeedDirectory string
+	// Text keeps settings.ini beside PINBALL.CFG even before one exists
+	// (set under RecompLauncher). An existing settings.ini is always kept.
+	Text bool
+}
 
 func (s Store) Load() (Config, error) {
 	b, e := dosname.ReadFile(s.Directory, "PINBALL.CFG")
 	if os.IsNotExist(e) && s.SeedDirectory != "" {
 		b, e = dosname.ReadFile(s.SeedDirectory, "PINBALL.CFG")
 	}
-	if os.IsNotExist(e) {
-		return Defaults(), nil
-	}
-	if e != nil {
+	c := Defaults()
+	if e != nil && !os.IsNotExist(e) {
 		return Config{}, e
 	}
-	c, e := Decode(b)
-	if e != nil {
-		return Defaults(), nil
+	if e == nil {
+		if decoded, de := Decode(b); de == nil {
+			c = decoded
+		}
 	}
-	return c, nil
+	return loadText(s.Directory, c)
 }
 func (s Store) Save(c Config) error {
 	if e := c.Validate(); e != nil {
 		return e
 	}
-	return saveFile(s.Directory, "PINBALL.CFG", c.Bytes())
+	if e := saveFile(s.Directory, "PINBALL.CFG", c.Bytes()); e != nil {
+		return e
+	}
+	if s.Text || hasText(s.Directory) {
+		return saveFile(s.Directory, TextName, c.Text())
+	}
+	return nil
 }
 
 const fullscreenName = "fullscreen.cfg"

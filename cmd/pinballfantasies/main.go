@@ -100,7 +100,7 @@ func run() error {
 				return e
 			}
 		}
-		r, e := frontend.LoadConfigured(*data, frontend.FileStore{Directory: directory, SeedDirectory: *data}, &settings.Store{Directory: optionsDir, SeedDirectory: *data})
+		r, e := frontend.LoadConfigured(*data, frontend.FileStore{Directory: directory, SeedDirectory: *data}, &settings.Store{Directory: optionsDir, SeedDirectory: *data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
 		if e != nil {
 			return e
 		}
