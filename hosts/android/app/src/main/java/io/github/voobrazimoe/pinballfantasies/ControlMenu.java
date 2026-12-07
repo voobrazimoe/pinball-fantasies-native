@@ -38,6 +38,9 @@ final class ControlMenu extends FrameLayout {
     private boolean swallow;
     /** Landscape: the contextual panel stands as one column in the right letterbox, beside the original screen. */
     private boolean side;
+    /** Shake the phone to nudge; the Activity owns the sensor and the saved choice. */
+    boolean shake=true;
+    Runnable shakeChanged=()->{};
     ControlMenu(Context context, Controls controls) {
         super(context); this.controls=controls;
         sheet=new VgaPanel(context);
@@ -211,15 +214,19 @@ final class ControlMenu extends FrameLayout {
                 }}
                 letters(content);
             } else {
-                // Music and CRT share a row to keep the menu clear of the flipper zones.
-                LinearLayout musicRow=null;
+                // Music, CRT and Shake share a row to keep the menu clear of the flipper zones.
+                LinearLayout shared=null;
                 for(String label:state.utilities()) {
-                    LinearLayout actions=label.equals("CRT") && musicRow!=null ? musicRow : row(content);
-                    if(label.equals("Music")) musicRow=actions;
-                    VgaButton b=button(actions,label,()->{
+                    boolean toggle=label.equals("Music") || label.equals("CRT") || label.equals("Shake");
+                    LinearLayout actions=toggle && shared!=null ? shared : row(content);
+                    if(toggle) shared=actions;
+                    String text=label.equals("Shake") ? (shake ? "Shake on" : "Shake off") : label;
+                    VgaButton b=button(actions,text,()->{
                         if(label.equals("Advanced keyboard")) {advanced=true; opened=false; rebuild();}
+                        else if(label.equals("Shake")) {shake=!shake; shakeChanged.run(); rebuild();}
                         else action(label);
                     });
+                    if(label.equals("Shake")) b.setContentDescription(shake ? "Shake to nudge: on" : "Shake to nudge: off");
                     if(label.equals("Advanced keyboard")) b.glyph="Keyboard →";
                 }
             }

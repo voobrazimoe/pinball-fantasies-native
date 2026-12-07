@@ -104,6 +104,11 @@ final class Controls {
             nudge(); // One momentary Tilt press and Space make, only on release.
         actions(); changed.run();
     }
+    /** A phone jolt: the same momentary nudge as a playfield tap, only during play. */
+    boolean shake() {
+        if (!enabled || !gameplay) return false;
+        nudge(); return true;
+    }
     private void nudge() {
         touchNudge=true; actions(); sink.send(1,57,0);
         final int generation=++nudgeGeneration;

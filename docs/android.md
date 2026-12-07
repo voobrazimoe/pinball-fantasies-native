@@ -427,7 +427,7 @@ L/R are explicit lower-corner rectangles. Height is min(30% of safe height,
 160 dp). Portrait width is min(46% of safe width, 200 dp). Landscape width uses
 actual side-letterbox space plus 48 dp, at least 160 dp, bounded by 40% of safe
 width and 240 dp. Drawing and hit testing use those same rectangle objects:
-a faint constant amber wash, dim corner brackets and a pixel-font L/R at the
+a faint constant amber wash (10%), corner brackets (45%) and a pixel-font L/R at the
 exact rectangle centers. Holding a flipper does not change the drawing.
 No Nudge region is drawn. Transparent guards extend 24 dp above/inward of each
 flipper; starts in guards stay dead throughout that gesture. Flipper starts are
@@ -446,8 +446,16 @@ corridor taps never nudge. The accepted downward, initially vertical-dominant
 movement exceeding touch slop claims one owner; horizontal jitter then retains
 ownership. Downward travel over 25% of safe height (minimum two slops) maps to
 absolute rounded 0..32 charge, independent of MOVE count and speed. Release fires
-once; cancel resets charge without firing. Accelerometer Nudge is deferred to a
-separate sensor/physical-test pass.
+once; cancel resets charge without firing.
+
+Shake to nudge: a sharp jolt of the phone sends the same single Space make and
+50 ms Tilt pulse as a neutral tap. The accelerometer listens only while the
+Activity is resumed and focused; gravity is removed with a low-pass filter, so
+turning or tilting the phone never nudges. A jolt above 13 m/s² (about 1.3 g)
+counts once, with a 300 ms cooldown so the swing back of the same shake doesn't
+nudge again. Repeated jolts tilt exactly like repeated Space presses. The in-game
+menu's Shake on/off button (beside Music and CRT, also while paused) turns it
+off; the choice is saved. Policy tests: hosts/android/tests/ShakeDetectorTest.java.
 
 Deterministic tests cover 1080×2400, 2400×1080, 1920×1080 and 1080×1920, safe
 insets, renderer bounds, equal selector cells, capped/no-scroll panels, region
