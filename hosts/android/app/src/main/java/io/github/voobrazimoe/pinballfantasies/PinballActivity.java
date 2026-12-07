@@ -51,8 +51,11 @@ public final class PinballActivity extends GameActivity {
     private boolean shakeListening;
     private final android.hardware.SensorEventListener shakeListener=new android.hardware.SensorEventListener() {
         @Override public void onSensorChanged(android.hardware.SensorEvent e) {
-            if (controls!=null && shakeDetector.sample(e.values[0],e.values[1],e.values[2],e.timestamp))
-                controls.shake();
+            if (controls!=null && shakeDetector.sample(e.values[0],e.values[1],e.values[2],e.timestamp)
+                    && controls.shake() && overlay!=null)
+                // A short tick confirms each shake nudge; taps and keys stay silent as before.
+                overlay.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP,
+                        android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
         }
         @Override public void onAccuracyChanged(android.hardware.Sensor sensor,int accuracy) {}
     };

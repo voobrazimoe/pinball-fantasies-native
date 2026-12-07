@@ -453,7 +453,8 @@ Shake to nudge: a sharp jolt of the phone sends the same single Space make and
 Activity is resumed and focused; gravity is removed with a low-pass filter, so
 turning or tilting the phone never nudges. A jolt above 13 m/s² (about 1.3 g)
 counts once, with a 300 ms cooldown so the swing back of the same shake doesn't
-nudge again. Repeated jolts tilt exactly like repeated Space presses. The in-game
+nudge again. Each shake nudge gives a short haptic tick (the system's
+keyboard-tap feedback), so false triggers are easy to notice. Repeated jolts tilt exactly like repeated Space presses. The in-game
 menu's Shake on/off button (beside Music and CRT, also while paused) turns it
 off; the choice is saved. Policy tests: hosts/android/tests/ShakeDetectorTest.java.
 
