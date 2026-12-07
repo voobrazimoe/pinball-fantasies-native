@@ -44,9 +44,13 @@ jobs:
           cp dl/macos.yml/PinballFantasies-macos-arm64-adhoc/PinballFantasies-arm64.zip stage/
           cp dl/macos.yml/PinballFantasies-macos-x86_64-adhoc/PinballFantasies-x86_64.zip stage/
           cp dl/android-host.yml/PinballFantasies-android-public/app-debug.apk stage/PinballFantasies-android.apk
+          chmod +x stage/PinballFantasies-x86_64.AppImage
+          # RecompLauncher archives: system and CPU in the name, recomplauncher.json on top.
+          python3 tools/package_recomplauncher.py stage
           cd stage
-          sha256sum pinballfantasies.exe PinballFantasies-x86_64.AppImage \
-            PinballFantasies-arm64.zip PinballFantasies-x86_64.zip \
+          sha256sum pinballfantasies.exe PinballFantasies-Windows-x64.zip \
+            PinballFantasies-x86_64.AppImage PinballFantasies-Linux-x64.tar.xz \
+            PinballFantasies-macOS-arm64.zip PinballFantasies-macOS-x64.zip \
             PinballFantasies-android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create draft prerelease

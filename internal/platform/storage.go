@@ -67,7 +67,15 @@ func writableDirectory(dir string) (string, error) {
 	return filepath.EvalSymlinks(p)
 }
 
+// RecompLauncher passes the one folder a game it starts may write in as
+// RECOMPLAUNCHER_DATA. It wins over userdata beside the executable, which the
+// launcher replaces on every update.
+const launcherDataVariable = "RECOMPLAUNCHER_DATA"
+
 func UserStorageDir() (string, error) {
+	if dir := os.Getenv(launcherDataVariable); dir != "" {
+		return writableDirectory(dir)
+	}
 	root, err := PortableRoot()
 	if err != nil {
 		return "", err

@@ -149,3 +149,26 @@ func sameDirectory(a, b string) bool {
 	right, err := os.Stat(b)
 	return err == nil && os.SameFile(left, right)
 }
+
+func TestLauncherDataWinsOverPortableStorage(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "recompdata")
+	t.Setenv(launcherDataVariable, data)
+	dir, err := UserStorageDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := filepath.EvalSymlinks(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dir != want {
+		t.Fatalf("storage %q, want launcher data %q", dir, want)
+	}
+	if state, err := StateDirectory(""); err != nil || state != want {
+		t.Fatalf("state %q, %v; want %q", state, err, want)
+	}
+	explicit := t.TempDir()
+	if state, err := StateDirectory(explicit); err != nil || !strings.HasSuffix(state, filepath.Base(explicit)) {
+		t.Fatalf("explicit override %q, %v", state, err)
+	}
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "voobrazimoe/pinball-fantasies-native",
+  "name": "Pinball Fantasies Native",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your DOS Pinball Fantasies folder",
+      "help": "The folder with INTRO.PRG and TABLE1-4.PRG/MOD: retail, Power Pack, Deluxe CD or GOG. Skip it to play the bundled 10-minute Party Land demo.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "TABLE4.PRG" },
+      "optional": true
+    }
+  ],
+  "start": {
+    "program": ["pinballfantasies.exe", "AppRun", "Pinball Fantasies.app"],
+    "args": ["-data-dir={input:game}"]
+  },
+  "saves": [
+    "{data}/PINBALL.CFG",
+    "{data}/TABLE1.HI",
+    "{data}/TABLE2.HI",
+    "{data}/TABLE3.HI",
+    "{data}/TABLE4.HI",
+    "{data}/fullscreen.cfg"
+  ]
+}

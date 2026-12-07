@@ -192,6 +192,9 @@ Icon=pinballfantasies
 Categories=Game;ArcadeGame;
 Terminal=false
 ''')
+# RecompLauncher reads its manifest from the AppDir root of the public build.
+if mode == 'public':
+    shutil.copy2(root/'packaging/recomplauncher.json', appdir/'recomplauncher.json')
 # One clean-room PF identity in AppDir, .DirIcon and the desktop hierarchy.
 shutil.copy2(root/'art/app-icon/png/256/pinballfantasies.png', appdir/'pinballfantasies.png')
 (appdir/'.DirIcon').symlink_to('pinballfantasies.png')

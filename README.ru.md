@@ -131,6 +131,10 @@ TABLE4.PRG TABLE4.MOD
 на паузу. Управление меню, две раскладки Steam Input и оставшиеся проверки на
 устройстве описаны в [инструкции для геймпадов и Steam Deck](docs/gamepads-steam-deck.md).
 
+## RecompLauncher
+
+Pinball Fantasies есть в каталоге [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). Начиная с v0.1.10 в каждом релизе есть `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` и zip-архивы для macOS с `recomplauncher.json` внутри, поэтому лаунчер ставит и обновляет игру на Windows, Linux и macOS. В лаунчере можно указать папку с DOS-версией или пропустить этот шаг и играть во встроенное демо. Настройки, рекорды и импортированные файлы хранятся в папке данных лаунчера (`RECOMPLAUNCHER_DATA`).
+
 ## Настройки и режим полного стола
 
 `ANGLE` работает как в DOS-оригинале. `HIGH` (по умолчанию, как в DOS без сохранённого `PINBALL.CFG`) делает стол круче: мяч падает быстрее и кажется тяжелее. `LOW` снимает те же три единицы гравитации, что и оригинал, и мяч становится легче. Толчок стола (Space) сдвигает его ровно на столько же, сколько в DOS.
