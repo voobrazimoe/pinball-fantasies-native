@@ -133,6 +133,8 @@ After an eight-player game, the original attract-mode behavior ignores `Enter`; 
 
 ## Options and full-table mode
 
+`ANGLE` works as in the DOS original. `HIGH` (the default, as in DOS without a saved `PINBALL.CFG`) is the steeper table: the ball falls faster and feels heavier. `LOW` subtracts the same three units of gravity as the original, so the ball floats more. Nudging (Space) moves the table exactly as far as in DOS.
+
 The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. On Android, open **Options** to choose a profile or tap **CRT** in the in-game menu to cycle through them. The selection previews immediately and persists across launches. The profiles keep the frame's aspect ratio and soften scanlines when the window is too small to resolve them evenly.
 
 Lottes Fast uses a cosine beam and horizontal Gaussian filtering. Hyllian uses sharper cubic filtering and widens the beam on highlights. Pi Lite is a lightweight profile inspired by CRT-Pi. See [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) and [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
