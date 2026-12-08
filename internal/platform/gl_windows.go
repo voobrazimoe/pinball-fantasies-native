@@ -19,7 +19,7 @@ import (
 // profile applied by the shared fragment shader. Pacing stays with the host:
 // the vblank wait (PF12_VSYNC) runs before drawing exactly as for GDI, and a
 // swap interval of 1 only keeps a fullscreen flip from tearing.
-// PF12_RENDERER=gdi, or any OpenGL failure, keeps the GDI presenter, which
+// PF12_RENDERER=gdi, or any OpenGL failure, keeps the GDI presenter,
 // and the CRT option is hidden.
 
 var opengl32 = syscall.NewLazyDLL("opengl32.dll")
