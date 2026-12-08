@@ -16,8 +16,6 @@
 - **Linux and Steam Deck.** The AppImage now uses the system's graphics driver
   when it can, which is what makes the GPU CRT work there.
 - **Mac fixes.** No more tearing or sluggish controls with CRT on.
-- **Table angle.** `HIGH` is the DOS default and makes the ball feel heavier;
-  `LOW` floats more. Physics and nudging match the DOS original.
 
 Every package includes the official 10-minute Party Land demo. To play all four
 tables, import your own DOS copy of Pinball Fantasies. Mac packages are ad-hoc

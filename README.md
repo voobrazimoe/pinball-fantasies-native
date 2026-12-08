@@ -17,13 +17,15 @@ Download the latest [v0.1.11 release](https://github.com/voobrazimoe/pinball-fan
 - [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-android.apk)
 - [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/SHA256SUMS.txt)
 
+> [!TIP]
+> **Ball feels heavy?** That is the DOS default table angle, `HIGH`. Switch to `ANGLE: LOW` in the F5 options (or on the launcher page) and the ball floats more. Physics and nudging match the DOS original either way.
+
 ## What's new in v0.1.11
 
 - **CRT on the GPU.** CRT profiles run on the graphics card on every platform, so they no longer stutter on high-refresh monitors. Without a GPU path the CRT option is hidden and the plain picture is used.
 - **Lower input lag.** Input is read and the frame drawn just before the screen's next refresh, so the flippers answer noticeably faster.
 - **Smooth scrolling on ProMotion and Adaptive Sync Macs.** In full screen, **View → Match Game Refresh Rate (71 Hz)** runs the screen at the game's own rate.
 - **Digit keys on Mac.** `1`–`8` do the same as `F1`–`F8`.
-- **Table angle explained.** `HIGH` is the DOS default and the reason the ball feels heavy; `LOW` floats more. Physics and nudging match the DOS original.
 
 ## Features
 
