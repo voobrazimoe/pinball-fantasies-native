@@ -117,6 +117,10 @@
         _crtLayer.pixelFormat=MTLPixelFormatBGRA8Unorm;
         _crtLayer.framebufferOnly=YES;
         _crtLayer.displaySyncEnabled=YES; /* present on vblank, never mid-scan */
+        /* Hand the image to Core Animation in the same transaction as the plain
+           layer would be. Presenting on its own would queue up to three frames
+           whenever the game's 71 Hz outruns the display, adding input lag. */
+        _crtLayer.presentsWithTransaction=YES;
         CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
         _crtLayer.colorspace=color; CGColorSpaceRelease(color);
         [self.layer addSublayer:_crtLayer];
@@ -143,8 +147,9 @@
     [encoder setFragmentBytes:&params length:sizeof params atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [encoder endEncoding];
-    [commands presentDrawable:drawable];
     [commands commit];
+    [commands waitUntilScheduled];
+    [drawable present];
     _readers[_current]=commands;
 }
 - (void)layout {
