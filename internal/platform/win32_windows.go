@@ -118,6 +118,12 @@ type hostWindow struct {
 
 func utf(s string) *uint16                { p, _ := syscall.UTF16PtrFromString(s); return p }
 func apiError(name string, e error) error { return fmt.Errorf("Win32 %s: %w", name, e) }
+
+// noError reports a syscall result whose last error is ERROR_SUCCESS.
+func noError(e error) bool {
+	n, ok := e.(syscall.Errno)
+	return e == nil || ok && n == 0
+}
 func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 	dpiPolicy, err := setDPIAwareness()
 	if err != nil {
@@ -520,8 +526,14 @@ func (h *hostWindow) drawDC(dc uintptr) error {
 		bi := bitmapInfo{Size: 40, Width: int32(h.bitmapSize.X), Height: -int32(h.bitmapSize.Y), Planes: 1, Bits: 32}
 		v, _, e := h.drawCall(callTimes, "StretchDIBits", h.surfaceDC, uintptr(dst.Min.X), uintptr(dst.Min.Y), uintptr(dst.Dx()), uintptr(dst.Dy()), 0, 0, uintptr(h.bitmapSize.X), uintptr(h.bitmapSize.Y), uintptr(unsafe.Pointer(&h.pixels[0])), uintptr(unsafe.Pointer(&bi)), 0, 0xcc0020)
 		runtime.KeepAlive(h.pixels)
-		if v == 0 || uint32(v) == 0xffffffff {
+		if uint32(v) == 0xffffffff || (v == 0 && !noError(e)) {
 			return apiError("offscreen StretchDIBits", e)
+		}
+		if v == 0 {
+			// Zero scan lines with no error set: GDI skipped this stretch (seen
+			// while the window changes size or display mode). Keep the frame dirty
+			// and draw it again on the next present instead of closing the game.
+			return nil
 		}
 		h.dirty = false
 	}

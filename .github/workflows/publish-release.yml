@@ -48,9 +48,13 @@ jobs:
           test -s dl/android-host.yml/PinballFantasies-android-public/signer.txt || {
             echo 'the Android APK is not signed with the project key (ANDROID_KEYSTORE_* secrets missing?)'; exit 1; }
           cp dl/android-host.yml/PinballFantasies-android-public/PinballFantasies-android.apk stage/PinballFantasies-android.apk
+          chmod +x stage/PinballFantasies-x86_64.AppImage
+          # RecompLauncher archives: system and CPU in the name, recomplauncher.json on top.
+          python3 tools/package_recomplauncher.py stage
           cd stage
-          sha256sum pinballfantasies.exe PinballFantasies-x86_64.AppImage \
-            PinballFantasies-arm64.zip PinballFantasies-x86_64.zip \
+          sha256sum pinballfantasies.exe PinballFantasies-Windows-x64.zip \
+            PinballFantasies-x86_64.AppImage PinballFantasies-Linux-x64.tar.xz \
+            PinballFantasies-macOS-arm64.zip PinballFantasies-macOS-x64.zip \
             PinballFantasies-android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create draft prerelease

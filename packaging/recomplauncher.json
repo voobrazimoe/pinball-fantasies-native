@@ -1,0 +1,249 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "voobrazimoe/pinball-fantasies-native",
+  "name": "Pinball Fantasies Native",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your DOS Pinball Fantasies folder",
+      "help": "The folder with INTRO.PRG and TABLE1-4.PRG/MOD: retail, Power Pack, Deluxe CD or GOG. Skip it to play the bundled 10-minute Party Land demo.",
+      "formats": [
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "file": "TABLE4.PRG"
+      },
+      "optional": true
+    }
+  ],
+  "start": {
+    "program": [
+      "pinballfantasies.exe",
+      "AppRun",
+      "Pinball Fantasies.app"
+    ],
+    "args": [
+      "-data-dir={input:game}"
+    ]
+  },
+  "saves": [
+    "{data}/PINBALL.CFG",
+    "{data}/TABLE1.HI",
+    "{data}/TABLE2.HI",
+    "{data}/TABLE3.HI",
+    "{data}/TABLE4.HI",
+    "{data}/fullscreen.cfg",
+    "{data}/settings.ini"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/settings.ini"
+        }
+      ],
+      "new": {
+        "balls": "3",
+        "angle": "high",
+        "scrolling": "medium",
+        "music": "on",
+        "resolution": "normal",
+        "crt": "off",
+        "fullscreen": "off"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "balls",
+      "label": "Balls",
+      "help": "Balls per game, as in the original Options menu.",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "3",
+          "set": {
+            "balls": "3"
+          }
+        },
+        {
+          "label": "5",
+          "set": {
+            "balls": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "balls": "3"
+      }
+    },
+    {
+      "id": "angle",
+      "label": "Table angle",
+      "help": "High is the original default and the faster, heavier ball; Low floats more.",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "High",
+          "set": {
+            "angle": "high"
+          }
+        },
+        {
+          "label": "Low",
+          "set": {
+            "angle": "low"
+          }
+        }
+      ],
+      "defaults": {
+        "angle": "high"
+      }
+    },
+    {
+      "id": "music",
+      "label": "In-game music",
+      "help": "Table music during play. Effects always play.",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "music": "on"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "music": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "music": "on"
+      }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "help": "Start in fullscreen. The in-game fullscreen key changes it too.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "fullscreen": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "fullscreen": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "off"
+      }
+    },
+    {
+      "id": "scrolling",
+      "label": "Scrolling",
+      "help": "How the screen follows the ball. Off shows the whole table at once.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Hard",
+          "set": {
+            "scrolling": "hard"
+          }
+        },
+        {
+          "label": "Medium",
+          "set": {
+            "scrolling": "medium"
+          }
+        },
+        {
+          "label": "Soft",
+          "set": {
+            "scrolling": "soft"
+          }
+        },
+        {
+          "label": "Off (whole table)",
+          "set": {
+            "scrolling": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "scrolling": "medium"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "Normal shows 240 lines of the table, High 350, as in DOS.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Normal",
+          "set": {
+            "resolution": "normal"
+          }
+        },
+        {
+          "label": "High",
+          "set": {
+            "resolution": "high"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution": "normal"
+      }
+    },
+    {
+      "id": "crt",
+      "label": "CRT",
+      "help": "A CRT look over the picture. Off is the plain DOS image.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "crt": "off"
+          }
+        },
+        {
+          "label": "Lottes",
+          "set": {
+            "crt": "lottes"
+          }
+        },
+        {
+          "label": "Hyllian",
+          "set": {
+            "crt": "hyllian"
+          }
+        },
+        {
+          "label": "Pi",
+          "set": {
+            "crt": "pi"
+          }
+        }
+      ],
+      "defaults": {
+        "crt": "off"
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import (
 
 func TestRecordAndPersistence(t *testing.T) {
 	dir, seed := t.TempDir(), t.TempDir()
-	s := Store{dir, seed}
+	s := Store{Directory: dir, SeedDirectory: seed}
 	c, e := s.Load()
 	if e != nil || c != Defaults() {
 		t.Fatal(c, e)

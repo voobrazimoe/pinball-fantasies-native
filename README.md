@@ -29,7 +29,7 @@ Every build starts by offering a choice until the full game is installed: **impo
 
 For macOS 13 or later, download the ZIP for your Mac, extract it and launch the app. Choose **Import Full Game…** and select your original DOS game folder; files are validated and copied into Application Support. Public Mac bundles are ad-hoc signed and not notarized. See [macOS build and usage](docs/macos.md) for details.
 
-On Windows/Linux, **Import game…** copies the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly; both skip the choice:
+On Windows/Linux, **Import…** (Windows) or **Import game…** (Linux) copies the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly; both skip the choice:
 
 ```text
 pinballfantasies.exe -data-dir "D:\Games\Pinball Fantasies"
@@ -131,7 +131,13 @@ Before the first launch, `F1`–`F8` can replace the player count and `Enter` ca
 
 After an eight-player game, the original attract-mode behavior ignores `Enter`; use `F1`–`F8` to start the next game.
 
+## RecompLauncher
+
+Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`). There the options also live in a plain `settings.ini`, so balls, angle, music, scrolling, resolution, CRT and fullscreen can be changed on the game's page in the launcher; at start the game takes those values into its own `PINBALL.CFG` and `fullscreen.cfg`, and the F5 menu and the fullscreen key keep both in step (on macOS the fullscreen choice lives in settings.ini and the app's own preferences). Without the launcher only `PINBALL.CFG` is used, as before.
+
 ## Options and full-table mode
+
+`ANGLE` works as in the DOS original. `HIGH` (the default, as in DOS without a saved `PINBALL.CFG`) is the steeper table: the ball falls faster and feels heavier. `LOW` subtracts the same three units of gravity as the original, so the ball floats more. Nudging (Space) moves the table exactly as far as in DOS.
 
 The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. On Android, open **Options** to choose a profile or tap **CRT** in the in-game menu to cycle through them. The selection previews immediately and persists across launches. The profiles keep the frame's aspect ratio and soften scanlines when the window is too small to resolve them evenly.
 
