@@ -17,7 +17,12 @@
     id<MTLDevice> _device;
     id<MTLCommandQueue> _queue;
     id<MTLRenderPipelineState> _pipeline;
-    id<MTLTexture> _texture;
+    /* Frames rotate through three textures. A texture is rewritten only after
+       the GPU has finished the last draw that read it, so a frame is never
+       updated while it is on its way to the screen. */
+    id<MTLTexture> _textures[3];
+    id<MTLCommandBuffer> _readers[3];
+    int _current;
     CAMetalLayer *_crtLayer;
 }
 @synthesize crtProfile=_crtProfile;
@@ -81,14 +86,18 @@
     if (_image) CGImageRelease(_image);
     _image=image; _width=w; _height=h;
     if (_pipeline) {
-        if (!_texture || (int32_t)_texture.width!=w || (int32_t)_texture.height!=h) {
+        int next=(_current+1)%3;
+        [_readers[next] waitUntilCompleted]; _readers[next]=nil;
+        id<MTLTexture> texture=_textures[next];
+        if (!texture || (int32_t)texture.width!=w || (int32_t)texture.height!=h) {
             MTLTextureDescriptor *d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
                 width:(NSUInteger)w height:(NSUInteger)h mipmapped:NO];
             d.usage=MTLTextureUsageShaderRead;
-            _texture=[_device newTextureWithDescriptor:d];
+            texture=_textures[next]=[_device newTextureWithDescriptor:d];
         }
-        [_texture replaceRegion:MTLRegionMake2D(0,0,(NSUInteger)w,(NSUInteger)h) mipmapLevel:0
+        [texture replaceRegion:MTLRegionMake2D(0,0,(NSUInteger)w,(NSUInteger)h) mipmapLevel:0
             withBytes:pixels bytesPerRow:(NSUInteger)s];
+        _current=next;
     }
     self.needsDisplay=YES; return YES;
 }
@@ -100,13 +109,14 @@
         (self.bounds.size.height-lh*scale)/2,lw*scale,lh*scale);
     if (_crtLayer) _crtLayer.frame=_frameLayer.frame;
 }
-- (BOOL)crtActive { return _crtProfile>0 && _pipeline && _texture; }
+- (BOOL)crtActive { return _crtProfile>0 && _pipeline && _textures[_current]; }
 - (void)drawCRT {
     if (!_crtLayer) {
         _crtLayer=[CAMetalLayer layer];
         _crtLayer.device=_device;
         _crtLayer.pixelFormat=MTLPixelFormatBGRA8Unorm;
         _crtLayer.framebufferOnly=YES;
+        _crtLayer.displaySyncEnabled=YES; /* present on vblank, never mid-scan */
         CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
         _crtLayer.colorspace=color; CGColorSpaceRelease(color);
         [self.layer addSublayer:_crtLayer];
@@ -119,21 +129,23 @@
     if (!CGSizeEqualToSize(_crtLayer.drawableSize,pixels)) _crtLayer.drawableSize=pixels;
     id<CAMetalDrawable> drawable=[_crtLayer nextDrawable];
     if (!drawable) return;
+    id<MTLTexture> texture=_textures[_current];
     MTLRenderPassDescriptor *pass=[MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture=drawable.texture;
     pass.colorAttachments[0].loadAction=MTLLoadActionDontCare;
     pass.colorAttachments[0].storeAction=MTLStoreActionStore;
     id<MTLCommandBuffer> commands=[_queue commandBuffer];
     id<MTLRenderCommandEncoder> encoder=[commands renderCommandEncoderWithDescriptor:pass];
-    PFCRTParams params={{(float)_texture.width,(float)_texture.height},_crtProfile,
-        pf_crt_strength((int)_texture.height,pixels.height)};
+    PFCRTParams params={{(float)texture.width,(float)texture.height},_crtProfile,
+        pf_crt_strength((int)texture.height,pixels.height)};
     [encoder setRenderPipelineState:_pipeline];
-    [encoder setFragmentTexture:_texture atIndex:0];
+    [encoder setFragmentTexture:texture atIndex:0];
     [encoder setFragmentBytes:&params length:sizeof params atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [encoder endEncoding];
     [commands presentDrawable:drawable];
     [commands commit];
+    _readers[_current]=commands;
 }
 - (void)layout {
     [super layout];
