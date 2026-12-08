@@ -86,6 +86,7 @@ import (
 	"image"
 	"pinballfantasies/internal/diagnostics"
 	"pinballfantasies/internal/gameplay"
+	"pinballfantasies/internal/settings"
 	"runtime"
 	"unsafe"
 )
@@ -94,6 +95,7 @@ type hostWindow struct {
 	window             *C.SDL_Window
 	renderer           *C.SDL_Renderer
 	texture            *C.SDL_Texture
+	gl                 *glState // nil: SDL renderer
 	size               image.Point
 	textureSize        image.Point
 	presentation       WindowPresentation
@@ -126,7 +128,15 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 	defer C.SDL_free(unsafe.Pointer(title))
 	w, h := C.int(first.Rect.Dx()), C.int(first.Rect.Dy())
 	initial := hostWindowSize()
-	window := C.SDL_CreateWindow(title, C.SDL_WINDOWPOS_CENTERED, C.SDL_WINDOWPOS_CENTERED, C.int(initial.X), C.int(initial.Y), C.SDL_WINDOW_SHOWN|C.SDL_WINDOW_RESIZABLE)
+	flags := C.Uint32(C.SDL_WINDOW_SHOWN | C.SDL_WINDOW_RESIZABLE)
+	// One physical window: OpenGL-capable when the system allows it.
+	var window *C.SDL_Window
+	for _, extra := range []C.Uint32{C.SDL_WINDOW_OPENGL, 0} {
+		if window = C.SDL_CreateWindow(title, C.SDL_WINDOWPOS_CENTERED, C.SDL_WINDOWPOS_CENTERED, C.int(initial.X), C.int(initial.Y), flags|extra); window != nil {
+			break
+		}
+		diagnostics.Println("PF6 window unavailable:", C.GoString(C.SDL_GetError()))
+	}
 	if window == nil {
 		return nil, fail()
 	}
@@ -135,32 +145,42 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 			C.SDL_DestroyWindow(window)
 		}
 	}()
-	// A vsynced GPU renderer removes tearing and CPU scaling. RenderPresent then
-	// waits for the display, and the loop shows the newest completed tick; ticks
-	// keep their own deadlines, so the simulation does not change. Without a
-	// usable driver the software renderer still works, unsynchronized.
-	renderer := C.SDL_CreateRenderer(window, -1, C.SDL_RENDERER_ACCELERATED|C.SDL_RENDERER_PRESENTVSYNC)
-	if renderer == nil {
-		diagnostics.Println("PF6 accelerated vsync renderer unavailable:", C.GoString(C.SDL_GetError()))
-		renderer = C.SDL_CreateRenderer(window, -1, C.SDL_RENDERER_SOFTWARE)
-	}
-	if renderer == nil {
-		return nil, fail()
-	}
-	var info C.SDL_RendererInfo
-	if C.SDL_GetRendererInfo(renderer, &info) == 0 {
-		diagnostics.Printf("PF6 renderer %s vsync=%t\n", C.GoString(info.name), info.flags&C.SDL_RENDERER_PRESENTVSYNC != 0)
-	}
-	defer func() {
-		if err != nil {
-			C.SDL_DestroyRenderer(renderer)
+	hst := &hostWindow{window: window}
+	if C.SDL_GetWindowFlags(window)&C.SDL_WINDOW_OPENGL != 0 {
+		if g, e := openGL(window); e != nil {
+			diagnostics.Println("PF6 OpenGL presenter unavailable:", e)
+		} else {
+			hst.gl = g
+			diagnostics.Printf("PF6 presenter: OpenGL, CRT shader=%t\n", g.crt)
 		}
-	}()
-	if C.SDL_RenderSetLogicalSize(renderer, w, h) != 0 {
-		return nil, fail()
 	}
-
-	hst := &hostWindow{window: window, renderer: renderer}
+	if hst.gl == nil {
+		// A vsynced GPU renderer removes tearing and CPU scaling. RenderPresent then
+		// waits for the display, and the loop shows the newest completed tick; ticks
+		// keep their own deadlines, so the simulation does not change. Without a
+		// usable driver the software renderer still works, unsynchronized.
+		renderer := C.SDL_CreateRenderer(window, -1, C.SDL_RENDERER_ACCELERATED|C.SDL_RENDERER_PRESENTVSYNC)
+		if renderer == nil {
+			diagnostics.Println("PF6 accelerated vsync renderer unavailable:", C.GoString(C.SDL_GetError()))
+			renderer = C.SDL_CreateRenderer(window, -1, C.SDL_RENDERER_SOFTWARE)
+		}
+		if renderer == nil {
+			return nil, fail()
+		}
+		var info C.SDL_RendererInfo
+		if C.SDL_GetRendererInfo(renderer, &info) == 0 {
+			diagnostics.Printf("PF6 renderer %s vsync=%t\n", C.GoString(info.name), info.flags&C.SDL_RENDERER_PRESENTVSYNC != 0)
+		}
+		defer func() {
+			if err != nil {
+				C.SDL_DestroyRenderer(renderer)
+			}
+		}()
+		if C.SDL_RenderSetLogicalSize(renderer, w, h) != 0 {
+			return nil, fail()
+		}
+		hst.renderer = renderer
+	}
 	// Continue receiving release events while unfocused. The logical adapter
 	// suppresses all actions until focus returns and controls are pressed again.
 	hst.controllerReady = C.pf6_controller_init() == 0
@@ -181,19 +201,37 @@ func (h *hostWindow) Close() {
 	if h.texture != nil {
 		C.SDL_DestroyTexture(h.texture)
 	}
-	C.SDL_DestroyRenderer(h.renderer)
+	h.gl.close()
+	if h.renderer != nil {
+		C.SDL_DestroyRenderer(h.renderer)
+	}
 	C.SDL_DestroyWindow(h.window)
 	C.SDL_QuitSubSystem(C.SDL_INIT_VIDEO)
 }
 func (h *hostWindow) Present(frame *image.RGBA) error {
 	return h.presentFrame(frame, frame.Rect.Size())
 }
+
+// presentCRT hands the profile to the OpenGL shader when there is one.
+func (h *hostWindow) presentCRT(mode settings.CRTMode) bool {
+	if h.gl == nil || !h.gl.crt {
+		return false
+	}
+	h.gl.mode = mode
+	return true
+}
 func (h *hostWindow) drawableSize() image.Point {
+	if h.gl != nil {
+		return h.glDrawableSize()
+	}
 	var w, height C.int
 	C.SDL_GetRendererOutputSize(h.renderer, &w, &height)
 	return image.Pt(int(w), int(height))
 }
 func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) error {
+	if h.gl != nil {
+		return h.presentGL(frame, sourceSize)
+	}
 	fail := func() error { return fmt.Errorf("SDL2: %s", C.GoString(C.SDL_GetError())) }
 	if h.size != sourceSize {
 		logical := logicalSize(sourceSize)
@@ -224,7 +262,8 @@ func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) err
 	return nil
 }
 
-// RenderPresent already waits for vsync, so the shared loop adds no wait.
+// RenderPresent or the OpenGL swap already waits for vsync, so the shared
+// loop adds no wait.
 func (h *hostWindow) WaitBeforePresent() bool { return false }
 func (h *hostWindow) WaitAfterPresent() bool  { return false }
 

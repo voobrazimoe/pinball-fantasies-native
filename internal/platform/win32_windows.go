@@ -8,6 +8,7 @@ import (
 	"os"
 	"pinballfantasies/internal/diagnostics"
 	"pinballfantasies/internal/gamepad"
+	"pinballfantasies/internal/settings"
 	"runtime"
 	"sync"
 	"syscall"
@@ -114,6 +115,7 @@ type hostWindow struct {
 	drawing                                  bool
 	lastDrawCall                             string
 	transitionDevice                         *AudioDevice
+	gl                                       *glPresenter // nil: GDI presentation
 }
 
 func utf(s string) *uint16                { p, _ := syscall.UTF16PtrFromString(s); return p }
@@ -139,7 +141,8 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 		return nil, apiError("LoadCursorW", e)
 	}
 	icon, _, _ := up("LoadIconW").Call(instance, 1)
-	cls := windowClass{Icon: icon, SmallIcon: icon, Size: uint32(unsafe.Sizeof(windowClass{})), Proc: windowCallback, Instance: instance, Cursor: cursor, Name: name}
+	// CS_OWNDC: the OpenGL presenter keeps the window DC for its lifetime.
+	cls := windowClass{Style: 0x20, Icon: icon, SmallIcon: icon, Size: uint32(unsafe.Sizeof(windowClass{})), Proc: windowCallback, Instance: instance, Cursor: cursor, Name: name}
 	if v, _, e := up("RegisterClassExW").Call(uintptr(unsafe.Pointer(&cls))); v == 0 {
 		return nil, apiError("RegisterClassExW", e)
 	}
@@ -180,6 +183,15 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 		return nil, err
 	}
 	h.registerGamepads()
+	if h.noPresent {
+		// Nothing is drawn; keep GDI and its CPU paths.
+	} else if p, e := openGL(hwnd); e != nil {
+		diagnostics.Printf("PF12 presenter: GDI (OpenGL unavailable: %v)\n", e)
+	} else {
+		h.gl = p
+		diagnostics.Printf("PF12 presenter: OpenGL, CRT shader=%t\n", p.gpuCRT())
+		h.gl.upload(first)
+	}
 	up("ShowWindow").Call(hwnd, 5)
 	h.pollGamepad()
 	diagnostics.Printf("Win32 window opened HWND=%#x; %s\n", hwnd, dpiPolicy)
@@ -191,6 +203,8 @@ func (h *hostWindow) Close() {
 	if h.inputLog != nil {
 		defer h.inputLog.Close()
 	}
+	h.gl.close(h.hwnd)
+	h.gl = nil
 	if v, _, e := up("DestroyWindow").Call(h.hwnd); v == 0 {
 		fmt.Fprintln(os.Stderr, apiError("DestroyWindow", e))
 	}
@@ -282,7 +296,11 @@ func windowProc(hwnd uintptr, msg uint32, w, l uintptr) uintptr {
 				return 0
 			}
 			if h.hwnd != 0 && h.err == nil {
-				h.err = h.drawDC(dc)
+				if h.gl != nil {
+					h.err = h.drawGL()
+				} else {
+					h.err = h.drawDC(dc)
+				}
 			}
 			if v, _, e := h.drawHostCall("EndPaint", hwnd, uintptr(unsafe.Pointer(&ps))); v == 0 {
 				h.err = apiError("EndPaint", e)
@@ -370,6 +388,21 @@ func (h *hostWindow) Held() int { return h.refreshInput("held", 0, 0, false) }
 func (h *hostWindow) Present(f *image.RGBA) error {
 	return h.presentFrame(f, f.Rect.Size())
 }
+
+// presentCRT hands the profile to the OpenGL shader when there is one.
+func (h *hostWindow) presentCRT(mode settings.CRTMode) bool {
+	if !h.gl.gpuCRT() {
+		return false
+	}
+	h.gl.mode = mode
+	return true
+}
+func (h *hostWindow) drawGL() error {
+	if err := h.serviceSources(); err != nil {
+		return err
+	}
+	return h.gl.draw(h.drawableSize(), logicalSize(h.size))
+}
 func (h *hostWindow) drawableSize() image.Point {
 	var client rect
 	up("GetClientRect").Call(h.hwnd, uintptr(unsafe.Pointer(&client)))
@@ -384,6 +417,16 @@ func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 		diagnostics.Printf("PF12 presentation %dx%d window ID=%d fullscreen=%t\n", sourceSize.X, sourceSize.Y, h.hwnd, h.presentation.IsFullscreen())
 	}
 	h.size = sourceSize
+	if h.gl != nil {
+		h.gl.upload(f)
+		if err := h.drawGL(); err != nil {
+			return err
+		}
+		if v, _, e := h.drawHostCall("ValidateRect", h.hwnd, 0); v == 0 {
+			return apiError("present ValidateRect", e)
+		}
+		return nil
+	}
 	h.bitmapSize = f.Rect.Size()
 	h.pixels = frameBGRA(h.pixels, f)
 	h.dirty = true

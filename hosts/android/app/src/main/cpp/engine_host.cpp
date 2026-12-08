@@ -125,7 +125,7 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(nativeInput)(JNIEnv*, jclass, jlong
  case 5: pf_engine_plunger_target(persistent, a); break;
  }
 }
-bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height, int64_t* advancedTicks, bool* changed, int* crtProfile) {
+bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height, int64_t* advancedTicks, bool* changed, int* crtProfile, bool gpuCRT) {
  std::lock_guard<std::mutex> guard(lock);
  if (advancedTicks) *advancedTicks = -1;
  if (changed) *changed = true;
@@ -136,7 +136,9 @@ bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width,
      pf_engine_state(persistent,&before,&mode,&table,&flags)==PF_OK;
  // Sink only copies borrowed PCM. Runner owns every due 60/71 Hz source tick;
  // queue depth/device callbacks never influence this monotonic deadline.
- if (pf_engine_set_presentation(persistent, portrait ? 1 : 0) != PF_OK ||
+ // Every call: a new engine starts without CRT support until told.
+ if (pf_engine_set_crt_support(persistent, gpuCRT ? 1 : 0) != PF_OK ||
+     pf_engine_set_presentation(persistent, portrait ? 1 : 0) != PF_OK ||
      pf_engine_advance(persistent, now(), a4::PcmBuffer::sink, &androidAudioBuffer()) != PF_OK) return false;
  const bool current = pf_engine_state(persistent,&after,&mode,&table,&flags)==PF_OK;
  if (measured && current && after>=before)

@@ -319,7 +319,8 @@ public:
         bool changed = true;
         int crtProfile = 0;
         const bool hasFrame = androidEngineFrame(a3::portrait(surfaceWidth, surfaceHeight), pixels_, frameWidth_, frameHeight_,
-                                                  diagnostic ? &sourceTicks : nullptr, &changed, &crtProfile);
+                                                  diagnostic ? &sourceTicks : nullptr, &changed, &crtProfile,
+                                                  crtProgram_ != 0U);
         const int64_t uploadStart = diagnostic ? presentation::monotonicNs() : 0;
         if (diagnostic) diagnostics_.engine.add(uploadStart-engineStart);
         if (hasFrame && (changed || !textureCurrent_)) {

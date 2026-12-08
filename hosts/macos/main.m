@@ -196,6 +196,8 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         if (_pacing && _lastStep) _stepGap=fmax(_stepGap,(start-_lastStep)/1e6);
         _lastStep=start;
         uint64_t dropped=atomic_load(&_audio.ring.dropped);
+        /* The CRT option exists only while the view can draw it with Metal. */
+        [self check:pf_engine_set_crt_support(_engine,_view.metalReady ? 1 : 0)];
         [self check:pf_engine_advance(_engine,[self now],pf_audio_enqueue,&_audio)];
         if (_pacing) _advanceTime=fmax(_advanceTime,([self now]-start)/1e6);
         if (atomic_load(&_audio.ring.dropped)!=dropped) {
@@ -210,6 +212,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         (void)ticks; (void)table;
         if (flags&2) { [NSApp terminate:nil]; return; }
         _mouseActive=(flags&4)!=0;
+        _view.crtProfile=(flags&PF_STATE_CRT) ? (int)PF_STATE_CRT_PROFILE(flags) : 0;
         if (mode==PF_MODE_PAUSED || mode==PF_MODE_QUIT_QUESTION) pf_audio_pause(&_audio);
         else pf_audio_play(&_audio);
         [self updateCursor];
@@ -218,13 +221,10 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
            main-thread time that AppKit needs for keyboard dispatch and drawing.
            Expose/resize draws use the view's retained copy without an engine call. */
         if (!_haveFrame || ticks!=_frameTicks) {
-            uint8_t *pixels; int32_t width,height,stride,sourceWidth,sourceHeight;
+            uint8_t *pixels; int32_t width,height,stride;
             start=[self now];
-            NSSize drawable=(flags&PF_STATE_CRT) ? [_view convertRectToBacking:_view.bounds].size : NSZeroSize;
-            int32_t result=pf_engine_display_frame(_engine,(int32_t)drawable.width,(int32_t)drawable.height,
-                &pixels,&width,&height,&stride,&sourceWidth,&sourceHeight);
-            if (result!=PF_OK) { [self check:result]; return; }
-            if (![_view acceptPixels:pixels width:width height:height stride:stride sourceWidth:sourceWidth sourceHeight:sourceHeight])
+            [self check:pf_engine_frame(_engine,&pixels,&width,&height,&stride)];
+            if (![_view acceptPixels:pixels width:width height:height stride:stride])
                 [self fail:@"Invalid framebuffer or insufficient memory"];
             _frameTicks=ticks; _haveFrame=YES; _frames++;
             if (_pacing) _frameTime=fmax(_frameTime,([self now]-start)/1e6);

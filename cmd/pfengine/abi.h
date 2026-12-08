@@ -75,13 +75,11 @@ int32_t pf_engine_advance(uint64_t handle, int64_t ns, pf_pcm_sink sink, void *c
  * like all other calls. Older hosts need not call it; default is 0. */
 int32_t pf_engine_set_presentation(uint64_t handle, int32_t full_table);
 int32_t pf_engine_frame(uint64_t handle, uint8_t **pixels, int32_t *width, int32_t *height, int32_t *stride);
-/* Optional ABI 1 presentation frame. Drawable dimensions are physical pixels.
- * Returns both the raster dimensions and the unfiltered source dimensions for
- * letterboxing and hit testing. The same borrowing rules as pf_engine_frame
- * apply. A zero drawable size requests the unfiltered frame. */
-int32_t pf_engine_display_frame(uint64_t handle, int32_t drawable_width, int32_t drawable_height,
-    uint8_t **pixels, int32_t *width, int32_t *height, int32_t *stride,
-    int32_t *source_width, int32_t *source_height);
+/* Optional: the host draws CRT profiles with its GPU shader (supported=1).
+ * Until a host says so the CRT option is hidden and state flags report CRT
+ * off; the saved profile is kept. Pixels from pf_engine_frame are never
+ * filtered. */
+int32_t pf_engine_set_crt_support(uint64_t handle, int32_t supported);
 /* flags: bit 0 suspended, bit 1 quit, bit 2 mouse plunger active,
  * bit 3 controller connected (contextual hints rendered in host frame),
  * bit 4 CRT profile enabled, bits 5-6 its profile (host presentation only). */

@@ -12,7 +12,6 @@ static void pf_deliver(pf_pcm_sink sink, void *ctx, const uint8_t *p, uint32_t n
 import "C"
 import (
 	"image"
-	"pinballfantasies/internal/crt"
 	"pinballfantasies/internal/engine"
 	"pinballfantasies/internal/settings"
 	"sync"
@@ -24,7 +23,6 @@ type instance struct {
 	engine   *engine.Engine
 	frame    unsafe.Pointer
 	capacity int
-	crt      crt.Renderer
 }
 
 var registry = struct {
@@ -165,16 +163,11 @@ func pf_engine_frame(h C.uint64_t, p **C.uint8_t, w, height, stride *C.int32_t) 
 	})
 }
 
-//export pf_engine_display_frame
-func pf_engine_display_frame(h C.uint64_t, dw, dh C.int32_t, p **C.uint8_t, w, height, stride, sw, sh *C.int32_t) C.int32_t {
-	if dw < 0 || dh < 0 || p == nil || w == nil || height == nil || stride == nil || sw == nil || sh == nil {
-		return C.PF_INVALID
-	}
+//export pf_engine_set_crt_support
+func pf_engine_set_crt_support(h C.uint64_t, supported C.int32_t) C.int32_t {
 	return invoke(h, func(i *instance) C.int32_t {
-		source := i.engine.Frame()
-		*sw, *sh = C.int32_t(source.Rect.Dx()), C.int32_t(source.Rect.Dy())
-		frame := i.crt.Frame(source, image.Pt(int(dw), int(dh)), i.engine.State().CRT)
-		return i.copyFrame(frame, p, w, height, stride)
+		i.engine.SetCRTSupport(supported != 0)
+		return C.PF_OK
 	})
 }
 

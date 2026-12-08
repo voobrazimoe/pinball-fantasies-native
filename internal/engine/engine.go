@@ -196,7 +196,7 @@ type State struct {
 
 func (e *Engine) State() State {
 	m := e.runner.Runtime.Model
-	return State{Tick: e.runner.Ticks, Mode: uint32(m.Mode), Table: uint32(m.Selected), Suspended: e.runner.Suspended, Done: e.runner.Done, MouseActive: e.MouseActive(), Gamepad: e.pad.Connected(), CRT: m.Settings.CRT}
+	return State{Tick: e.runner.Ticks, Mode: uint32(m.Mode), Table: uint32(m.Selected), Suspended: e.runner.Suspended, Done: e.runner.Done, MouseActive: e.MouseActive(), Gamepad: e.pad.Connected(), CRT: m.DisplayCRT()}
 }
 
 // Close completes the shared frontend shutdown, including settings persistence.
@@ -210,3 +210,7 @@ func (e *Engine) Close() error {
 
 // SetPresentation changes only subsequent frame composition.
 func (e *Engine) SetPresentation(full bool) { e.fullTable = full }
+
+// SetCRTSupport tells the frontend whether the host draws CRT profiles on its
+// GPU. Without it the CRT option is hidden and State reports CRT off.
+func (e *Engine) SetCRTSupport(supported bool) { e.runner.Runtime.Model.CRTAvailable = supported }

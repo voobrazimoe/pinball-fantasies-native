@@ -1,12 +1,46 @@
 #import "frame_view.h"
 #import "app.h"
 #import <mach/mach_time.h>
+#import <stdlib.h>
+#import <string.h>
 #import <QuartzCore/QuartzCore.h>
+#import <Metal/Metal.h>
+#import "crt_shader.h"
 @implementation PFFrameView {
     CGImageRef _image;
     int32_t _width, _height;
     CALayer *_frameLayer;
     NSTrackingArea *_tracking;
+    /* CRT: the unfiltered frame as a texture, drawn by the shared shader into a
+       Metal layer placed exactly over the frame layer. Without Metal the frame
+       layer alone is used and the CRT option is hidden. */
+    id<MTLDevice> _device;
+    id<MTLCommandQueue> _queue;
+    id<MTLRenderPipelineState> _pipeline;
+    id<MTLTexture> _texture;
+    CAMetalLayer *_crtLayer;
+}
+@synthesize crtProfile=_crtProfile;
+- (BOOL)metalReady { return _pipeline!=nil; }
+- (void)setupMetal {
+    if (getenv("PF_MACOS_METAL") && !strcmp(getenv("PF_MACOS_METAL"),"0")) return;
+    id<MTLDevice> device=MTLCreateSystemDefaultDevice();
+    if (!device) { NSLog(@"Metal unavailable: CRT option hidden"); return; }
+    NSError *error=nil;
+    id<MTLLibrary> library=[device newLibraryWithSource:@(pf_crt_metal_source) options:nil error:&error];
+    MTLRenderPipelineDescriptor *pipe=[MTLRenderPipelineDescriptor new];
+    pipe.vertexFunction=[library newFunctionWithName:@"pf_crt_vertex"];
+    pipe.fragmentFunction=[library newFunctionWithName:@"pf_crt_fragment"];
+    pipe.colorAttachments[0].pixelFormat=MTLPixelFormatBGRA8Unorm;
+    id<MTLRenderPipelineState> pipeline=(library && pipe.vertexFunction && pipe.fragmentFunction) ?
+        [device newRenderPipelineStateWithDescriptor:pipe error:&error] : nil;
+    if (!pipeline) { NSLog(@"Metal CRT shader unavailable: %@",error); return; }
+    _device=device; _queue=[device newCommandQueue]; _pipeline=_queue ? pipeline : nil;
+}
+- (void)setCrtProfile:(int)profile {
+    if (profile==_crtProfile) return;
+    _crtProfile=profile;
+    self.needsDisplay=YES;
 }
 - (BOOL)isFlipped { return YES; }
 - (BOOL)isOpaque { return YES; }
@@ -27,15 +61,12 @@
     if ((self=[super initWithFrame:frame])) {
         self.layerContentsRedrawPolicy=NSViewLayerContentsRedrawOnSetNeedsDisplay;
         self.wantsLayer=YES;
+        [self setupMetal];
     }
     return self;
 }
 - (BOOL)wantsUpdateLayer { return YES; }
 - (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s {
-    return [self acceptPixels:pixels width:w height:h stride:s sourceWidth:w sourceHeight:h];
-}
-- (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s
-    sourceWidth:(int32_t)sourceW sourceHeight:(int32_t)sourceH {
     if (!pixels || !pf_frame_valid(w,h,s)) return NO;
     /* Core Animation may retain an older image while compositing. Give every
        submitted image immutable storage, independent of the borrowed ABI view. */
@@ -48,7 +79,17 @@
     CGDataProviderRelease(provider); CGColorSpaceRelease(color); CFRelease(data);
     if (!image) return NO;
     if (_image) CGImageRelease(_image);
-    _image=image; _width=sourceW; _height=sourceH;
+    _image=image; _width=w; _height=h;
+    if (_pipeline) {
+        if (!_texture || (int32_t)_texture.width!=w || (int32_t)_texture.height!=h) {
+            MTLTextureDescriptor *d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                width:(NSUInteger)w height:(NSUInteger)h mipmapped:NO];
+            d.usage=MTLTextureUsageShaderRead;
+            _texture=[_device newTextureWithDescriptor:d];
+        }
+        [_texture replaceRegion:MTLRegionMake2D(0,0,(NSUInteger)w,(NSUInteger)h) mipmapLevel:0
+            withBytes:pixels bytesPerRow:(NSUInteger)s];
+    }
     self.needsDisplay=YES; return YES;
 }
 - (void)placeFrame {
@@ -57,12 +98,49 @@
     double scale=fmin(self.bounds.size.width/lw,self.bounds.size.height/lh);
     _frameLayer.frame=CGRectMake((self.bounds.size.width-lw*scale)/2,
         (self.bounds.size.height-lh*scale)/2,lw*scale,lh*scale);
+    if (_crtLayer) _crtLayer.frame=_frameLayer.frame;
+}
+- (BOOL)crtActive { return _crtProfile>0 && _pipeline && _texture; }
+- (void)drawCRT {
+    if (!_crtLayer) {
+        _crtLayer=[CAMetalLayer layer];
+        _crtLayer.device=_device;
+        _crtLayer.pixelFormat=MTLPixelFormatBGRA8Unorm;
+        _crtLayer.framebufferOnly=YES;
+        CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
+        _crtLayer.colorspace=color; CGColorSpaceRelease(color);
+        [self.layer addSublayer:_crtLayer];
+        [self placeFrame];
+    }
+    double backing=self.window ? self.window.backingScaleFactor : 1;
+    CGSize size=_crtLayer.bounds.size;
+    CGSize pixels=CGSizeMake(fmax(1,round(size.width*backing)),fmax(1,round(size.height*backing)));
+    _crtLayer.contentsScale=backing;
+    if (!CGSizeEqualToSize(_crtLayer.drawableSize,pixels)) _crtLayer.drawableSize=pixels;
+    id<CAMetalDrawable> drawable=[_crtLayer nextDrawable];
+    if (!drawable) return;
+    MTLRenderPassDescriptor *pass=[MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture=drawable.texture;
+    pass.colorAttachments[0].loadAction=MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction=MTLStoreActionStore;
+    id<MTLCommandBuffer> commands=[_queue commandBuffer];
+    id<MTLRenderCommandEncoder> encoder=[commands renderCommandEncoderWithDescriptor:pass];
+    PFCRTParams params={{(float)_texture.width,(float)_texture.height},_crtProfile,
+        pf_crt_strength((int)_texture.height,pixels.height)};
+    [encoder setRenderPipelineState:_pipeline];
+    [encoder setFragmentTexture:_texture atIndex:0];
+    [encoder setFragmentBytes:&params length:sizeof params atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+    [encoder endEncoding];
+    [commands presentDrawable:drawable];
+    [commands commit];
 }
 - (void)layout {
     [super layout];
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     [self placeFrame];
     [CATransaction commit];
+    if ([self crtActive]) [self drawCRT];
 }
 - (void)updateLayer {
     uint64_t start=mach_absolute_time();
@@ -77,6 +155,10 @@
     }
     _frameLayer.contents=(__bridge id)_image;
     [self placeFrame];
+    BOOL crt=[self crtActive];
+    _frameLayer.hidden=crt;
+    if (_crtLayer) _crtLayer.hidden=!crt;
+    if (crt) [self drawCRT];
     [CATransaction commit];
     [self.host frameDrawnFrom:start];
 }

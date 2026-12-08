@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"pinballfantasies/internal/crt"
 	"pinballfantasies/internal/diagnostics"
 	"pinballfantasies/internal/frontend"
 	"pinballfantasies/internal/gamepad"
@@ -44,6 +43,8 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 		return err
 	}
 	defer host.Close()
+	// CRT exists only where the presenter has its GPU shader.
+	r.Model.CRTAvailable = host.presentCRT(settings.CRTOff)
 	// Present copies each frame into the window surface before the next one.
 	r.ReuseFrames = true
 	audit, err := openPacingLog()
@@ -64,7 +65,6 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 	}
 	pad := gamepad.New()
 	var padFrame *image.RGBA
-	var displayCRT crt.Renderer
 	present := func() error {
 		start := time.Now()
 		frame := runner.Frame()
@@ -75,9 +75,8 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 		}
 		frame = composed
 		sourceSize := frame.Rect.Size()
-		if m.Settings.CRT != settings.CRTOff && !noPresent {
-			frame = displayCRT.Frame(frame, host.drawableSize(), m.Settings.CRT)
-		}
+		// Only a GPU presenter shows CRT; DisplayCRT is off everywhere else.
+		host.presentCRT(m.DisplayCRT())
 		audit.mark("frame", start, host.presentation.IsFullscreen(), device)
 		if noPresent {
 			return nil

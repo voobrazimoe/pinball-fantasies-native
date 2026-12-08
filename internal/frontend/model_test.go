@@ -84,6 +84,7 @@ func enterGame(t *testing.T, m *Model) {
 func TestCRTShortcutInPlayAndPause(t *testing.T) {
 	m, _, _ := setup(t)
 	m.SettingsStore = &settings.Store{Directory: t.TempDir()}
+	m.CRTAvailable = true
 	key(t, m, Space)
 	key(t, m, F1)
 	key(t, m, S)

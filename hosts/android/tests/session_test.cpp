@@ -31,6 +31,8 @@ int32_t pf_engine_gamepad(uint64_t,int32_t,int32_t,int32_t) { Call c; return PF_
 int32_t pf_engine_state(uint64_t,uint64_t* tick,uint32_t* mode,uint32_t* table,uint32_t* flags) { Call c; *tick=sourceTicks; *mode=PF_MODE_PLAYING; *table=2; *flags=stateFlags; return PF_OK; }
 int32_t pf_engine_plunger_fire(uint64_t) { Call c; assert(!suspended); return PF_OK; }
 int32_t pf_engine_set_presentation(uint64_t,int32_t) { Call c; return PF_OK; }
+int crtSupport=-1;
+int32_t pf_engine_set_crt_support(uint64_t,int32_t s) { Call c; crtSupport=s; return PF_OK; }
 int32_t pf_engine_advance(uint64_t,int64_t ns,pf_pcm_sink sink,void* context) {
     Call c; assert(ns>0 && !suspended && sink==a4::PcmBuffer::sink);
     sourceTicks+=tickStep;
@@ -79,7 +81,8 @@ int main() {
     int profile=-1;
     assert(androidEngineFrame(true,pixels,w,h,nullptr,&changed,&profile) && profile==0);
     stateFlags=4|PF_STATE_CRT|(2u<<5);
-    assert(androidEngineFrame(true,pixels,w,h,nullptr,&changed,&profile) && profile==2 && w==1 && h==2);
+    assert(androidEngineFrame(true,pixels,w,h,nullptr,&changed,&profile,true) && profile==2 && w==1 && h==2 && crtSupport==1);
+    assert(androidEngineFrame(true,pixels,w,h,nullptr,&changed,&profile,false) && crtSupport==0);
     stateFlags=4;
     std::vector<uint8_t> other; int ow=0,oh=0;
     assert(androidEngineFrame(false,other,ow,oh,nullptr,&changed) && changed && other.size()==8);

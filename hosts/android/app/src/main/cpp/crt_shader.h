@@ -4,14 +4,17 @@
 
 // GPU version of internal/crt: the same three profiles, evaluated per output
 // pixel of the viewport instead of on a CPU raster. GLSL ES 1.00 (GLES2).
-// The shader text sits between the CRT-GLSL markers so tools can check it.
+// The shader text between the CRT-GLSL markers is internal/crt/shader.glsl;
+// a Go test keeps the two identical. Desktop hosts use the same file.
 namespace crt {
 
 constexpr char kFragmentShader[] = R"glsl(// CRT-GLSL-BEGIN
+#ifdef GL_ES
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
+#endif
 #endif
 varying vec2 vTexCoord;
 uniform sampler2D uTexture;
