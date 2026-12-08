@@ -8,22 +8,23 @@
 
 ## Быстрый старт
 
-Скачайте актуальный [релиз v0.1.10](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.10) для своей платформы:
+Скачайте актуальный [релиз v0.1.11](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.11) для своей платформы:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-android.apk)
-- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-android.apk)
+- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/SHA256SUMS.txt)
 
-## Что нового в v0.1.10
+> **Шар кажется тяжёлым?** В DOS-оригинале он такой же: там по умолчанию угол стола `HIGH`. Как и в оригинале, можно выбрать `ANGLE: LOW` в настройках F5 (или на странице игры в лаунчере), и шар станет легче.
 
-- **Поддержка RecompLauncher.** Игра ставится и обновляется через [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native) на Windows, Linux и macOS. Укажите в лаунчере папку с DOS-версией или пропустите этот шаг, чтобы играть во встроенное демо. Шары, угол стола, музыку, прокрутку, разрешение, CRT и полноэкранный режим можно настроить прямо на странице игры в лаунчере.
-- **Нудж встряхиванием на Android.** Потрясите телефон, чтобы толкнуть стол; каждый толчок отмечается короткой вибрацией. Выключается кнопкой **Shake on/off** в игровом меню. Зоны флипперов стали заметнее.
-- **Подписанный APK.** Начиная с этой версии все APK подписаны одним ключом, и следующие обновления встают поверх. При переходе с v0.1.9 и старше старый APK нужно один раз удалить.
-- **Исправления на Windows.** Игра больше не падает сразу после импорта, надпись **Import…** на кнопке не обрезается. Фатальные ошибки пишутся в `native.log`.
-- **Угол стола.** `HIGH` — значение по умолчанию в DOS, из-за него мяч кажется тяжёлым; на `LOW` он плавнее. Физика и нудж совпадают с DOS-оригиналом.
+## Что нового в v0.1.11
+
+- **CRT на видеокарте.** Профили CRT на всех платформах считаются на GPU и больше не вызывают подёргиваний на мониторах с высокой частотой. Если GPU-вывода нет, пункт CRT скрыт и показывается обычная картинка.
+- **Меньше задержка управления.** Ввод читается, а кадр рисуется прямо перед следующим обновлением экрана, поэтому флипперы реагируют заметно быстрее.
+- **Плавный скролл на Маках с ProMotion и Adaptive Sync.** В полноэкранном режиме пункт **View → Match Game Refresh Rate (71 Hz)** переключает экран на частоту самой игры.
+- **Цифры на Маке.** Клавиши `1`–`8` работают как `F1`–`F8`.
 
 ## Возможности
 
@@ -34,7 +35,7 @@
 - Профили CRT (`LOTTES`, `HYLLIAN`, `PI`), запоминаемый полноэкранный режим, вид всего стола.
 - До 8 игроков, как в оригинале.
 
-Подробнее в [описании релиза v0.1.10](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.10) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
+Подробнее в [описании релиза v0.1.11](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.11) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
 
 Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией или **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
 
@@ -53,7 +54,7 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Быстрый старт на Android
 
-Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.10 по ссылке выше:
+Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.11 по ссылке выше:
 
 1. Установите APK и откройте Pinball Fantasies (Android 8.1 или новее).
 2. Нажмите **Import DOS folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже либо нажмите **Play 10-minute demo**.
@@ -150,7 +151,7 @@ Pinball Fantasies есть в каталоге [RecompLauncher](https://recompla
 
 ## Настройки и режим полного стола
 
-`ANGLE` работает как в DOS-оригинале. `HIGH` (по умолчанию, как в DOS без сохранённого `PINBALL.CFG`) делает стол круче: мяч падает быстрее и кажется тяжелее. `LOW` снимает те же три единицы гравитации, что и оригинал, и мяч становится легче. Толчок стола (Space) сдвигает его ровно на столько же, сколько в DOS.
+`ANGLE` работает как в DOS-оригинале. `HIGH` (по умолчанию, как в DOS без сохранённого `PINBALL.CFG`) делает стол круче: шар падает быстрее и кажется тяжелее. `LOW` снимает те же три единицы гравитации, что и оригинал, и шар становится легче. Толчок стола (Space) сдвигает его ровно на столько же, сколько в DOS.
 
 В настройках F5 доступны профили `CRT: OFF`, `LOTTES`, `HYLLIAN` и `PI`. На Android профиль можно выбрать в **Options** или переключить кнопкой **CRT** в игровом меню. Эффект виден сразу, а выбор сохраняется между запусками. Профили сохраняют пропорции кадра и смягчают линии развёртки при небольшом размере окна.
 
