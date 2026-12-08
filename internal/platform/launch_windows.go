@@ -24,7 +24,7 @@ type browseInfo struct {
 var launchHook uintptr
 var launchHookCallback = syscall.NewCallback(func(code, wParam, lParam uintptr) uintptr {
 	if int32(code) == 5 { // HCBT_ACTIVATE
-		for id, text := range map[uintptr]string{6: "Import game…", 7: "Play demo", 2: "Quit"} {
+		for id, text := range map[uintptr]string{6: "Import…", 7: "Play demo", 2: "Quit"} {
 			up("SetDlgItemTextW").Call(wParam, id, uintptr(unsafe.Pointer(utf(text))))
 		}
 		up("UnhookWindowsHookEx").Call(launchHook)

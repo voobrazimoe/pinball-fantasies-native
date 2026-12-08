@@ -29,7 +29,7 @@ Every build starts by offering a choice until the full game is installed: **impo
 
 For macOS 13 or later, download the ZIP for your Mac, extract it and launch the app. Choose **Import Full Game…** and select your original DOS game folder; files are validated and copied into Application Support. Public Mac bundles are ad-hoc signed and not notarized. See [macOS build and usage](docs/macos.md) for details.
 
-On Windows/Linux, **Import game…** copies the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly; both skip the choice:
+On Windows/Linux, **Import…** (Windows) or **Import game…** (Linux) copies the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly; both skip the choice:
 
 ```text
 pinballfantasies.exe -data-dir "D:\Games\Pinball Fantasies"
