@@ -43,7 +43,11 @@
     {
       "id": "main",
       "format": "ini",
-      "file": "{data}/settings.ini",
+      "file": [
+        {
+          "path": "{data}/settings.ini"
+        }
+      ],
       "new": {
         "balls": "3",
         "angle": "high",
