@@ -17,7 +17,6 @@
 - [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-android.apk)
 - [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/SHA256SUMS.txt)
 
-> [!TIP]
 > **Мяч кажется тяжёлым?** В DOS-оригинале он такой же: там по умолчанию угол стола `HIGH`. Как и в оригинале, можно выбрать `ANGLE: LOW` в настройках F5 (или на странице игры в лаунчере), и мяч станет легче.
 
 ## Что нового в v0.1.11

@@ -17,7 +17,6 @@ Download the latest [v0.1.11 release](https://github.com/voobrazimoe/pinball-fan
 - [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-android.apk)
 - [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/SHA256SUMS.txt)
 
-> [!TIP]
 > **Ball feels heavy?** So it does in the original DOS game: its default table angle is `HIGH`. Like the original, the port lets you set `ANGLE: LOW` in the F5 options (or on the launcher page), and the ball floats more.
 
 ## What's new in v0.1.11
