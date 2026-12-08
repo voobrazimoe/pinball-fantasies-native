@@ -301,7 +301,15 @@ static void metalCRTTests(void) {
     view.crtProfile=0; [view updateLayer];
     CALayer *frame=view.layer.sublayers.firstObject;
     assert(!frame.hidden);
-    puts("PASS Metal CRT: shader compiles, all profiles draw, OFF returns to the plain layer");
+    /* Variable refresh sends even the plain frame (shader mode 0) through Metal. */
+    view.vrr=YES;
+    uint8_t *plain=calloc(640*240,4); assert(plain);
+    assert([view acceptPixels:plain width:640 height:240 stride:640*4]); free(plain);
+    [view updateLayer];
+    assert(frame.hidden);
+    view.vrr=NO; [view updateLayer];
+    assert(!frame.hidden);
+    puts("PASS Metal CRT: shader compiles, all profiles and variable-refresh plain frames draw, OFF returns to the plain layer");
 }
 static void abiTests(void) {
     assert(pf_engine_abi_version()==PF_ABI_VERSION);

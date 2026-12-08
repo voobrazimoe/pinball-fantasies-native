@@ -25,7 +25,7 @@
     int _current;
     CAMetalLayer *_crtLayer;
 }
-@synthesize crtProfile=_crtProfile;
+@synthesize crtProfile=_crtProfile, vrr=_vrr;
 - (BOOL)metalReady { return _pipeline!=nil; }
 - (void)setupMetal {
     if (getenv("PF_MACOS_METAL") && !strcmp(getenv("PF_MACOS_METAL"),"0")) return;
@@ -41,6 +41,12 @@
         [device newRenderPipelineStateWithDescriptor:pipe error:&error] : nil;
     if (!pipeline) { NSLog(@"Metal CRT shader unavailable: %@",error); return; }
     _device=device; _queue=[device newCommandQueue]; _pipeline=_queue ? pipeline : nil;
+}
+- (void)setVrr:(BOOL)vrr {
+    if (vrr==_vrr) return;
+    _vrr=vrr;
+    if (_crtLayer) _crtLayer.presentsWithTransaction=!vrr;
+    self.needsDisplay=YES;
 }
 - (void)setCrtProfile:(int)profile {
     if (profile==_crtProfile) return;
@@ -98,6 +104,7 @@
         [texture replaceRegion:MTLRegionMake2D(0,0,(NSUInteger)w,(NSUInteger)h) mipmapLevel:0
             withBytes:pixels bytesPerRow:(NSUInteger)s];
         _current=next;
+        if (_vrr && _frameLayer) [self drawCRT];
     }
     self.needsDisplay=YES; return YES;
 }
@@ -109,7 +116,7 @@
         (self.bounds.size.height-lh*scale)/2,lw*scale,lh*scale);
     if (_crtLayer) _crtLayer.frame=_frameLayer.frame;
 }
-- (BOOL)crtActive { return _crtProfile>0 && _pipeline && _textures[_current]; }
+- (BOOL)crtActive { return (_crtProfile>0 || _vrr) && _pipeline && _textures[_current]; }
 - (void)drawCRT {
     if (!_crtLayer) {
         _crtLayer=[CAMetalLayer layer];
@@ -120,7 +127,7 @@
         /* Hand the image to Core Animation in the same transaction as the plain
            layer would be. Presenting on its own would queue up to three frames
            whenever the game's 71 Hz outruns the display, adding input lag. */
-        _crtLayer.presentsWithTransaction=YES;
+        _crtLayer.presentsWithTransaction=!_vrr;
         CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
         _crtLayer.colorspace=color; CGColorSpaceRelease(color);
         [self.layer addSublayer:_crtLayer];
@@ -147,9 +154,16 @@
     [encoder setFragmentBytes:&params length:sizeof params atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [encoder endEncoding];
-    [commands commit];
-    [commands waitUntilScheduled];
-    [drawable present];
+    if (_vrr) {
+        /* The display waits for the frame: no earlier than one tick after the
+           last, so a variable-refresh screen runs at the game's own rate. */
+        [commands presentDrawable:drawable afterMinimumDuration:1.0/71];
+        [commands commit];
+    } else {
+        [commands commit];
+        [commands waitUntilScheduled];
+        [drawable present];
+    }
     _readers[_current]=commands;
 }
 - (void)layout {
@@ -175,7 +189,7 @@
     BOOL crt=[self crtActive];
     _frameLayer.hidden=crt;
     if (_crtLayer) _crtLayer.hidden=!crt;
-    if (crt) [self drawCRT];
+    if (crt && !_vrr) [self drawCRT]; /* variable refresh draws on each new frame */
     [CATransaction commit];
     [self.host frameDrawnFrom:start];
 }

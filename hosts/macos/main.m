@@ -30,6 +30,10 @@ static BOOL diagnosticsEnabled(void) {
 - (void)deviceChanged;
 - (void)step;
 - (void)startLatch;
+- (uint64_t)stepInterval;
+- (void)updateRefreshMode;
+- (void)attachRateItem:(NSMenuItem *)item;
+- (void)toggleGameRefresh:(NSMenuItem *)sender;
 - (void)timerStep;
 - (void)displayTick:(id)sender;
 - (void)toggleFullscreen:(id)sender;
@@ -71,6 +75,10 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     BOOL _latchOff;
     double _latchGuard, _latchWork; /* seconds */
     int64_t _lastLatch;
+    /* Variable refresh (ProMotion/Adaptive Sync, full screen): frames go out
+       at the game's 71 Hz. View > Match Game Refresh Rate, shown only there. */
+    BOOL _vrr;
+    NSMenuItem *_rateItem;
 #ifdef PF_DEMODEV
     BOOL _demoDiagnosticSeen;
 #endif
@@ -166,9 +174,10 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     _timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,DISPATCH_TIMER_STRICT,dispatch_get_main_queue());
     dispatch_source_set_event_handler(_timer,^{ [weakSelf timerStep]; });
     dispatch_source_set_timer(_timer,_focused?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
-        NSEC_PER_SEC/120,0);
+        [self stepInterval],0);
     dispatch_resume(_timer);
     [self startLatch];
+    [self updateRefreshMode];
     BOOL fullscreen=[NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference];
     if (_launcherState) pf_launcher_fullscreen(_launcherState,&fullscreen);
     if (fullscreen) [self toggleFullscreen:nil];
@@ -198,7 +207,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         _latencyActivity=nil;
     }
     if (_timer) dispatch_source_set_timer(_timer,next?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
-        NSEC_PER_SEC/120,0);
+        [self stepInterval],0);
     [self updateCursor];
 }
 - (void)startLatch {
@@ -214,13 +223,40 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         _link=link;
     }
 }
+- (uint64_t)stepInterval { return _vrr ? NSEC_PER_MSEC : NSEC_PER_SEC/120; }
+- (void)attachRateItem:(NSMenuItem *)item { _rateItem=item; }
+- (void)toggleGameRefresh:(NSMenuItem *)sender {
+    (void)sender;
+    NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
+    BOOL on=[d objectForKey:@"MatchGameRefresh"] ? [d boolForKey:@"MatchGameRefresh"] : YES;
+    [d setBool:!on forKey:@"MatchGameRefresh"];
+    [self updateRefreshMode];
+}
+- (void)updateRefreshMode {
+    BOOL adaptive=NO;
+    if (@available(macOS 12.0, *)) {
+        NSScreen *screen=_window.screen;
+        adaptive=screen && screen.maximumRefreshInterval-screen.minimumRefreshInterval>0.001;
+    }
+    NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
+    BOOL on=[d objectForKey:@"MatchGameRefresh"] ? [d boolForKey:@"MatchGameRefresh"] : YES;
+    _rateItem.hidden=!adaptive;
+    _rateItem.state=on ? NSControlStateValueOn : NSControlStateValueOff;
+    BOOL vrr=adaptive && on && _view.metalReady && (_window.styleMask&NSWindowStyleMaskFullScreen)!=0;
+    if (vrr==_vrr) return;
+    _vrr=vrr; _view.vrr=vrr;
+    if (@available(macOS 14.0, *)) { if (_link) ((CADisplayLink *)_link).paused=vrr; }
+    if (_timer && _focused) dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),[self stepInterval],0);
+    if (diagnosticsEnabled()) NSLog(@"Refresh: %@",vrr ? @"variable, game rate 71 Hz" : @"display rate");
+}
+- (void)windowDidChangeScreen:(NSNotification *)n { (void)n; [self updateRefreshMode]; }
 - (void)timerStep {
     /* The display link drives the engine while it fires. */
-    if (_link && [self now]-_lastLatch<40000000LL) return;
+    if (_link && !_vrr && [self now]-_lastLatch<40000000LL) return;
     [self step];
 }
 - (void)displayTick:(id)sender {
-    if (!_engine || _failed || !_focused) return;
+    if (!_engine || _failed || !_focused || _vrr) return;
     CFTimeInterval target=0;
     if (@available(macOS 14.0, *)) target=((CADisplayLink *)sender).targetTimestamp;
     /* Hand the frame to Core Animation as late as still makes this refresh. */
@@ -380,13 +416,13 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:fullscreenPreference];
     if (_launcherState) pf_launcher_save_fullscreen(_launcherState,YES);
-    pf_input_fullscreen_done(&_input); [self syncFocus];
+    pf_input_fullscreen_done(&_input); [self syncFocus]; [self updateRefreshMode];
 }
 - (void)windowDidExitFullScreen:(NSNotification *)n {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:NO forKey:fullscreenPreference];
     if (_launcherState) pf_launcher_save_fullscreen(_launcherState,NO);
-    pf_input_fullscreen_done(&_input); [self syncFocus];
+    pf_input_fullscreen_done(&_input); [self syncFocus]; [self updateRefreshMode];
 }
 - (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
 - (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
@@ -429,6 +465,9 @@ static void menu(PFApp *host) {
     NSMenuItem *shift=[view addItemWithTitle:@"Swap Left/Right Shift" action:@selector(toggleShiftSides:) keyEquivalent:@""];
     shift.target=host;
     shift.state=[NSUserDefaults.standardUserDefaults boolForKey:@"SwapShiftKeys"]?NSControlStateValueOn:NSControlStateValueOff;
+    /* Shown only on variable-refresh screens; takes effect in full screen. */
+    NSMenuItem *rate=[view addItemWithTitle:@"Match Game Refresh Rate (71 Hz)" action:@selector(toggleGameRefresh:) keyEquivalent:@""];
+    rate.target=host; rate.hidden=YES; [host attachRateItem:rate];
     viewItem.submenu=view; NSApp.mainMenu=bar;
 }
 int main(int argc,const char **argv) {
