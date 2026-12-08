@@ -286,6 +286,12 @@ static void frameTests(void) {
     assert(![frame animationForKey:@"contents"] && ![frame animationForKey:@"bounds"]);
     puts("PASS layer presenter: immutable frames, orientation, nearest colours, bars, selector aspect, resize without animation");
 }
+static void digitKeyTests(void) {
+    /* The digit row doubles F1-F8 (media keys on Mac keyboards). */
+    const uint16_t digits[8]={18,19,20,21,23,22,26,28}, fkeys[8]={122,120,99,118,96,97,98,100};
+    for (int i=0;i<8;i++) assert(pf_make_code(digits[i])==pf_make_code(fkeys[i]) && pf_make_code(fkeys[i])==59+i);
+    puts("PASS digit keys 1-8 match F1-F8");
+}
 static void metalCRTTests(void) {
     PFFrameView *view=[[PFFrameView alloc] initWithFrame:NSMakeRect(0,0,640,480)];
     if (!MTLCreateSystemDefaultDevice()) {
@@ -500,7 +506,7 @@ static void gamepadTests(void) {
 
 int main(int argc,const char **argv) {
     @autoreleasepool {
-        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests(); metalCRTTests();
+        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests(); digitKeyTests(); metalCRTTests();
         if (argc==2) { NSString *originals=[NSString stringWithUTF8String:argv[1]]; compatibilityImportTests(originals); bundledStorageTests(originals); journey(originals); }
         else puts("UNVERIFIED original-backed four-table macOS journey: external originals not supplied");
     }

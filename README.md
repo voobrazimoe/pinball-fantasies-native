@@ -114,6 +114,8 @@ Before loading a table:
 | `F1`–`F4` | Select Party Land / Speed Devils / Billion Dollar Gameshow / Stones ’N Bones |
 | `F5` | Options |
 
+On macOS, where `F1`–`F8` control brightness and volume unless `Fn` is held, the digit keys `1`–`8` do the same as `F1`–`F8` everywhere in the game.
+
 Inside a loaded table:
 
 | Key | Action |

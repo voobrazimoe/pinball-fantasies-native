@@ -7,6 +7,11 @@ uint8_t pf_make_code(uint16_t k) {
     case 53: return 1; case 36: case 76: return 28; case 49: return 57;
     case 122: return 59; case 120: return 60; case 99: return 61; case 118: return 62;
     case 96: return 63; case 97: return 64; case 98: return 65; case 100: return 66;
+    /* Mac keyboards send brightness/volume on F1-F8 unless Fn is held, so the
+       digit row doubles them: 1-4 tables, 5 options, 1-8 players. The DOS game
+       reads no digit keys. */
+    case 18: return 59; case 19: return 60; case 20: return 61; case 21: return 62;
+    case 23: return 63; case 22: return 64; case 26: return 65; case 28: return 66;
     case 126: return 72; case 125: return 80; case 67: return 55;
     case 12: return 16; case 13: return 17; case 14: return 18; case 15: return 19;
     case 17: return 20; case 16: return 21; case 32: return 22; case 34: return 23;
