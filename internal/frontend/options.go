@@ -24,7 +24,11 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	v.sidebarInfo(out, m.SidebarTick, v.Art.OptionsInfo)
 	values := m.Settings.Values()
-	rows := []string{"OPTIONS MENU", "", "  BALLS:        " + values[0], "  ANGLE:        " + values[1], "  SCROLLING:    " + values[2], "  MUSIC:        " + values[3], "  RESOLUTION:   " + values[4], "  CRT:          " + values[5], "  SAVE AND EXIT         "}
+	crtRow := ""
+	if m.CRTAvailable {
+		crtRow = "  CRT:          " + values[5]
+	}
+	rows := []string{"OPTIONS MENU", "", "  BALLS:        " + values[0], "  ANGLE:        " + values[1], "  SCROLLING:    " + values[2], "  MUSIC:        " + values[3], "  RESOLUTION:   " + values[4], crtRow, "  SAVE AND EXIT         "}
 	font := v.Art.Font
 	level := 63
 	if m.OptionTick < 45 && !m.OptionsLeaving {
@@ -40,7 +44,7 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	// Original fade3 uses a forty-step denominator, unlike SHOWTEXT's20.
 	for i, s := range rows {
-		if i >= 2 && i < 2+optionSaveRow {
+		if i >= 2 && i < 2+m.optionSaveRow() {
 			for len(s) < 24 {
 				s += " "
 			}
@@ -49,6 +53,9 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	if m.OptionTick >= 45 && !m.OptionsLeaving {
 		y := 50 + m.OptionRow*18
+		if m.OptionRow == m.optionSaveRow() {
+			y = 50 + 6*18 // SAVE AND EXIT keeps its DOS place
+		}
 		v.selectorTextFont(out, v.Art.Font, ">", 175, y, 63)
 	}
 	return out

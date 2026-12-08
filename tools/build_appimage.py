@@ -62,9 +62,9 @@ subprocess.run([str(root/'tools/go.sh'), 'build', '-buildvcs=false', '-trimpath'
                 '-o', str(bindir/'pinballfantasies'), './cmd/pinballfantasies'],
                cwd=root, check=True, env=dict(os.environ, GOOS='linux', GOARCH='amd64', CGO_ENABLED='1'))
 
-# Include the ELF dependency closure and a matching loader/libc. Software GDI/
-# SDL rendering needs no proprietary GPU driver in this package. Host display
-# and audio servers are still required; optional host ALSA plugins are avoided.
+# Include the ELF dependency closure and a matching loader/libc as the fallback
+# for hosts that lack them (see AppRun); that closure renders in software.
+# Host display and audio servers are still required; optional host ALSA plugins are avoided.
 bundled = {}
 def dependencies(binary):
     result = subprocess.run(['ldd', str(binary)], text=True, capture_output=True, check=True).stdout
@@ -179,9 +179,22 @@ if [ "$has_data" = false ]; then set -- "$@" -data-dir "$appdir/usr/share/pinbal
 (appdir/'AppRun').write_text('''#!/bin/sh
 set -eu
 appdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+'''+bundled_args+'''bin="$appdir/usr/bin/pinballfantasies"
+# The host's GPU driver (OpenGL, used for CRT) only loads into the host's own
+# glibc. When the host loader resolves every library of the game, run on the
+# host libraries alone. Otherwise use the bundled closure: software rendering,
+# no CRT option. PF_APPIMAGE_BUNDLED=1 forces the bundled closure.
+if [ "${PF_APPIMAGE_BUNDLED:-0}" != 1 ]; then
+ for host_ld in /lib64/ld-linux-x86-64.so.2 /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 /usr/lib/ld-linux-x86-64.so.2; do
+  if [ -x "$host_ld" ] && listed=$("$host_ld" --list "$bin" 2>&1) && ! printf '%s' "$listed" | grep -q 'not found'; then
+   # Same portable folder as a launch through the bundled loader.
+   PF_PORTABLE_EXECUTABLE="$appdir/usr/lib/ld-linux-x86-64.so.2" exec "$bin" "$@"
+  fi
+ done
+fi
 export ALSA_CONFIG_DIR="$appdir/usr/share/alsa"
 export ALSA_PLUGIN_DIR="$appdir/usr/lib/alsa-lib"
-'''+bundled_args+'''exec "$appdir/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-path "$appdir/usr/lib" "$appdir/usr/bin/pinballfantasies" "$@"
+exec "$appdir/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-path "$appdir/usr/lib" "$bin" "$@"
 ''')
 (appdir/'AppRun').chmod(0o755)
 (appdir/'pinballfantasies.desktop').write_text('''[Desktop Entry]

@@ -30,9 +30,11 @@ inline bool copyFrame(const uint8_t* p, int w, int h, int stride, std::vector<ui
 // The frame only changes with a source tick or presentation change; otherwise
 // the previous pixels are kept and *changed is false, so no upload is needed.
 // *crtProfile receives the selected CRT profile (0 off, 1 Lottes, 2 Hyllian,
-// 3 Pi); the pixels are always the unfiltered source frame.
+// 3 Pi); the pixels are always the unfiltered source frame. gpuCRT says whether
+// the renderer has the CRT shader; without it the option is hidden.
 bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width, int& height,
-                        int64_t* advancedTicks = nullptr, bool* changed = nullptr, int* crtProfile = nullptr);
+                        int64_t* advancedTicks = nullptr, bool* changed = nullptr, int* crtProfile = nullptr,
+                        bool gpuCRT = false);
 
 // Renderer publishes the exact GL viewport, with surface dimensions.
 void androidPublishViewport(int x,int y,int w,int h,int sw,int sh,int fw,int fh);

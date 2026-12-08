@@ -79,7 +79,24 @@ type Session interface {
 }
 type Factory func(top tablelogic.Decimal) (Session, error)
 
-const optionSaveRow = 6
+// Options rows: BALLS..RESOLUTION, CRT where the host can show it, then
+// SAVE AND EXIT. Without CRT the menu is the original DOS one.
+func (m *Model) optionSaveRow() int {
+	if m.CRTAvailable {
+		return 6
+	}
+	return 5
+}
+
+// DisplayCRT is the profile the presenter should apply: the saved choice
+// where the host has a GPU shader for it, otherwise off. The saved choice
+// itself is kept for a later session on a capable host.
+func (m *Model) DisplayCRT() settings.CRTMode {
+	if !m.CRTAvailable {
+		return settings.CRTOff
+	}
+	return m.Settings.CRT
+}
 
 type Model struct {
 	sessionSynced                    bool
@@ -97,7 +114,9 @@ type Model struct {
 	selectionDelay                   int
 	OptionsPending                   bool
 	OptionsOrigin                    Mode
-	optionEntry                      settings.Config
+	// CRTAvailable is set by a host that applies CRT profiles on the GPU.
+	CRTAvailable bool
+	optionEntry  settings.Config
 
 	Settings                             settings.Config
 	SettingsStore                        *settings.Store
@@ -351,7 +370,7 @@ func (m *Model) Update(in Input) error {
 	} // SCAN_CODE is one byte.
 	for _, k := range keys {
 		// In attract mode and high-score entry S keeps its original meaning.
-		if k == S && (m.Mode == Playing || m.Mode == Paused) {
+		if k == S && m.CRTAvailable && (m.Mode == Playing || m.Mode == Paused) {
 			m.Settings.CycleCRT()
 			m.saveSettings()
 			continue
@@ -428,11 +447,11 @@ func (m *Model) Update(in Input) error {
 			}
 			switch k {
 			case Up:
-				m.OptionRow = (m.OptionRow + optionSaveRow) % (optionSaveRow + 1)
+				m.OptionRow = (m.OptionRow + m.optionSaveRow()) % (m.optionSaveRow() + 1)
 			case Down:
-				m.OptionRow = (m.OptionRow + 1) % (optionSaveRow + 1)
+				m.OptionRow = (m.OptionRow + 1) % (m.optionSaveRow() + 1)
 			case Enter, Space:
-				if m.OptionRow != optionSaveRow {
+				if m.OptionRow != m.optionSaveRow() {
 					m.Settings.Cycle(m.OptionRow)
 					break
 				}

@@ -152,6 +152,8 @@ Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/
 
 The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. On Android, open **Options** to choose a profile or tap **CRT** in the in-game menu to cycle through them. The selection previews immediately and persists across launches. The profiles keep the frame's aspect ratio and soften scanlines when the window is too small to resolve them evenly.
 
+CRT runs on the GPU everywhere: OpenGL on Windows and Linux, Metal on macOS, OpenGL ES on Android. Where none of them is available the game falls back to the plain presentation and hides the CRT option; a saved profile is kept for when the GPU path works again. To force the fallback, set `PF12_RENDERER=gdi` on Windows, `PF6_RENDERER=sdl` on Linux or `PF_MACOS_METAL=0` on macOS.
+
 Lottes Fast uses a cosine beam and horizontal Gaussian filtering. Hyllian uses sharper cubic filtering and widens the beam on highlights. Pi Lite is a lightweight profile inspired by CRT-Pi. See [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) and [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
 
 Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the same fullscreen shortcut to switch back to a window.

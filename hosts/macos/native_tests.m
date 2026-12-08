@@ -7,6 +7,7 @@
 #import "gamepad.h"
 #import <GameController/GameController.h>
 #import <mach/mach_time.h>
+#import <Metal/Metal.h>
 #include <assert.h>
 #include <stdio.h>
 static void audioTests(void) {
@@ -283,12 +284,24 @@ static void frameTests(void) {
     view.frame=NSMakeRect(0,0,4,8); [view layout];
     assert(frame.frame.size.width==4 && frame.frame.size.height==3 && frame.frame.origin.y==2.5);
     assert(![frame animationForKey:@"contents"] && ![frame animationForKey:@"bounds"]);
-    uint8_t rows[24]={0};
-    assert([view acceptPixels:rows width:2 height:3 stride:8 sourceWidth:1 sourceHeight:2]);
-    [view updateLayer];
-    CGImageRef crt=(__bridge CGImageRef)frame.contents;
-    assert(CGImageGetHeight(crt)==3 && frame.frame.size.width==4 && frame.frame.size.height==8);
     puts("PASS layer presenter: immutable frames, orientation, nearest colours, bars, selector aspect, resize without animation");
+}
+static void metalCRTTests(void) {
+    PFFrameView *view=[[PFFrameView alloc] initWithFrame:NSMakeRect(0,0,640,480)];
+    if (!MTLCreateSystemDefaultDevice()) {
+        assert(!view.metalReady);
+        puts("SKIP Metal CRT: no Metal device, CRT option hidden");
+        return;
+    }
+    /* A shader that fails to compile would silently hide CRT: catch it here. */
+    assert(view.metalReady);
+    uint8_t *pixels=calloc(640*240,4); assert(pixels);
+    assert([view acceptPixels:pixels width:640 height:240 stride:640*4]); free(pixels);
+    for (int profile=1;profile<=3;profile++) { view.crtProfile=profile; [view updateLayer]; }
+    view.crtProfile=0; [view updateLayer];
+    CALayer *frame=view.layer.sublayers.firstObject;
+    assert(!frame.hidden);
+    puts("PASS Metal CRT: shader compiles, all profiles draw, OFF returns to the plain layer");
 }
 static void abiTests(void) {
     assert(pf_engine_abi_version()==PF_ABI_VERSION);
@@ -479,7 +492,7 @@ static void gamepadTests(void) {
 
 int main(int argc,const char **argv) {
     @autoreleasepool {
-        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests();
+        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests(); metalCRTTests();
         if (argc==2) { NSString *originals=[NSString stringWithUTF8String:argv[1]]; compatibilityImportTests(originals); bundledStorageTests(originals); journey(originals); }
         else puts("UNVERIFIED original-backed four-table macOS journey: external originals not supplied");
     }

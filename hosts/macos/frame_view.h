@@ -4,7 +4,9 @@
 @interface PFFrameView : NSView
 @property(nonatomic,weak) PFApp *host;
 @property(nonatomic,readonly) BOOL pointerInside;
+/* YES when Metal and the CRT shader are ready; otherwise no CRT option. */
+@property(nonatomic,readonly) BOOL metalReady;
+/* 0 off, 1 Lottes Fast, 2 Hyllian, 3 Pi; drawn with Metal over the frame. */
+@property(nonatomic) int crtProfile;
 - (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s;
-- (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s
-    sourceWidth:(int32_t)sourceW sourceHeight:(int32_t)sourceH;
 @end

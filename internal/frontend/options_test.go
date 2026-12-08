@@ -101,7 +101,7 @@ func TestOptionsControlsPersistenceAndAudioContinuity(t *testing.T) {
 			for i := 0; i < 5; i++ {
 				input = append(input, Enter, Down)
 			}
-			input = append(input, Down, Enter) // skip CRT and keep the original settings journey
+			input = append(input, Enter)
 			for i := 0; i < 41; i++ {
 				input = append(input, 0)
 			}
@@ -346,16 +346,15 @@ func TestOptionsVisualRowsAndDefaults(t *testing.T) {
 	runKey(t, r, F5)
 	runTicks(t, r, 46)
 	checkpoint(t, "options-defaults", r.Frame())
-	for row := 0; row <= optionSaveRow; row++ {
+	for row := 0; row <= r.Model.optionSaveRow(); row++ {
 		if r.Model.OptionRow != row {
 			t.Fatal("cursor order", row)
 		}
 		checkpoint(t, fmt.Sprintf("options-selected%d", row), r.Frame())
-		if row < optionSaveRow {
+		if row < r.Model.optionSaveRow() {
 			runKey(t, r, Down)
 		}
 	}
-	runKey(t, r, Up)
 	runKey(t, r, Up)
 	runKey(t, r, Space)
 	if r.Model.Settings.Resolution != 1 {
@@ -371,6 +370,7 @@ func TestCRTOptionPreviewAndPersistence(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		r.Model.CRTAvailable = true // a host with the GPU shader
 		return r
 	}
 	openCRT := func(r *Runtime) {
@@ -379,7 +379,7 @@ func TestCRTOptionPreviewAndPersistence(t *testing.T) {
 		runTicks(t, r, 46)
 		runKey(t, r, Up) // Wrap to Save and Exit.
 		runKey(t, r, Up) // CRT sits immediately above it.
-		if r.Model.Mode != Options || r.Model.OptionRow != optionSaveRow-1 {
+		if r.Model.Mode != Options || r.Model.OptionRow != r.Model.optionSaveRow()-1 {
 			t.Fatal("could not select CRT row")
 		}
 	}
@@ -429,5 +429,36 @@ func TestOptionsPersistOnProgramClose(t *testing.T) {
 	c, e := r.Model.SettingsStore.Load()
 	if e != nil || c.Balls != 1 || r.Model.Mode != Quit {
 		t.Fatal(c, e)
+	}
+}
+
+func TestCRTHiddenWithoutGPU(t *testing.T) {
+	c := settings.Defaults()
+	c.CRT = settings.CRTHyllian
+	store := &settings.Store{Directory: t.TempDir()}
+	if err := store.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	r, err := LoadConfigured(testinputs.DemoDir(), nil, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Model.DisplayCRT() != settings.CRTOff {
+		t.Fatal("CRT shown on a host without the GPU shader")
+	}
+	runKey(t, r, Space)
+	runKey(t, r, F5)
+	runTicks(t, r, 46)
+	runKey(t, r, Up) // straight to SAVE AND EXIT, as in DOS
+	if r.Model.OptionRow != 5 {
+		t.Fatal("CRT row present without the GPU shader")
+	}
+	runKey(t, r, Enter)
+	if r.Model.Settings.CRT != settings.CRTHyllian {
+		t.Fatal("the saved CRT choice was lost")
+	}
+	r.Model.CRTAvailable = true
+	if r.Model.DisplayCRT() != settings.CRTHyllian {
+		t.Fatal("the saved CRT choice did not come back")
 	}
 }

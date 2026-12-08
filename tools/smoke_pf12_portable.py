@@ -38,7 +38,10 @@ for backend in (['linux', 'wine'] if args.backend == 'both' else [args.backend])
         fallback = Path(base)/'Fallback user config'
         env = dict(os.environ, PF_DIAGNOSTICS='1')
         if backend == 'linux':
-            env.update(XDG_CONFIG_HOME=str(fallback), SDL_VIDEODRIVER='x11', SDL_AUDIODRIVER='pulseaudio')
+            # PF_APPIMAGE_BUNDLED: check the bundled closure, which a host whose own
+            # loader resolves the game would otherwise skip.
+            env.update(XDG_CONFIG_HOME=str(fallback), SDL_VIDEODRIVER='x11', SDL_AUDIODRIVER='pulseaudio',
+                       PF_APPIMAGE_BUNDLED='1')
             command = [str(game), '--appimage-extract-and-run']
         else:
             env.update(APPDATA=path(fallback), WINEPREFIX=os.environ.get('PF12_WINEPREFIX', '/tmp/pf12-wine'), WINEDEBUG='-all')

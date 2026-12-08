@@ -31,6 +31,12 @@ func PortableRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// The packaged Linux AppRun starts the game either through its bundled
+	// loader or directly on the host libraries; it names the bundled loader so
+	// both launches share one portable folder.
+	if loader := os.Getenv("PF_PORTABLE_EXECUTABLE"); runtime.GOOS == "linux" && loader != "" {
+		exe = loader
+	}
 	return portableRoot(exe, os.Getenv("APPIMAGE"), runtime.GOOS == "linux")
 }
 

@@ -1,9 +1,6 @@
 package platform
 
-import (
-	"image"
-	"pinballfantasies/internal/crt"
-)
+import "image"
 
 // initialWindowSize is a once-only policy in host window coordinates, never
 // renderer output pixels. Reserve 15% of the usable desktop for decorations and
@@ -32,5 +29,8 @@ func initialWindowSize(usable image.Point) image.Point {
 // retain their framebuffer aspect. Backends letterbox this logical size inside the
 // existing window, independently of HiDPI renderer output dimensions.
 func logicalSize(frame image.Point) image.Point {
-	return crt.LogicalSize(frame)
+	if frame == image.Pt(640, 240) {
+		return image.Pt(640, 480)
+	}
+	return frame
 }
