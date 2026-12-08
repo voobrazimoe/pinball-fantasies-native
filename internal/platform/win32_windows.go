@@ -422,6 +422,7 @@ func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 		if err := h.drawGL(); err != nil {
 			return err
 		}
+		h.framePresented(h.gl.handedOver)
 		if v, _, e := h.drawHostCall("ValidateRect", h.hwnd, 0); v == 0 {
 			return apiError("present ValidateRect", e)
 		}
@@ -433,6 +434,7 @@ func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 	if err := h.draw(); err != nil {
 		return err
 	}
+	h.framePresented(time.Now())
 	if !h.noPresent {
 		// GetDC presentation covered the entire client. Consume its invalidation
 		// so the next Pump does not BeginPaint/blit the same resized frame again.

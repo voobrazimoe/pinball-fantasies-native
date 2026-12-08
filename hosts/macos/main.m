@@ -4,6 +4,10 @@
 #import "native_input.h"
 #import "gamepad.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#import <QuartzCore/QuartzCore.h>
 static const char *pacingPath;
 static NSString *const fullscreenPreference=@"Fullscreen";
 static NSString *launcherSource; /* -data-dir=<DOS folder> from RecompLauncher */
@@ -25,6 +29,9 @@ static BOOL diagnosticsEnabled(void) {
 - (void)sleeping:(BOOL)sleeping;
 - (void)deviceChanged;
 - (void)step;
+- (void)startLatch;
+- (void)timerStep;
+- (void)displayTick:(id)sender;
 - (void)toggleFullscreen:(id)sender;
 - (void)toggleShiftSides:(NSMenuItem *)sender;
 - (void)noteInput:(NSEvent *)event;
@@ -56,6 +63,14 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     unsigned _draws, _events, _frames;
     uint32_t _mode;
     NSString *_launcherState; /* RecompLauncher's folder, when it started us */
+    /* Late latch (macOS 14+): a display link wakes at each refresh, and the
+       engine runs just early enough before the next one to make it, so input
+       is read as late as possible. The timer then only covers refreshes the
+       link skips (an occluded window), so sources and audio never stall. */
+    id _link;
+    BOOL _latchOff;
+    double _latchGuard, _latchWork; /* seconds */
+    int64_t _lastLatch;
 #ifdef PF_DEMODEV
     BOOL _demoDiagnosticSeen;
 #endif
@@ -149,10 +164,11 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     /* The engine remains serialized on main. Strict, zero-leeway wakes avoid
        the additional timer coalescing observed on the Intel host. */
     _timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,DISPATCH_TIMER_STRICT,dispatch_get_main_queue());
-    dispatch_source_set_event_handler(_timer,^{ [weakSelf step]; });
+    dispatch_source_set_event_handler(_timer,^{ [weakSelf timerStep]; });
     dispatch_source_set_timer(_timer,_focused?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
         NSEC_PER_SEC/120,0);
     dispatch_resume(_timer);
+    [self startLatch];
     BOOL fullscreen=[NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference];
     if (_launcherState) pf_launcher_fullscreen(_launcherState,&fullscreen);
     if (fullscreen) [self toggleFullscreen:nil];
@@ -184,6 +200,40 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     if (_timer) dispatch_source_set_timer(_timer,next?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
         NSEC_PER_SEC/120,0);
     [self updateCursor];
+}
+- (void)startLatch {
+    const char *off=getenv("PF_MACOS_LATCH");
+    _latchOff=off && !strcmp(off,"off");
+    _latchGuard=0.004;
+    const char *guard=getenv("PF_MACOS_LATCH_GUARD_MS");
+    if (guard && atof(guard)>=0 && atof(guard)<=12) _latchGuard=atof(guard)/1000;
+    if (_latchOff) return;
+    if (@available(macOS 14.0, *)) {
+        CADisplayLink *link=[_view displayLinkWithTarget:self selector:@selector(displayTick:)];
+        [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+        _link=link;
+    }
+}
+- (void)timerStep {
+    /* The display link drives the engine while it fires. */
+    if (_link && [self now]-_lastLatch<40000000LL) return;
+    [self step];
+}
+- (void)displayTick:(id)sender {
+    if (!_engine || _failed || !_focused) return;
+    CFTimeInterval target=0;
+    if (@available(macOS 14.0, *)) target=((CADisplayLink *)sender).targetTimestamp;
+    /* Hand the frame to Core Animation as late as still makes this refresh. */
+    CFTimeInterval wake=target-(_latchWork+_latchGuard);
+    CFTimeInterval now=CACurrentMediaTime();
+    if (target>0 && wake>now && wake-now<0.05) usleep((useconds_t)((wake-now)*1e6));
+    CFTimeInterval start=CACurrentMediaTime();
+    _lastLatch=[self now];
+    [self step];
+    [_view displayIfNeeded];
+    double work=CACurrentMediaTime()-start;
+    if (work>=_latchWork) _latchWork=fmin(work,0.05);
+    else _latchWork-=(_latchWork-work)/32;
 }
 - (void)step {
     if (_stepping) return;
@@ -351,6 +401,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     [_gamepad close]; _gamepad=nil;
     (void)n;
     if (_timer) dispatch_source_cancel(_timer);
+    [_link invalidate]; _link=nil;
     _timer=nil;
     if (_latencyActivity) [NSProcessInfo.processInfo endActivity:_latencyActivity];
     _latencyActivity=nil;
