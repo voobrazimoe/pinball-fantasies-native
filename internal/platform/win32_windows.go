@@ -184,7 +184,7 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 	}
 	h.registerGamepads()
 	if h.noPresent {
-		// Nothing is drawn; keep GDI and its CPU paths.
+		// Nothing is drawn; keep GDI; the CRT option stays hidden.
 	} else if p, e := openGL(hwnd); e != nil {
 		diagnostics.Printf("PF12 presenter: GDI (OpenGL unavailable: %v)\n", e)
 	} else {

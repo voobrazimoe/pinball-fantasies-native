@@ -207,7 +207,7 @@ import (
 // OpenGL presentation for the SDL host: the unfiltered frame is a small
 // texture and the shared fragment shader applies the CRT profile on the GPU.
 // The swap waits for vsync as SDL_RenderPresent did. PF6_RENDERER=sdl, or any
-// OpenGL failure, keeps the SDL renderer, which then filters CRT on the CPU.
+// OpenGL failure, keeps the SDL renderer, and the CRT option is hidden.
 type glState struct {
 	crt  bool // the CRT program compiled
 	mode settings.CRTMode

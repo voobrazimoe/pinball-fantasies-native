@@ -20,7 +20,7 @@ import (
 // the vblank wait (PF12_VSYNC) runs before drawing exactly as for GDI, and a
 // swap interval of 1 only keeps a fullscreen flip from tearing.
 // PF12_RENDERER=gdi, or any OpenGL failure, keeps the GDI presenter, which
-// then filters CRT on the CPU.
+// and the CRT option is hidden.
 
 var opengl32 = syscall.NewLazyDLL("opengl32.dll")
 
@@ -187,7 +187,7 @@ func openGL(hwnd uintptr) (p *glPresenter, err error) {
 		return p, err
 	}
 	if p.crt, err = p.program(crt.FragmentShader); err != nil {
-		// The plain image still works; CRT then falls back to the CPU.
+		// The plain image still works; the CRT option is hidden.
 		diagnostics.Printf("PF12 OpenGL CRT shader unavailable: %v\n", err)
 		p.crt = glProgram{}
 		err = nil
