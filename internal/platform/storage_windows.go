@@ -8,14 +8,17 @@ import (
 	"path/filepath"
 	"pinballfantasies/internal/diagnostics"
 	"runtime/debug"
+	"time"
 	"unsafe"
 )
 
 // GUIMode is set only by the release build wrapper. Debug builds retain stderr/panics.
 var GUIMode string
 var diagnosticFile *os.File
+var stateOverride string
 
 func InitDiagnostics(configDir string) error {
+	stateOverride = configDir
 	if GUIMode != "1" || !diagnostics.Enabled() {
 		return nil
 	}
@@ -43,6 +46,9 @@ func InitDiagnostics(configDir string) error {
 }
 func ReportFatal(err error) {
 	fmt.Fprintln(os.Stderr, err)
+	if GUIMode == "1" && diagnosticFile == nil {
+		logFatal(err)
+	}
 	if GUIMode == "1" {
 		up("MessageBoxW").Call(0, uintptr(unsafe.Pointer(utf(err.Error()+"\n\nOriginal data: use -data-dir <installation directory>. Enable PF_DIAGNOSTICS=1 for diagnostics in userdata\\native.log (or -config-dir)."))), uintptr(unsafe.Pointer(utf("Pinball Fantasies"))), 0x10)
 	}
@@ -59,3 +65,18 @@ func RecoverFatal() {
 }
 
 func AudioStartupError(e error) error { return e }
+
+// A windowsgui build has no console, so a fatal error is always appended to
+// native.log, even without PF_DIAGNOSTICS: the message box alone is easy to lose.
+func logFatal(err error) {
+	dir, e := StateDirectory(stateOverride)
+	if e != nil {
+		return
+	}
+	f, e := os.OpenFile(filepath.Join(dir, "native.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if e != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s fatal: %v\n", time.Now().Format(time.RFC3339), err)
+}
