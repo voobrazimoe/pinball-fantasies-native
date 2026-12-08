@@ -43,7 +43,11 @@ jobs:
           cp dl/release-candidate.yml/PinballFantasies-windows-linux-public/linux/PinballFantasies-x86_64.AppImage stage/
           cp dl/macos.yml/PinballFantasies-macos-arm64-adhoc/PinballFantasies-arm64.zip stage/
           cp dl/macos.yml/PinballFantasies-macos-x86_64-adhoc/PinballFantasies-x86_64.zip stage/
-          cp dl/android-host.yml/PinballFantasies-android-public/app-debug.apk stage/PinballFantasies-android.apk
+          # Only an APK signed with the project key goes out: every version must
+          # install over the previous one.
+          test -s dl/android-host.yml/PinballFantasies-android-public/signer.txt || {
+            echo 'the Android APK is not signed with the project key (ANDROID_KEYSTORE_* secrets missing?)'; exit 1; }
+          cp dl/android-host.yml/PinballFantasies-android-public/PinballFantasies-android.apk stage/PinballFantasies-android.apk
           chmod +x stage/PinballFantasies-x86_64.AppImage
           # RecompLauncher archives: system and CPU in the name, recomplauncher.json on top.
           python3 tools/package_recomplauncher.py stage

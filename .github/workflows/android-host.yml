@@ -248,13 +248,53 @@ jobs:
       - name: Exercise A1 rendering, rotation and lifecycle
         run: sh tools/run_android_host_smoke.sh
 
-      - name: Upload public APK
+      # The tested debug APK is signed by the runner's throwaway key, which
+      # changes between runs, so a release built from it never installs over
+      # the previous one. With the project key in repository secrets the
+      # public APK is the same app built as release and signed with that key.
+      - name: Build public APK with the project signing key
+        id: public-apk
         if: ${{ !cancelled() && steps.apk-build.outcome == 'success' }}
+        shell: bash
+        env:
+          PF_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PF_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PF_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PF_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/public-apk"
+          OUT="${RUNNER_TEMP}/public-apk/PinballFantasies-android.apk"
+          if [ -z "${PF_KEYSTORE_BASE64}" ]; then
+            echo '::notice::No signing secrets here: the public APK is the debug build.'
+            cp hosts/android/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+            exit 0
+          fi
+          export PF_SIGNING_STORE_FILE="${RUNNER_TEMP}/release.jks"
+          printf '%s' "$PF_KEYSTORE_BASE64" | base64 -d > "$PF_SIGNING_STORE_FILE"
+          gradle -p hosts/android :app:assembleRelease --stacktrace
+          rm -f "$PF_SIGNING_STORE_FILE"
+          APK='hosts/android/app/build/outputs/apk/release/app-release.apk'
+          TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
+          "$TOOLS/apksigner" verify --print-certs "$APK" | tee "${RUNNER_TEMP}/public-apk/signer.txt"
+          # Same payload as the tested debug APK: identical demo assets and engine exports.
+          rm -rf "${RUNNER_TEMP}/release-demo" && mkdir -p "${RUNNER_TEMP}/release-demo"
+          unzip -q "$APK" 'assets/demo/*' -d "${RUNNER_TEMP}/release-demo"
+          diff -r internal/demodata/assets/demo "${RUNNER_TEMP}/release-demo/assets/demo"
+          for abi in arm64-v8a x86_64; do
+            unzip -Z1 "$APK" | grep -qx "lib/$abi/libpfengine.so"
+            unzip -Z1 "$APK" | grep -qx "lib/$abi/libpinball_android.so"
+          done
+          cp "$APK" "$OUT"
+
+      - name: Upload public APK
+        if: ${{ !cancelled() && steps.public-apk.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: PinballFantasies-android-public
           if-no-files-found: error
-          path: hosts/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/public-apk/
 
       - if: always()
         name: Emulator diagnostics
