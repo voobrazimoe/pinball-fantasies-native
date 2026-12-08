@@ -79,6 +79,8 @@ func (l *latchPlanner) done(work time.Duration) {
 	l.count++
 }
 
+func ms(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }
+
 // sleepUntil sleeps until t; the guard absorbs the timer's precision.
 func sleepUntil(t time.Time) {
 	if d := time.Until(t); d > 0 {

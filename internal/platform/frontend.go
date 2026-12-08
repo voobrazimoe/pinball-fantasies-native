@@ -262,9 +262,9 @@ func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) err
 	return nil
 }
 
-// RenderPresent or the OpenGL swap already waits for vsync, so the shared
-// loop adds no wait.
-func (h *hostWindow) WaitBeforePresent() bool { return false }
+// RenderPresent or the OpenGL swap already waits for vsync. With OpenGL and a
+// known blank phase the loop also waits for the late latch point.
+func (h *hostWindow) WaitBeforePresent() bool { return h.waitLatch() }
 func (h *hostWindow) WaitAfterPresent() bool  { return false }
 
 func (h *hostWindow) Event() hostEvent {

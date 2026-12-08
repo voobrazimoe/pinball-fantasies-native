@@ -104,8 +104,6 @@ func (h *hostWindow) WaitBeforePresent() bool {
 	return true
 }
 
-func ms(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }
-
 // framePresented records the work of a latched frame, up to handing it over.
 func (h *hostWindow) framePresented(handedOver time.Time) {
 	l := &h.vsync.latch
