@@ -188,30 +188,61 @@ func MonoRGB(b []byte) []byte {
 	return b
 }
 
-type Store struct{ Directory, SeedDirectory string }
+type Store struct {
+	Directory, SeedDirectory string
+	// Text turns on settings.ini beside PINBALL.CFG, only under RecompLauncher.
+	// Without it the store reads and writes PINBALL.CFG alone, as before.
+	Text bool
+}
 
 func (s Store) Load() (Config, error) {
 	b, e := dosname.ReadFile(s.Directory, "PINBALL.CFG")
 	if os.IsNotExist(e) && s.SeedDirectory != "" {
 		b, e = dosname.ReadFile(s.SeedDirectory, "PINBALL.CFG")
 	}
-	if os.IsNotExist(e) {
-		return Defaults(), nil
-	}
-	if e != nil {
+	c := Defaults()
+	if e != nil && !os.IsNotExist(e) {
 		return Config{}, e
 	}
-	c, e := Decode(b)
-	if e != nil {
-		return Defaults(), nil
+	if e == nil {
+		if decoded, de := Decode(b); de == nil {
+			c = decoded
+		}
 	}
-	return c, nil
+	if !s.Text {
+		return c, nil
+	}
+	merged, e := loadText(s.Directory, c)
+	if e != nil {
+		return merged, e
+	}
+	// settings.ini (edited by the launcher) wins at startup and is written
+	// back into the game's own PINBALL.CFG straight away.
+	if merged != c {
+		if e := saveFile(s.Directory, "PINBALL.CFG", merged.Bytes()); e != nil {
+			return merged, e
+		}
+	}
+	return merged, nil
 }
 func (s Store) Save(c Config) error {
 	if e := c.Validate(); e != nil {
 		return e
 	}
-	return saveFile(s.Directory, "PINBALL.CFG", c.Bytes())
+	if e := saveFile(s.Directory, "PINBALL.CFG", c.Bytes()); e != nil {
+		return e
+	}
+	if s.Text {
+		text := c.Text()
+		// Keep the launcher's fullscreen key; F5 doesn't own it.
+		if old, e := os.ReadFile(filepath.Join(s.Directory, TextName)); e == nil {
+			if fullscreen, ok := textFullscreen(old); ok {
+				text = append(text, fullscreenLine(fullscreen)...)
+			}
+		}
+		return saveFile(s.Directory, TextName, text)
+	}
+	return nil
 }
 
 const fullscreenName = "fullscreen.cfg"

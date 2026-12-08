@@ -27,7 +27,11 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 	var fullscreen bool
 	if configDirectory != "" {
 		var err error
-		fullscreen, err = settings.LoadFullscreen(configDirectory)
+		if launched() {
+			fullscreen, err = settings.LoadLauncherFullscreen(configDirectory)
+		} else {
+			fullscreen, err = settings.LoadFullscreen(configDirectory)
+		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "Could not read fullscreen preference:", err)
 		}
@@ -246,7 +250,11 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 				return err
 			}
 			if configDirectory != "" {
-				if err := settings.SaveFullscreen(configDirectory, host.presentation.IsFullscreen()); err != nil {
+				save := settings.SaveFullscreen
+				if launched() {
+					save = settings.SaveLauncherFullscreen
+				}
+				if err := save(configDirectory, host.presentation.IsFullscreen()); err != nil {
 					fmt.Fprintln(os.Stderr, "Could not save fullscreen preference:", err)
 				}
 			}

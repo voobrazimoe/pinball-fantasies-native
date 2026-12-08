@@ -156,3 +156,67 @@ BOOL pf_storage_prepare_at(NSString *base,NSString *resources,NSString **data,NS
         [bad runModal];
     }
 }
+NSString *pf_launcher_directory(void) {
+    const char *value=getenv("RECOMPLAUNCHER_DATA");
+    return value && *value ? [NSString stringWithUTF8String:value] : nil;
+}
+/* Under the launcher everything lives in its folder: PINBALL.CFG, the .HI
+   files and settings.ini at the top (where the manifest's saves and config
+   point), imported originals in Data. A skipped game folder means the demo. */
+BOOL pf_storage_prepare_launcher(NSString *root,NSString *source,NSString *resources,
+                                 NSString **data,NSString **state,NSError **error) {
+    NSFileManager *fm=NSFileManager.defaultManager;
+    if (![fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:error]) return NO;
+    *state=root;
+    *data=[root stringByAppendingPathComponent:@"Data"];
+    BOOL full=source.length && [pf_installation_assets(source) containsObject:@"TABLE2.PRG"];
+    if ([fm fileExistsAtPath:*data] && pf_validate_assets(*data,NULL)) return YES;
+    if (full) return pf_import_assets(source,*data,pf_validate_assets,error);
+    if (source.length) {
+        if (error) *error=failure([NSString stringWithFormat:@"The game folder %@ doesn't hold the full DOS game (INTRO.PRG and TABLE1–4 PRG/MOD). Pick the right folder in RecompLauncher, or skip it to play the demo.",source]);
+        return NO;
+    }
+    NSString *bundled=[resources stringByAppendingPathComponent:@"Data"];
+    if ([fm fileExistsAtPath:bundled])
+        return pf_import_assets(bundled,*data,pf_validate_assets,error);
+    NSString *demo=[resources stringByAppendingPathComponent:@"Demo"];
+    if ([fm fileExistsAtPath:[demo stringByAppendingPathComponent:@"TABLE1.PRG"]]) { *data=demo; return YES; }
+    if (error) *error=failure(@"No game files: pick your DOS Pinball Fantasies folder in RecompLauncher.");
+    return NO;
+}
+/* settings.ini's fullscreen=on/off, the same key the Windows and Linux builds use. */
+static NSString *settings_path(NSString *state) { return [state stringByAppendingPathComponent:@"settings.ini"]; }
+static BOOL fullscreen_key(NSString *line,NSString **value) {
+    NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if ([trimmed hasPrefix:@";"] || [trimmed hasPrefix:@"#"]) return NO;
+    NSRange eq=[trimmed rangeOfString:@"="];
+    if (eq.location==NSNotFound) return NO;
+    NSString *key=[[trimmed substringToIndex:eq.location] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if ([key caseInsensitiveCompare:@"fullscreen"]!=NSOrderedSame) return NO;
+    if (value) *value=[[[trimmed substringFromIndex:eq.location+1] stringByTrimmingCharactersInSet:
+        [NSCharacterSet characterSetWithCharactersInString:@" \t\""]] lowercaseString];
+    return YES;
+}
+BOOL pf_launcher_fullscreen(NSString *state,BOOL *fullscreen) {
+    NSString *text=[NSString stringWithContentsOfFile:settings_path(state) encoding:NSUTF8StringEncoding error:NULL];
+    BOOL found=NO;
+    for (NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *value=nil;
+        if (!fullscreen_key(line,&value)) continue;
+        if ([value isEqualToString:@"on"]) { *fullscreen=YES; found=YES; }
+        else if ([value isEqualToString:@"off"]) { *fullscreen=NO; found=YES; }
+    }
+    return found;
+}
+BOOL pf_launcher_save_fullscreen(NSString *state,BOOL fullscreen) {
+    NSString *text=[NSString stringWithContentsOfFile:settings_path(state) encoding:NSUTF8StringEncoding error:NULL] ?: @"";
+    NSString *setting=fullscreen?@"fullscreen=on":@"fullscreen=off";
+    NSMutableString *out=[NSMutableString new]; BOOL set=NO;
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        if (!line.length) continue;
+        if (fullscreen_key(line,NULL)) { if (!set) { [out appendFormat:@"%@\n",setting]; set=YES; } continue; }
+        [out appendFormat:@"%@\n",line];
+    }
+    if (!set) [out appendFormat:@"%@\n",setting];
+    return [out writeToFile:settings_path(state) atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+}

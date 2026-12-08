@@ -14,6 +14,7 @@ import re
 import struct
 import subprocess
 import sys
+import tarfile
 import zipfile
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -24,7 +25,9 @@ from bundled_demo import DEMO,demo_bytes
 from dissect.squashfs import SquashFS
 
 NAMES=['pinballfantasies.exe','PinballFantasies-x86_64.AppImage',
-       'PinballFantasies-arm64.zip','PinballFantasies-x86_64.zip','PinballFantasies-android.apk']
+       'PinballFantasies-macOS-arm64.zip','PinballFantasies-macOS-x64.zip','PinballFantasies-android.apk',
+       'PinballFantasies-Windows-x64.zip','PinballFantasies-Linux-x64.tar.xz']
+LAUNCHER_MANIFEST=(ROOT/'packaging/recomplauncher.json').read_bytes()
 GATES={'Android host','Android A0','Asset-free source','macOS native hosts','Desktop release candidate artifacts'}
 FORBIDDEN=re.compile(r'\.(?:prg|mod|cfg|hi)$',re.I)
 
@@ -89,6 +92,18 @@ def verify(directory,source_sha,evidence,sdk,originals=None):
             assert executable[:4]==b'\xcf\xfa\xed\xfe'
             assert struct.unpack_from('<I',executable,4)[0]==architecture
             assert app+'_CodeSignature/CodeResources' in members
+            assert members['recomplauncher.json']==LAUNCHER_MANIFEST
+    with zipfile.ZipFile(directory/NAMES[5]) as archive:
+        members={i.filename:archive.read(i) for i in archive.infolist() if not i.is_dir()}
+        for member,data in members.items(): safe_path(member);scan(NAMES[5]+'/'+member,data)
+        assert members['pinballfantasies.exe']==(directory/NAMES[0]).read_bytes()
+        assert members['recomplauncher.json']==LAUNCHER_MANIFEST
+    with tarfile.open(directory/NAMES[6]) as archive:
+        for member in archive.getmembers():
+            safe_path(member.name)
+            if member.isfile(): scan(NAMES[6]+'/'+member.name,archive.extractfile(member).read())
+        assert archive.extractfile('recomplauncher.json').read()==LAUNCHER_MANIFEST
+        assert archive.extractfile('AppRun') is not None
     raw=(directory/NAMES[1]).read_bytes()
     for match in re.finditer(b'hsqs',raw):
         try: fs=SquashFS(io.BytesIO(raw[match.start():]));break
@@ -105,6 +120,7 @@ def verify(directory,source_sha,evidence,sdk,originals=None):
     assert fs.get('pinballfantasies.png').open().read()==(ROOT/'art/app-icon/png/256/pinballfantasies.png').read_bytes()
     assert fs.get('.DirIcon').link=='pinballfantasies.png'
     assert b'Icon=pinballfantasies\n' in fs.get('pinballfantasies.desktop').open().read()
+    assert fs.get('recomplauncher.json').open().read()==LAUNCHER_MANIFEST
     binary=fs.get('usr/bin/pinballfantasies').open().read()
     assert binary[:4]==b'\x7fELF' and struct.unpack_from('<H',binary,18)[0]==62
     manifest=json.loads(fs.get('BUILD-MANIFEST.json').open().read())

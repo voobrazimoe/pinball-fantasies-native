@@ -131,7 +131,13 @@ Before the first launch, `F1`–`F8` can replace the player count and `Enter` ca
 
 After an eight-player game, the original attract-mode behavior ignores `Enter`; use `F1`–`F8` to start the next game.
 
+## RecompLauncher
+
+Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`). There the options also live in a plain `settings.ini`, so balls, angle, music, scrolling, resolution, CRT and fullscreen can be changed on the game's page in the launcher; at start the game takes those values into its own `PINBALL.CFG` and `fullscreen.cfg`, and the F5 menu and the fullscreen key keep both in step (on macOS the fullscreen choice lives in settings.ini and the app's own preferences). Without the launcher only `PINBALL.CFG` is used, as before.
+
 ## Options and full-table mode
+
+`ANGLE` works as in the DOS original. `HIGH` (the default, as in DOS without a saved `PINBALL.CFG`) is the steeper table: the ball falls faster and feels heavier. `LOW` subtracts the same three units of gravity as the original, so the ball floats more. Nudging (Space) moves the table exactly as far as in DOS.
 
 The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. On Android, open **Options** to choose a profile or tap **CRT** in the in-game menu to cycle through them. The selection previews immediately and persists across launches. The profiles keep the frame's aspect ratio and soften scanlines when the window is too small to resolve them evenly.
 

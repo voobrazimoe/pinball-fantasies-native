@@ -6,6 +6,7 @@
 #include <stdio.h>
 static const char *pacingPath;
 static NSString *const fullscreenPreference=@"Fullscreen";
+static NSString *launcherSource; /* -data-dir=<DOS folder> from RecompLauncher */
 #ifdef PF_DEMODEV
 static const char *demoPath, *canonicalPath, *demoLogPath;
 extern uint64_t pf_engine_create_demo(char *,char *,char *,int64_t,char *,uint32_t);
@@ -54,6 +55,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     BOOL _inputAdvanced;
     unsigned _draws, _events, _frames;
     uint32_t _mode;
+    NSString *_launcherState; /* RecompLauncher's folder, when it started us */
 #ifdef PF_DEMODEV
     BOOL _demoDiagnosticSeen;
 #endif
@@ -93,7 +95,12 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
                                  [self now],failure,sizeof(failure));
 #else
     NSString *data=nil,*state=nil; NSError *error=nil;
-    if (!pf_storage_prepare(&data,&state,&error)) {
+    NSString *launcher=pf_launcher_directory();
+    BOOL prepared=launcher
+        ? pf_storage_prepare_launcher(launcher,launcherSource,NSBundle.mainBundle.resourcePath,&data,&state,&error)
+        : pf_storage_prepare(&data,&state,&error);
+    if (launcher) _launcherState=state;
+    if (!prepared) {
         if (error) [self fail:error.localizedDescription]; else [NSApp terminate:nil];
         return;
     }
@@ -146,7 +153,9 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     dispatch_source_set_timer(_timer,_focused?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
         NSEC_PER_SEC/120,0);
     dispatch_resume(_timer);
-    if ([NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference]) [self toggleFullscreen:nil];
+    BOOL fullscreen=[NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference];
+    if (_launcherState) pf_launcher_fullscreen(_launcherState,&fullscreen);
+    if (fullscreen) [self toggleFullscreen:nil];
     [self step];
 }
 - (void)sleeping:(BOOL)sleeping { _sleeping=sleeping; [self syncFocus]; }
@@ -320,11 +329,13 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
 - (void)windowDidEnterFullScreen:(NSNotification *)n {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:fullscreenPreference];
+    if (_launcherState) pf_launcher_save_fullscreen(_launcherState,YES);
     pf_input_fullscreen_done(&_input); [self syncFocus];
 }
 - (void)windowDidExitFullScreen:(NSNotification *)n {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:NO forKey:fullscreenPreference];
+    if (_launcherState) pf_launcher_save_fullscreen(_launcherState,NO);
     pf_input_fullscreen_done(&_input); [self syncFocus];
 }
 - (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
@@ -376,6 +387,12 @@ int main(int argc,const char **argv) {
         BOOL smoke=argc==2 && strcmp(argv[1],"--ui-smoke")==0;
         pacingPath=getenv("PF_PACING_LOG");
         if (argc==3 && strcmp(argv[1],"--pacing-log")==0) pacingPath=argv[2];
+#ifndef PF_DEMODEV
+        for (int i=1;i<argc;i++) {
+            if (strncmp(argv[i],"-data-dir=",10)==0) launcherSource=[NSString stringWithUTF8String:argv[i]+10];
+            else if (strcmp(argv[i],"-data-dir")==0 && i+1<argc) launcherSource=[NSString stringWithUTF8String:argv[++i]];
+        }
+#endif
 #ifdef PF_DEMODEV
         if (!smoke) {
             for (int i=1;i<argc;i++) {
