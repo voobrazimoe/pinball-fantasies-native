@@ -41,9 +41,27 @@ android {
         }
     }
 
+    // Public releases are signed with the project's own key, so every new
+    // version installs over the previous one. CI passes it from repository
+    // secrets; without them a release build stays unsigned (debug is unaffected).
+    def signingStore = System.getenv('PF_SIGNING_STORE_FILE')
+    signingConfigs {
+        if (signingStore) {
+            release {
+                storeFile file(signingStore)
+                storePassword System.getenv('PF_SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('PF_SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('PF_SIGNING_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (signingStore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
