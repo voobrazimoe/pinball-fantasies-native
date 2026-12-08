@@ -14,6 +14,7 @@
 #include <android/native_window.h>
 #include <game-activity/native_app_glue/android_native_app_glue.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -455,17 +456,35 @@ private:
     static void callbackVsync(const void* frame, void* data) {
         auto* self = static_cast<Renderer*>(data);
         if (self->policy_.consume() && self->active()) {
-            const int64_t deadline = self->deadline_(frame, self->preferred_(frame));
-            const int64_t wake = deadline - self->latchWork_ - 2000000;
+            const int64_t frameTime = self->frameTime_(frame);
+            self->notePeriod(frameTime);
+            // Ask for the next vsync before sleeping, so finishing close to it
+            // can never push the next callback a refresh later.
+            self->arm();
+            const int64_t lead = self->latchWork_ + 2000000;
+            int64_t wake = self->deadline_(frame, self->preferred_(frame)) - lead;
+            // The preferred deadline can lie a refresh or more ahead; sleeping
+            // past the next vsync would skip its callback and halve the rate.
+            if (self->period_ > 0) wake = std::min(wake, frameTime + self->period_ - lead);
+            else wake = 0;
             const int64_t now = presentation::monotonicNs();
             if (wake > now && wake - now < 50000000) {
                 timespec at{static_cast<time_t>(wake / 1000000000), static_cast<long>(wake % 1000000000)};
                 while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &at, nullptr) == EINTR) {}
             }
             self->latchStart_ = presentation::monotonicNs();
-            (void)self->draw(self->frameTime_(frame));
+            (void)self->draw(frameTime);
         }
         self->arm();
+    }
+    // Refresh period from consecutive vsyncs: a shorter interval is the real
+    // one (a skipped vsync only doubles it), longer ones adjust slowly.
+    void notePeriod(int64_t frameTime) {
+        const int64_t d = frameTime - lastFrameTime_;
+        lastFrameTime_ = frameTime;
+        if (d < 4000000 || d > 50000000) return;
+        if (period_ == 0 || d < period_ * 3 / 4) period_ = d;
+        else if (d <= period_ * 5 / 4) period_ += (d - period_) / 16;
     }
     void latchDone(int64_t handedOver) {
         if (!latchStart_) return;
@@ -496,7 +515,7 @@ private:
     FrameTime frameTime_ = nullptr;
     Preferred preferred_ = nullptr;
     Deadline deadline_ = nullptr;
-    int64_t latchWork_ = 0, latchStart_ = 0;
+    int64_t latchWork_ = 0, latchStart_ = 0, period_ = 0, lastFrameTime_ = 0;
     presentation::Policy policy_;
     presentation::Diagnostics diagnostics_;
     bool focused_ = false;
