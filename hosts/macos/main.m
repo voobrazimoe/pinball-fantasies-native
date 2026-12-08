@@ -8,6 +8,8 @@
 #include <string.h>
 #include <unistd.h>
 #import <QuartzCore/QuartzCore.h>
+#import <CoreVideo/CoreVideo.h>
+#include <stdatomic.h>
 static const char *pacingPath;
 static NSString *const fullscreenPreference=@"Fullscreen";
 static NSString *launcherSource; /* -data-dir=<DOS folder> from RecompLauncher */
@@ -36,6 +38,8 @@ static BOOL diagnosticsEnabled(void) {
 - (void)toggleGameRefresh:(NSMenuItem *)sender;
 - (void)timerStep;
 - (void)displayTick:(id)sender;
+- (void)latchTo:(CFTimeInterval)target;
+- (void)cvTick:(uint64_t)hostTime;
 - (void)toggleFullscreen:(id)sender;
 - (void)toggleShiftSides:(NSMenuItem *)sender;
 - (void)noteInput:(NSEvent *)event;
@@ -44,6 +48,9 @@ static BOOL diagnosticsEnabled(void) {
 static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     [(__bridge PFApp *)context emit:event a:a b:b];
 }
+@class PFApp;
+static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,const CVTimeStamp *output,
+                                   CVOptionFlags flags,CVOptionFlags *outFlags,void *context);
 @implementation PFApp {
     NSWindow *_window;
     PFFrameView *_view;
@@ -72,6 +79,8 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
        is read as late as possible. The timer then only covers refreshes the
        link skips (an occluded window), so sources and audio never stall. */
     id _link;
+    CVDisplayLinkRef _cvLink; /* macOS 13: the same latch from CoreVideo */
+    atomic_bool _cvPending;
     BOOL _latchOff;
     double _latchGuard, _latchWork; /* seconds */
     int64_t _lastLatch;
@@ -221,7 +230,19 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         CADisplayLink *link=[_view displayLinkWithTarget:self selector:@selector(displayTick:)];
         [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
         _link=link;
+    } else if (CVDisplayLinkCreateWithActiveCGDisplays(&_cvLink)==kCVReturnSuccess) {
+        CVDisplayLinkSetOutputCallback(_cvLink,pfDisplayLinkFired,(__bridge void *)self);
+        CVDisplayLinkStart(_cvLink);
     }
+}
+- (void)cvTick:(uint64_t)hostTime {
+    /* CoreVideo's thread: one pending wake at a time, the work runs on main. */
+    if (atomic_exchange(&_cvPending,true)) return;
+    CFTimeInterval target=(double)hostTime*_timebase.numer/_timebase.denom/1e9;
+    dispatch_async(dispatch_get_main_queue(),^{
+        atomic_store(&self->_cvPending,false);
+        if (!self->_vrr) [self latchTo:target];
+    });
 }
 - (uint64_t)stepInterval { return _vrr ? NSEC_PER_MSEC : NSEC_PER_SEC/120; }
 - (void)attachRateItem:(NSMenuItem *)item { _rateItem=item; }
@@ -246,19 +267,23 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     if (vrr==_vrr) return;
     _vrr=vrr; _view.vrr=vrr;
     if (@available(macOS 14.0, *)) { if (_link) ((CADisplayLink *)_link).paused=vrr; }
+    if (_cvLink) { if (vrr) CVDisplayLinkStop(_cvLink); else CVDisplayLinkStart(_cvLink); }
     if (_timer && _focused) dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),[self stepInterval],0);
     if (diagnosticsEnabled()) NSLog(@"Refresh: %@",vrr ? @"variable, game rate 71 Hz" : @"display rate");
 }
 - (void)windowDidChangeScreen:(NSNotification *)n { (void)n; [self updateRefreshMode]; }
 - (void)timerStep {
     /* The display link drives the engine while it fires. */
-    if (_link && !_vrr && [self now]-_lastLatch<40000000LL) return;
+    if ((_link || _cvLink) && !_vrr && [self now]-_lastLatch<40000000LL) return;
     [self step];
 }
 - (void)displayTick:(id)sender {
-    if (!_engine || _failed || !_focused || _vrr) return;
     CFTimeInterval target=0;
     if (@available(macOS 14.0, *)) target=((CADisplayLink *)sender).targetTimestamp;
+    [self latchTo:target];
+}
+- (void)latchTo:(CFTimeInterval)target {
+    if (!_engine || _failed || !_focused || _vrr) return;
     /* Hand the frame to Core Animation as late as still makes this refresh. */
     CFTimeInterval wake=target-(_latchWork+_latchGuard);
     CFTimeInterval now=CACurrentMediaTime();
@@ -438,6 +463,7 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     (void)n;
     if (_timer) dispatch_source_cancel(_timer);
     [_link invalidate]; _link=nil;
+    if (_cvLink) { CVDisplayLinkStop(_cvLink); CVDisplayLinkRelease(_cvLink); _cvLink=NULL; }
     _timer=nil;
     if (_latencyActivity) [NSProcessInfo.processInfo endActivity:_latencyActivity];
     _latencyActivity=nil;
@@ -514,4 +540,12 @@ int main(int argc,const char **argv) {
         PFApp *host=[PFApp new]; app.delegate=host; menu(host); [app run];
     }
     return 0;
+}
+
+/* CoreVideo calls this ahead of each refresh; output is when that frame shows. */
+static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,const CVTimeStamp *output,
+                                   CVOptionFlags flags,CVOptionFlags *outFlags,void *context) {
+    (void)link; (void)now; (void)flags; (void)outFlags;
+    [(__bridge PFApp *)context cvTick:output->hostTime];
+    return kCVReturnSuccess;
 }
