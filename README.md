@@ -156,6 +156,8 @@ The F5 settings offer `CRT: OFF`, `LOTTES`, `HYLLIAN` and `PI`. On Android, open
 
 CRT runs on the GPU everywhere: OpenGL on Windows and Linux, Metal on macOS, OpenGL ES on Android. Where none of them is available the game falls back to the plain presentation and hides the CRT option; a saved profile is kept for when the GPU path works again. To force the fallback, set `PF12_RENDERER=gdi` on Windows, `PF6_RENDERER=sdl` on Linux or `PF_MACOS_METAL=0` on macOS.
 
+To keep input lag low, every platform reads input and draws just before the screen's next refresh instead of right after the previous one (Windows, macOS 14+, Linux with a vsynced OpenGL swap, Android 13+). `PF12_LATCH=off` (Windows, Linux) or `PF_MACOS_LATCH=off` (macOS) restores the previous timing. On a Mac with a ProMotion or Adaptive Sync screen, **View → Match Game Refresh Rate (71 Hz)** makes the screen run at the game's own rate in full screen, so fast scrolling is as even as on the original's 70 Hz VGA.
+
 Lottes Fast uses a cosine beam and horizontal Gaussian filtering. Hyllian uses sharper cubic filtering and widens the beam on highlights. Pi Lite is a lightweight profile inspired by CRT-Pi. See [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) and [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
 
 Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the same fullscreen shortcut to switch back to a window.

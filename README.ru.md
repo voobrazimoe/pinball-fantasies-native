@@ -156,6 +156,8 @@ Pinball Fantasies есть в каталоге [RecompLauncher](https://recompla
 
 CRT везде считается на видеокарте: OpenGL на Windows и Linux, Metal на macOS, OpenGL ES на Android. Если ничего из этого недоступно, игра выводит кадр по-старому, а пункт CRT пропадает из меню; сохранённый профиль при этом не теряется. Принудительно включить этот режим можно переменными `PF12_RENDERER=gdi` на Windows, `PF6_RENDERER=sdl` на Linux или `PF_MACOS_METAL=0` на macOS.
 
+Чтобы снизить задержку управления, игра читает ввод и рисует кадр прямо перед следующим обновлением экрана, а не сразу после предыдущего (Windows, macOS 14+, Linux с вертикальной синхронизацией OpenGL, Android 13+). `PF12_LATCH=off` (Windows, Linux) или `PF_MACOS_LATCH=off` (macOS) возвращает прежнюю схему. На Маке с экраном ProMotion или Adaptive Sync пункт **View → Match Game Refresh Rate (71 Hz)** в полноэкранном режиме переключает экран на частоту самой игры, и быстрый скролл становится таким же ровным, как на VGA 70 Гц в оригинале.
+
 Lottes Fast использует косинусный профиль луча и гауссово сглаживание по горизонтали. Hyllian использует более резкую кубическую интерполяцию и расширяет луч на светлых участках. Pi Lite — лёгкий профиль в духе CRT-Pi. См. [Lottes Fast](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-lottes-fast.glsl), [CRT-Hyllian](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/hyllian/crt-hyllian.glsl) и [CRT-Pi](https://github.com/libretro/glsl-shaders/blob/master/crt/shaders/crt-pi.glsl).
 
 На Windows, Linux и macOS игра открывается в последнем выбранном режиме окна. Чтобы выйти из полноэкранного режима, нажмите ту же комбинацию клавиш.
