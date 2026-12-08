@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"image"
+	"os"
 	"pinballfantasies/internal/frontend"
 	"pinballfantasies/internal/gamepad"
 	"pinballfantasies/internal/gameplay"
@@ -42,7 +43,7 @@ func Load(data, state string, ns int64) (*Engine, error) {
 	if ns < 0 || state == "" {
 		return nil, errors.New("nonnegative clock and state directory required")
 	}
-	rt, err := frontend.LoadConfigured(data, frontend.FileStore{Directory: state, SeedDirectory: data}, &settings.Store{Directory: state, SeedDirectory: data})
+	rt, err := frontend.LoadConfigured(data, frontend.FileStore{Directory: state, SeedDirectory: data}, &settings.Store{Directory: state, SeedDirectory: data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
 	if err != nil {
 		return nil, err
 	}
