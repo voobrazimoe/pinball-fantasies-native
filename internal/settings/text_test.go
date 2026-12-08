@@ -67,3 +67,35 @@ func TestStoreTextOnlyUnderLauncher(t *testing.T) {
 		t.Fatalf("text after save %+v, want %+v", again, got)
 	}
 }
+
+func TestLauncherFullscreen(t *testing.T) {
+	dir := t.TempDir()
+	if fs, err := LoadLauncherFullscreen(dir); err != nil || fs {
+		t.Fatalf("empty dir: %v %v", fs, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, TextName), []byte("balls=5\nfullscreen=on\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if fs, err := LoadLauncherFullscreen(dir); err != nil || !fs {
+		t.Fatalf("settings.ini on: %v %v", fs, err)
+	}
+	if fs, _ := LoadFullscreen(dir); !fs {
+		t.Fatal("fullscreen.cfg not updated")
+	}
+	if err := SaveLauncherFullscreen(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, TextName))
+	if string(b) != "balls=5\nfullscreen=off\n" {
+		t.Fatalf("settings.ini = %q", b)
+	}
+	store := Store{Directory: dir, Text: true}
+	c := Defaults()
+	if err := store.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(filepath.Join(dir, TextName))
+	if fs, ok := textFullscreen(b); !ok || fs {
+		t.Fatalf("F5 save lost the fullscreen key: %q", b)
+	}
+}

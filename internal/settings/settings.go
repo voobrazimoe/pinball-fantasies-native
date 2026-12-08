@@ -233,7 +233,14 @@ func (s Store) Save(c Config) error {
 		return e
 	}
 	if s.Text {
-		return saveFile(s.Directory, TextName, c.Text())
+		text := c.Text()
+		// Keep the launcher's fullscreen key; F5 doesn't own it.
+		if old, e := os.ReadFile(filepath.Join(s.Directory, TextName)); e == nil {
+			if fullscreen, ok := textFullscreen(old); ok {
+				text = append(text, fullscreenLine(fullscreen)...)
+			}
+		}
+		return saveFile(s.Directory, TextName, text)
 	}
 	return nil
 }

@@ -54,7 +54,8 @@
         "scrolling": "medium",
         "music": "on",
         "resolution": "normal",
-        "crt": "off"
+        "crt": "off",
+        "fullscreen": "off"
       }
     }
   ],
@@ -126,6 +127,29 @@
       ],
       "defaults": {
         "music": "on"
+      }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "help": "Start in fullscreen. The in-game fullscreen key changes it too.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "fullscreen": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "fullscreen": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "off"
       }
     },
     {

@@ -72,6 +72,8 @@ func writableDirectory(dir string) (string, error) {
 // launcher replaces on every update.
 const launcherDataVariable = "RECOMPLAUNCHER_DATA"
 
+func launched() bool { return os.Getenv(launcherDataVariable) != "" }
+
 func UserStorageDir() (string, error) {
 	if dir := os.Getenv(launcherDataVariable); dir != "" {
 		return writableDirectory(dir)
