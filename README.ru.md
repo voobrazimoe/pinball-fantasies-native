@@ -8,22 +8,33 @@
 
 ## Быстрый старт
 
-Скачайте актуальный [релиз v0.1.9](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.9) для своей платформы:
+Скачайте актуальный [релиз v0.1.10](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.10) для своей платформы:
 
-- [Windows x86_64: pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/pinballfantasies.exe)
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/PinballFantasies-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-x86_64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/PinballFantasies-x86_64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/PinballFantasies-android.apk)
-- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.9/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/PinballFantasies-android.apk)
+- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.10/SHA256SUMS.txt)
 
-## Что нового в v0.1.9
+## Что нового в v0.1.10
 
-- **Полноэкранный режим** запоминается на Windows, Linux и macOS. Игра открывается в последнем выбранном режиме окна.
-- **Профили CRT** в настройках F5. Клавиша `S` переключает `OFF`, `LOTTES`, `HYLLIAN` и `PI` в игре и на паузе.
-- **CRT на Android** работает на GPU. В игровом меню рядом с **Music** есть кнопка **CRT**.
+- **Поддержка RecompLauncher.** Игра ставится и обновляется через [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native) на Windows, Linux и macOS. Укажите в лаунчере папку с DOS-версией или пропустите этот шаг, чтобы играть во встроенное демо. Шары, угол стола, музыку, прокрутку, разрешение, CRT и полноэкранный режим можно настроить прямо на странице игры в лаунчере.
+- **Нудж встряхиванием на Android.** Потрясите телефон, чтобы толкнуть стол; каждый толчок отмечается короткой вибрацией. Выключается кнопкой **Shake on/off** в игровом меню. Зоны флипперов стали заметнее.
+- **Подписанный APK.** Начиная с этой версии все APK подписаны одним ключом, и следующие обновления встают поверх. При переходе с v0.1.9 и старше старый APK нужно один раз удалить.
+- **Исправления на Windows.** Игра больше не падает сразу после импорта, надпись **Import…** на кнопке не обрезается. Фатальные ошибки пишутся в `native.log`.
+- **Угол стола.** `HIGH` — значение по умолчанию в DOS, из-за него мяч кажется тяжёлым; на `LOW` он плавнее. Физика и нудж совпадают с DOS-оригиналом.
 
-Подробнее в [описании релиза v0.1.9](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.9) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
+## Возможности
+
+- Все четыре стола: Party Land, Speed Devils, Billion Dollar Gameshow и Stones ’N Bones, с оригинальными правилами, физикой, музыкой и рекордами.
+- Нативные сборки для Windows, Linux, macOS и Android, без эмулятора.
+- Встроенное официальное 10-минутное демо Party Land; для полной игры импортируйте свою DOS-копию.
+- Геймпады (Xbox, PlayStation, Steam Deck), сенсорное управление и нудж встряхиванием на Android.
+- Профили CRT (`LOTTES`, `HYLLIAN`, `PI`), запоминаемый полноэкранный режим, вид всего стола.
+- До 8 игроков, как в оригинале.
+
+Подробнее в [описании релиза v0.1.10](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.10) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
 
 Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией или **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
 
@@ -42,7 +53,7 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Быстрый старт на Android
 
-Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.9 по ссылке выше:
+Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.10 по ссылке выше:
 
 1. Установите APK и откройте Pinball Fantasies (Android 8.1 или новее).
 2. Нажмите **Import DOS folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже либо нажмите **Play 10-minute demo**.
