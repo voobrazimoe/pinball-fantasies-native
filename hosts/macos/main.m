@@ -4,6 +4,12 @@
 #import "native_input.h"
 #import "gamepad.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#import <QuartzCore/QuartzCore.h>
+#import <CoreVideo/CoreVideo.h>
+#include <stdatomic.h>
 static const char *pacingPath;
 static NSString *const fullscreenPreference=@"Fullscreen";
 static NSString *launcherSource; /* -data-dir=<DOS folder> from RecompLauncher */
@@ -25,6 +31,15 @@ static BOOL diagnosticsEnabled(void) {
 - (void)sleeping:(BOOL)sleeping;
 - (void)deviceChanged;
 - (void)step;
+- (void)startLatch;
+- (uint64_t)stepInterval;
+- (void)updateRefreshMode;
+- (void)attachRateItem:(NSMenuItem *)item;
+- (void)toggleGameRefresh:(NSMenuItem *)sender;
+- (void)timerStep;
+- (void)displayTick:(id)sender;
+- (void)latchTo:(CFTimeInterval)target;
+- (void)cvTick:(uint64_t)hostTime;
 - (void)toggleFullscreen:(id)sender;
 - (void)toggleShiftSides:(NSMenuItem *)sender;
 - (void)noteInput:(NSEvent *)event;
@@ -33,6 +48,9 @@ static BOOL diagnosticsEnabled(void) {
 static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     [(__bridge PFApp *)context emit:event a:a b:b];
 }
+@class PFApp;
+static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,const CVTimeStamp *output,
+                                   CVOptionFlags flags,CVOptionFlags *outFlags,void *context);
 @implementation PFApp {
     NSWindow *_window;
     PFFrameView *_view;
@@ -56,6 +74,20 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     unsigned _draws, _events, _frames;
     uint32_t _mode;
     NSString *_launcherState; /* RecompLauncher's folder, when it started us */
+    /* Late latch (macOS 14+): a display link wakes at each refresh, and the
+       engine runs just early enough before the next one to make it, so input
+       is read as late as possible. The timer then only covers refreshes the
+       link skips (an occluded window), so sources and audio never stall. */
+    id _link;
+    CVDisplayLinkRef _cvLink; /* macOS 13: the same latch from CoreVideo */
+    atomic_bool _cvPending;
+    BOOL _latchOff;
+    double _latchGuard, _latchWork; /* seconds */
+    int64_t _lastLatch;
+    /* Variable refresh (ProMotion/Adaptive Sync, full screen): frames go out
+       at the game's 71 Hz. View > Match Game Refresh Rate, shown only there. */
+    BOOL _vrr;
+    NSMenuItem *_rateItem;
 #ifdef PF_DEMODEV
     BOOL _demoDiagnosticSeen;
 #endif
@@ -149,10 +181,12 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     /* The engine remains serialized on main. Strict, zero-leeway wakes avoid
        the additional timer coalescing observed on the Intel host. */
     _timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,DISPATCH_TIMER_STRICT,dispatch_get_main_queue());
-    dispatch_source_set_event_handler(_timer,^{ [weakSelf step]; });
+    dispatch_source_set_event_handler(_timer,^{ [weakSelf timerStep]; });
     dispatch_source_set_timer(_timer,_focused?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
-        NSEC_PER_SEC/120,0);
+        [self stepInterval],0);
     dispatch_resume(_timer);
+    [self startLatch];
+    [self updateRefreshMode];
     BOOL fullscreen=[NSUserDefaults.standardUserDefaults boolForKey:fullscreenPreference];
     if (_launcherState) pf_launcher_fullscreen(_launcherState,&fullscreen);
     if (fullscreen) [self toggleFullscreen:nil];
@@ -182,8 +216,85 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
         _latencyActivity=nil;
     }
     if (_timer) dispatch_source_set_timer(_timer,next?dispatch_time(DISPATCH_TIME_NOW,0):DISPATCH_TIME_FOREVER,
-        NSEC_PER_SEC/120,0);
+        [self stepInterval],0);
     [self updateCursor];
+}
+- (void)startLatch {
+    const char *off=getenv("PF_MACOS_LATCH");
+    _latchOff=off && !strcmp(off,"off");
+    _latchGuard=0.004;
+    const char *guard=getenv("PF_MACOS_LATCH_GUARD_MS");
+    if (guard && atof(guard)>=0 && atof(guard)<=12) _latchGuard=atof(guard)/1000;
+    if (_latchOff) return;
+    if (@available(macOS 14.0, *)) {
+        CADisplayLink *link=[_view displayLinkWithTarget:self selector:@selector(displayTick:)];
+        [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+        _link=link;
+    } else if (CVDisplayLinkCreateWithActiveCGDisplays(&_cvLink)==kCVReturnSuccess) {
+        CVDisplayLinkSetOutputCallback(_cvLink,pfDisplayLinkFired,(__bridge void *)self);
+        CVDisplayLinkStart(_cvLink);
+    }
+}
+- (void)cvTick:(uint64_t)hostTime {
+    /* CoreVideo's thread: one pending wake at a time, the work runs on main. */
+    if (atomic_exchange(&_cvPending,true)) return;
+    CFTimeInterval target=(double)hostTime*_timebase.numer/_timebase.denom/1e9;
+    dispatch_async(dispatch_get_main_queue(),^{
+        atomic_store(&self->_cvPending,false);
+        if (!self->_vrr) [self latchTo:target];
+    });
+}
+- (uint64_t)stepInterval { return _vrr ? NSEC_PER_MSEC : NSEC_PER_SEC/120; }
+- (void)attachRateItem:(NSMenuItem *)item { _rateItem=item; }
+- (void)toggleGameRefresh:(NSMenuItem *)sender {
+    (void)sender;
+    NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
+    BOOL on=[d objectForKey:@"MatchGameRefresh"] ? [d boolForKey:@"MatchGameRefresh"] : YES;
+    [d setBool:!on forKey:@"MatchGameRefresh"];
+    [self updateRefreshMode];
+}
+- (void)updateRefreshMode {
+    BOOL adaptive=NO;
+    if (@available(macOS 12.0, *)) {
+        NSScreen *screen=_window.screen;
+        adaptive=screen && screen.maximumRefreshInterval-screen.minimumRefreshInterval>0.001;
+    }
+    NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
+    BOOL on=[d objectForKey:@"MatchGameRefresh"] ? [d boolForKey:@"MatchGameRefresh"] : YES;
+    _rateItem.hidden=!adaptive;
+    _rateItem.state=on ? NSControlStateValueOn : NSControlStateValueOff;
+    BOOL vrr=adaptive && on && _view.metalReady && (_window.styleMask&NSWindowStyleMaskFullScreen)!=0;
+    if (vrr==_vrr) return;
+    _vrr=vrr; _view.vrr=vrr;
+    if (@available(macOS 14.0, *)) { if (_link) ((CADisplayLink *)_link).paused=vrr; }
+    if (_cvLink) { if (vrr) CVDisplayLinkStop(_cvLink); else CVDisplayLinkStart(_cvLink); }
+    if (_timer && _focused) dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),[self stepInterval],0);
+    if (diagnosticsEnabled()) NSLog(@"Refresh: %@",vrr ? @"variable, game rate 71 Hz" : @"display rate");
+}
+- (void)windowDidChangeScreen:(NSNotification *)n { (void)n; [self updateRefreshMode]; }
+- (void)timerStep {
+    /* The display link drives the engine while it fires. */
+    if ((_link || _cvLink) && !_vrr && [self now]-_lastLatch<40000000LL) return;
+    [self step];
+}
+- (void)displayTick:(id)sender {
+    CFTimeInterval target=0;
+    if (@available(macOS 14.0, *)) target=((CADisplayLink *)sender).targetTimestamp;
+    [self latchTo:target];
+}
+- (void)latchTo:(CFTimeInterval)target {
+    if (!_engine || _failed || !_focused || _vrr) return;
+    /* Hand the frame to Core Animation as late as still makes this refresh. */
+    CFTimeInterval wake=target-(_latchWork+_latchGuard);
+    CFTimeInterval now=CACurrentMediaTime();
+    if (target>0 && wake>now && wake-now<0.05) usleep((useconds_t)((wake-now)*1e6));
+    CFTimeInterval start=CACurrentMediaTime();
+    _lastLatch=[self now];
+    [self step];
+    [_view displayIfNeeded];
+    double work=CACurrentMediaTime()-start;
+    if (work>=_latchWork) _latchWork=fmin(work,0.05);
+    else _latchWork-=(_latchWork-work)/32;
 }
 - (void)step {
     if (_stepping) return;
@@ -330,13 +441,13 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:fullscreenPreference];
     if (_launcherState) pf_launcher_save_fullscreen(_launcherState,YES);
-    pf_input_fullscreen_done(&_input); [self syncFocus];
+    pf_input_fullscreen_done(&_input); [self syncFocus]; [self updateRefreshMode];
 }
 - (void)windowDidExitFullScreen:(NSNotification *)n {
     (void)n;
     [NSUserDefaults.standardUserDefaults setBool:NO forKey:fullscreenPreference];
     if (_launcherState) pf_launcher_save_fullscreen(_launcherState,NO);
-    pf_input_fullscreen_done(&_input); [self syncFocus];
+    pf_input_fullscreen_done(&_input); [self syncFocus]; [self updateRefreshMode];
 }
 - (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
 - (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; pf_input_fullscreen_done(&_input); }
@@ -351,6 +462,8 @@ static void inputEvent(void *context,PFHostEvent event,int32_t a,int32_t b) {
     [_gamepad close]; _gamepad=nil;
     (void)n;
     if (_timer) dispatch_source_cancel(_timer);
+    [_link invalidate]; _link=nil;
+    if (_cvLink) { CVDisplayLinkStop(_cvLink); CVDisplayLinkRelease(_cvLink); _cvLink=NULL; }
     _timer=nil;
     if (_latencyActivity) [NSProcessInfo.processInfo endActivity:_latencyActivity];
     _latencyActivity=nil;
@@ -378,6 +491,9 @@ static void menu(PFApp *host) {
     NSMenuItem *shift=[view addItemWithTitle:@"Swap Left/Right Shift" action:@selector(toggleShiftSides:) keyEquivalent:@""];
     shift.target=host;
     shift.state=[NSUserDefaults.standardUserDefaults boolForKey:@"SwapShiftKeys"]?NSControlStateValueOn:NSControlStateValueOff;
+    /* Shown only on variable-refresh screens; takes effect in full screen. */
+    NSMenuItem *rate=[view addItemWithTitle:@"Match Game Refresh Rate (71 Hz)" action:@selector(toggleGameRefresh:) keyEquivalent:@""];
+    rate.target=host; rate.hidden=YES; [host attachRateItem:rate];
     viewItem.submenu=view; NSApp.mainMenu=bar;
 }
 int main(int argc,const char **argv) {
@@ -424,4 +540,12 @@ int main(int argc,const char **argv) {
         PFApp *host=[PFApp new]; app.delegate=host; menu(host); [app run];
     }
     return 0;
+}
+
+/* CoreVideo calls this ahead of each refresh; output is when that frame shows. */
+static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,const CVTimeStamp *output,
+                                   CVOptionFlags flags,CVOptionFlags *outFlags,void *context) {
+    (void)link; (void)now; (void)flags; (void)outFlags;
+    [(__bridge PFApp *)context cvTick:output->hostTime];
+    return kCVReturnSuccess;
 }

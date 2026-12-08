@@ -30,6 +30,7 @@ type displayWait struct {
 	open    bool
 	failed  bool
 	offset  time.Duration
+	latch   latchPlanner
 }
 
 var (
@@ -66,12 +67,15 @@ func (h *hostWindow) vsyncMode() string {
 		if ms, e := strconv.Atoi(os.Getenv("PF12_VSYNC_OFFSET_MS")); e == nil && ms >= 0 && ms <= 12 {
 			h.vsync.offset = time.Duration(ms) * time.Millisecond
 		}
-		diagnostics.Printf("PF12 vsync=%s offset=%s\n", h.vsync.mode, h.vsync.offset)
+		h.vsync.latch = newLatchPlanner()
+		diagnostics.Printf("PF12 vsync=%s offset=%s latch=%t guard=%s\n", h.vsync.mode, h.vsync.offset, !h.vsync.latch.off, h.vsync.latch.guard)
 	}
 	return h.vsync.mode
 }
 
-// WaitBeforePresent blocks until the window's monitor starts a vertical blank.
+// WaitBeforePresent blocks until the window's monitor starts a vertical blank,
+// then until the latch point before the next one (see latchPlanner): input is
+// read and the frame drawn as late as still makes the next composition.
 func (h *hostWindow) WaitBeforePresent() bool {
 	if h.vsyncMode() != "vblank" || h.vsync.failed {
 		return false
@@ -88,8 +92,25 @@ func (h *hostWindow) WaitBeforePresent() bool {
 	if time.Since(start) >= 100*time.Millisecond {
 		return false
 	}
-	time.Sleep(h.vsync.offset)
+	l := &h.vsync.latch
+	now := time.Now()
+	l.vblank(now)
+	sleepUntil(l.wake(now, h.vsync.offset))
+	l.woke = time.Now()
+	if l.count%600 == 1 {
+		diagnostics.Printf("PF12 latch period=%.2fms work=%.2fms lead=%.2fms\n",
+			ms(l.period), ms(l.work), ms(l.lead()))
+	}
 	return true
+}
+
+// framePresented records the work of a latched frame, up to handing it over.
+func (h *hostWindow) framePresented(handedOver time.Time) {
+	l := &h.vsync.latch
+	if !l.woke.IsZero() {
+		l.done(handedOver.Sub(l.woke))
+		l.woke = time.Time{}
+	}
 }
 
 // WaitAfterPresent blocks until DWM has composed the frame just drawn.

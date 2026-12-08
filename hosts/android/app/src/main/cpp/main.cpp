@@ -5,12 +5,16 @@
 #include <android/choreographer.h>
 #include <android/api-level.h>
 #include <dlfcn.h>
+#include <cerrno>
+#include <cstddef>
+#include <ctime>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
 #include "diagnostics.h"
 #include <android/native_window.h>
 #include <game-activity/native_app_glue/android_native_app_glue.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -388,7 +392,8 @@ public:
         glDisableVertexAttribArray(static_cast<GLuint>(position));
         glDisableVertexAttribArray(static_cast<GLuint>(texCoord));
 
-        const int64_t swapStart = diagnostic ? presentation::monotonicNs() : 0;
+        const int64_t swapStart = presentation::monotonicNs();
+        latchDone(swapStart);
         if (diagnostic) diagnostics_.draw.add(swapStart-drawStart);
         const bool swapped = eglSwapBuffers(display_, surface_) == EGL_TRUE;
         if (diagnostic) {
@@ -417,6 +422,14 @@ public:
         if (!choreographer_) LOGE("A1_PACING_ERROR no Looper Choreographer");
         if (android_get_device_api_level() >= 29)
             post64_ = reinterpret_cast<Post64>(dlsym(RTLD_DEFAULT, "AChoreographer_postFrameCallback64"));
+        if (android_get_device_api_level() >= 33) {
+            postVsync_ = reinterpret_cast<PostVsync>(dlsym(RTLD_DEFAULT, "AChoreographer_postVsyncCallback"));
+            frameTime_ = reinterpret_cast<FrameTime>(dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getFrameTimeNanos"));
+            preferred_ = reinterpret_cast<Preferred>(dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getPreferredFrameTimelineIndex"));
+            deadline_ = reinterpret_cast<Deadline>(dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getFrameTimelineDeadlineNanos"));
+            if (!frameTime_ || !preferred_ || !deadline_) postVsync_ = nullptr;
+        }
+        LOGI("A6_LATCH deadline=%s", postVsync_ ? "on" : "off");
         LOGI("A6_PACING driver=Choreographer api=%d callback=%s swap_interval=1",
              android_get_device_api_level(), post64_ ? "64" : "long64");
     }
@@ -430,6 +443,57 @@ public:
     bool callbackPending() const { return policy_.pending(); }
 private:
     using Post64 = void (*)(AChoreographer*, void (*)(int64_t, void*), void*);
+    // API 33 frame timelines, resolved at run time (minSdk is lower).
+    using VsyncCallback = void (*)(const void*, void*);
+    using PostVsync = int (*)(AChoreographer*, VsyncCallback, void*);
+    using FrameTime = int64_t (*)(const void*);
+    using Preferred = size_t (*)(const void*);
+    using Deadline = int64_t (*)(const void*, size_t);
+    // Late latch: wait until just before the preferred timeline's deadline,
+    // then run the engine and draw. The frame reaches the screen at the same
+    // moment, with input read up to a refresh later. The lead is the measured
+    // work (peak-held, slowly decaying) plus a 2 ms guard.
+    static void callbackVsync(const void* frame, void* data) {
+        auto* self = static_cast<Renderer*>(data);
+        if (self->policy_.consume() && self->active()) {
+            const int64_t frameTime = self->frameTime_(frame);
+            self->notePeriod(frameTime);
+            // Ask for the next vsync before sleeping, so finishing close to it
+            // can never push the next callback a refresh later.
+            self->arm();
+            const int64_t lead = self->latchWork_ + 2000000;
+            int64_t wake = self->deadline_(frame, self->preferred_(frame)) - lead;
+            // The preferred deadline can lie a refresh or more ahead; sleeping
+            // past the next vsync would skip its callback and halve the rate.
+            if (self->period_ > 0) wake = std::min(wake, frameTime + self->period_ - lead);
+            else wake = 0;
+            const int64_t now = presentation::monotonicNs();
+            if (wake > now && wake - now < 50000000) {
+                timespec at{static_cast<time_t>(wake / 1000000000), static_cast<long>(wake % 1000000000)};
+                while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &at, nullptr) == EINTR) {}
+            }
+            self->latchStart_ = presentation::monotonicNs();
+            (void)self->draw(frameTime);
+        }
+        self->arm();
+    }
+    // Refresh period from consecutive vsyncs: a shorter interval is the real
+    // one (a skipped vsync only doubles it), longer ones adjust slowly.
+    void notePeriod(int64_t frameTime) {
+        const int64_t d = frameTime - lastFrameTime_;
+        lastFrameTime_ = frameTime;
+        if (d < 4000000 || d > 50000000) return;
+        if (period_ == 0 || d < period_ * 3 / 4) period_ = d;
+        else if (d <= period_ * 5 / 4) period_ += (d - period_) / 16;
+    }
+    void latchDone(int64_t handedOver) {
+        if (!latchStart_) return;
+        const int64_t work = handedOver - latchStart_;
+        latchStart_ = 0;
+        if (work < 0 || work > 50000000) return;
+        if (work >= latchWork_) latchWork_ = work;
+        else latchWork_ -= (latchWork_ - work) / 32;
+    }
     static void callback64(int64_t vsync, void* data) {
         auto* self = static_cast<Renderer*>(data);
         if (self->policy_.consume() && self->active()) (void)self->draw(vsync);
@@ -441,11 +505,17 @@ private:
     }
     void arm() {
         if (!choreographer_ || !policy_.arm()) return;
-        if (post64_) post64_(choreographer_, callback64, this);
+        if (postVsync_) postVsync_(choreographer_, callbackVsync, this);
+        else if (post64_) post64_(choreographer_, callback64, this);
         else AChoreographer_postFrameCallback(choreographer_, callbackLegacy, this);
     }
     AChoreographer* choreographer_ = nullptr;
     Post64 post64_ = nullptr;
+    PostVsync postVsync_ = nullptr;
+    FrameTime frameTime_ = nullptr;
+    Preferred preferred_ = nullptr;
+    Deadline deadline_ = nullptr;
+    int64_t latchWork_ = 0, latchStart_ = 0, period_ = 0, lastFrameTime_ = 0;
     presentation::Policy policy_;
     presentation::Diagnostics diagnostics_;
     bool focused_ = false;

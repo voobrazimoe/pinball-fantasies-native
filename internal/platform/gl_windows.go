@@ -11,6 +11,7 @@ import (
 	"pinballfantasies/internal/settings"
 	"runtime"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -93,6 +94,7 @@ type glPresenter struct {
 	texture     uint32
 	textureSize image.Point
 	mode        settings.CRTMode
+	handedOver  time.Time // when the last frame went to SwapBuffers
 }
 
 func (p *glPresenter) proc(name string) uintptr {
@@ -326,6 +328,8 @@ func (p *glPresenter) draw(client, logical image.Point) error {
 	p.call("glVertexAttribPointer", 0, 2, glFloat, 0, 16, uintptr(unsafe.Pointer(&quad[0])))
 	p.call("glVertexAttribPointer", 1, 2, glFloat, 0, 16, uintptr(unsafe.Pointer(&quad[2])))
 	p.callGL("glDrawArrays", glTriangleStrip, 0, 4)
+	// A swap may wait for the flip; the frame's work ends where it starts.
+	p.handedOver = time.Now()
 	if v, _, e := gdi32.NewProc("SwapBuffers").Call(p.dc); v == 0 {
 		return apiError("SwapBuffers", e)
 	}

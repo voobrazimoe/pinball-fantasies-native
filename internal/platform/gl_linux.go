@@ -29,6 +29,7 @@ typedef char GLchar;
  X(void, glDrawArrays, (GLenum, GLint, GLsizei)) \
  X(void, glDisable, (GLenum)) \
  X(GLenum, glGetError, (void)) \
+ X(void, glFinish, (void)) \
  X(const unsigned char*, glGetString, (GLenum)) \
  X(GLuint, glCreateShader, (GLenum)) \
  X(void, glShaderSource, (GLuint, GLsizei, const GLchar* const*, const GLint*)) \
@@ -187,8 +188,13 @@ static int pf_gl_draw(SDL_Window *window, int cw, int ch, int x, int y, int w, i
  pf_glVertexAttribPointer(0, 2, 0x1406, 0, 16, pf_gl_quad);
  pf_glVertexAttribPointer(1, 2, 0x1406, 0, 16, pf_gl_quad + 2);
  pf_glDrawArrays(0x0005, 0, 4);
- SDL_GL_SwapWindow(window);
  return (int)pf_glGetError();
+}
+// Swap, then finish: the return marks when the frame was taken, at a vertical
+// blank when the swap is a vsynced flip. The late latch uses that phase.
+static void pf_gl_swap(SDL_Window *window) {
+ SDL_GL_SwapWindow(window);
+ pf_glFinish();
 }
 static const char *pf_gl_error(void) { return pf_gl_message; }
 */
@@ -201,6 +207,7 @@ import (
 	"pinballfantasies/internal/diagnostics"
 	"pinballfantasies/internal/settings"
 	"runtime"
+	"time"
 	"unsafe"
 )
 
@@ -211,6 +218,12 @@ import (
 type glState struct {
 	crt  bool // the CRT program compiled
 	mode settings.CRTMode
+	// Late latch: the swap's return is the blank's phase when the swap waited
+	// for one at the display's refresh period; otherwise the loop keeps the
+	// swap as its only wait.
+	latch   latchPlanner
+	refresh time.Duration // the display mode's refresh period
+	phase   time.Time     // last swap that returned at a blank
 }
 
 var crtFragment = C.CString(crt.FragmentShader)
@@ -222,12 +235,22 @@ func openGL(window *C.SDL_Window) (*glState, error) {
 	}
 	switch C.pf_gl_open(window, crtFragment) {
 	case 0:
-		return &glState{crt: true}, nil
+		return newGLState(window, true), nil
 	case 1:
 		diagnostics.Printf("PF6 OpenGL CRT shader unavailable: %s\n", C.GoString(C.pf_gl_error()))
-		return &glState{}, nil
+		return newGLState(window, false), nil
 	}
 	return nil, fmt.Errorf("%s", C.GoString(C.pf_gl_error()))
+}
+
+func newGLState(window *C.SDL_Window, crt bool) *glState {
+	g := &glState{crt: crt, latch: newLatchPlanner()}
+	var mode C.SDL_DisplayMode
+	if C.SDL_GetCurrentDisplayMode(C.SDL_GetWindowDisplayIndex(window), &mode) == 0 && mode.refresh_rate > 0 {
+		g.refresh = time.Second / time.Duration(mode.refresh_rate)
+	}
+	diagnostics.Printf("PF6 latch=%t refresh=%.2fms guard=%s\n", !g.latch.off, ms(g.refresh), g.latch.guard)
+	return g
 }
 
 func (g *glState) close() {
@@ -263,5 +286,45 @@ func (h *hostWindow) presentGL(frame *image.RGBA, sourceSize image.Point) error 
 	if e := C.pf_gl_draw(h.window, C.int(client.X), C.int(client.Y), C.int(dst.Min.X), C.int(dst.Min.Y), C.int(dst.Dx()), C.int(dst.Dy()), C.int(mode), C.float(strength)); e != 0 {
 		return fmt.Errorf("OpenGL draw error %#x", int(e))
 	}
+	g := h.gl
+	start := time.Now()
+	if !g.latch.woke.IsZero() {
+		g.latch.done(start.Sub(g.latch.woke))
+		g.latch.woke = time.Time{}
+	}
+	C.pf_gl_swap(h.window)
+	end := time.Now()
+	if end.Sub(start) >= time.Millisecond {
+		g.latch.vblank(end)
+		g.phase = end
+	}
 	return nil
+}
+
+// glLatched reports whether the swap phase is known and matches the display.
+func (g *glState) glLatched() bool {
+	if g.latch.off || g.refresh == 0 || g.latch.period == 0 || time.Since(g.phase) > 100*time.Millisecond {
+		return false
+	}
+	d := g.latch.period - g.refresh
+	return d > -g.refresh/20 && d < g.refresh/20
+}
+
+// waitLatch sleeps until just before the next blank: see latchPlanner.
+func (h *hostWindow) waitLatch() bool {
+	g := h.gl
+	if g == nil || !g.glLatched() {
+		return false
+	}
+	p := g.latch.period
+	next := g.phase.Add(p)
+	for time.Until(next) < g.latch.lead() {
+		next = next.Add(p)
+	}
+	sleepUntil(next.Add(-g.latch.lead()))
+	g.latch.woke = time.Now()
+	if g.latch.count%600 == 1 {
+		diagnostics.Printf("PF6 latch period=%.2fms work=%.2fms lead=%.2fms\n", ms(g.latch.period), ms(g.latch.work), ms(g.latch.lead()))
+	}
+	return true
 }

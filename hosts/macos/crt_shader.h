@@ -3,7 +3,8 @@
 #include <stdint.h>
 
 /* Metal form of internal/crt/shader.glsl: the same profiles, compiled when the
-   view starts. Keep the two in step. The vertex function draws the letterboxed
+   view starts, plus mode 0, the plain frame (nearest), for variable refresh
+   presentation without CRT. Keep the profiles in step. The vertex function draws the letterboxed
    layer as one strip with the top row at v=0. */
 static const char *const pf_crt_metal_source =
 "#include <metal_stdlib>\n"
@@ -67,6 +68,10 @@ static const char *const pf_crt_metal_source =
 "}\n"
 "fragment float4 pf_crt_fragment(PFVertex in [[stage_in]], texture2d<float> t [[texture(0)]],\n"
 "                                constant PFParams &p [[buffer(0)]]) {\n"
+"    if (p.mode == 0) {\n"
+"        uint2 q = uint2(clamp(floor(in.uv * p.source), float2(0.0), p.source - 1.0));\n"
+"        return float4(t.read(q).rgb, 1.0);\n"
+"    }\n"
 "    float2 position = in.uv * p.source - 0.5;\n"
 "    float2 base = floor(position);\n"
 "    float2 f = position - base;\n"
