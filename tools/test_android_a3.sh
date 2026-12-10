@@ -9,7 +9,7 @@ java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.GamepadButtonsTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.GeometryTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.SemanticUiTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.ShakeDetectorTest
-${CC:-cc} -std=c11 -Wall -Wextra -Werror -Ihosts/macos hosts/macos/host_logic.c hosts/android/tests/keyboard_parity.c -o "$scratch/keyboard-parity"
+${CC:-cc} -std=c11 -Wall -Wextra -Werror -Ihosts/macos -Itrilogy/hosts/macos trilogy/hosts/macos/host_logic.c hosts/android/tests/keyboard_parity.c -o "$scratch/keyboard-parity"
 "$scratch/keyboard-parity" > "$scratch/desktop-makes"
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.ControlsTest "$scratch/desktop-makes"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ihosts/android/app/src/main/cpp hosts/android/tests/frame_test.cpp -o "$scratch/frame-test"

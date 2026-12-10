@@ -12,6 +12,7 @@ uint8_t pf_make_code(uint16_t k) {
        reads no digit keys. */
     case 18: return 59; case 19: return 60; case 20: return 61; case 21: return 62;
     case 23: return 63; case 22: return 64; case 26: return 65; case 28: return 66;
+    case 48: return PF_GAME_TAB_KEY ? PF_GAME_TAB_KEY : 127;
     case 126: return 72; case 125: return 80; case 67: return 55;
     case 12: return 16; case 13: return 17; case 14: return 18; case 15: return 19;
     case 17: return 20; case 16: return 21; case 32: return 22; case 34: return 23;
@@ -104,7 +105,7 @@ bool pf_frame_valid(int32_t w, int32_t h, int32_t stride) {
     return w>0 && h>0 && w<=4096 && h<=4096 && stride>=w*4 && stride<=4096*4;
 }
 void pf_logical_size(int32_t w,int32_t h,double *lw,double *lh) {
-    *lw=w; *lh=(w==640 && h==240)?480:h;
+    *lw=w; *lh=PF_GAME_LOGICAL_HEIGHT(w,h);
 }
 void pf_ring_init(PFRing *r) {
     atomic_init(&r->read,0); atomic_init(&r->write,0);

@@ -85,7 +85,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
     double _latchGuard, _latchWork; /* seconds */
     int64_t _lastLatch;
     /* Variable refresh (ProMotion/Adaptive Sync, full screen): frames go out
-       at the game's 71 Hz. View > Match Game Refresh Rate, shown only there. */
+       at the game's tick rate. View > Match Game Refresh Rate, shown only there. */
     BOOL _vrr;
     NSMenuItem *_rateItem;
 #ifdef PF_DEMODEV
@@ -96,7 +96,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
 - (void)fail:(NSString *)message {
     if (_failed) return; _failed=YES;
     NSLog(@"Native host failure: %@",message);
-    NSAlert *alert=[NSAlert new]; alert.messageText=@"Pinball Fantasies could not continue";
+    NSAlert *alert=[NSAlert new]; alert.messageText=@PF_GAME_NAME " could not continue";
     alert.informativeText=message; [alert runModal]; [NSApp terminate:nil];
 }
 - (void)check:(int32_t)result {
@@ -143,14 +143,14 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
     if (!_engine) { [self fail:[NSString stringWithUTF8String:failure]]; return; }
     [self check:pf_engine_suspend(_engine)];
     NSRect usable=NSScreen.mainScreen.visibleFrame;
-    NSSize size=NSMakeSize(fmin(800,usable.size.width*.85),fmin(766,usable.size.height*.85));
+    NSSize size=NSMakeSize(fmin(PF_GAME_WINDOW_WIDTH,usable.size.width*.85),fmin(PF_GAME_WINDOW_HEIGHT,usable.size.height*.85));
     _window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,size.width,size.height)
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable
         backing:NSBackingStoreBuffered defer:NO];
 #ifdef PF_DEMODEV
-    _window.title=@"Pinball Fantasies — EXPERIMENTAL 10-minute demo (P pause; Esc exit)";
+    _window.title=@PF_GAME_NAME " — EXPERIMENTAL 10-minute demo (P pause; Esc exit)";
 #else
-    _window.title=@"Pinball Fantasies";
+    _window.title=@PF_GAME_NAME;
 #endif
     _window.delegate=self; _window.releasedWhenClosed=NO;
     _window.collectionBehavior=NSWindowCollectionBehaviorFullScreenPrimary;
@@ -269,7 +269,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
     if (@available(macOS 14.0, *)) { if (_link) ((CADisplayLink *)_link).paused=vrr; }
     if (_cvLink) { if (vrr) CVDisplayLinkStop(_cvLink); else CVDisplayLinkStart(_cvLink); }
     if (_timer && _focused) dispatch_source_set_timer(_timer,dispatch_time(DISPATCH_TIME_NOW,0),[self stepInterval],0);
-    if (diagnosticsEnabled()) NSLog(@"Refresh: %@",vrr ? @"variable, game rate 71 Hz" : @"display rate");
+    if (diagnosticsEnabled()) NSLog(@"Refresh: %@",vrr ? [NSString stringWithFormat:@"variable, game rate %.0f Hz",PF_GAME_HZ] : @"display rate");
 }
 - (void)windowDidChangeScreen:(NSNotification *)n { (void)n; [self updateRefreshMode]; }
 - (void)timerStep {
@@ -481,7 +481,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
 @end
 static void menu(PFApp *host) {
     NSMenu *bar=[NSMenu new]; NSMenuItem *appItem=[NSMenuItem new]; [bar addItem:appItem];
-    NSMenu *app=[NSMenu new]; [app addItemWithTitle:@"Quit Pinball Fantasies" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenu *app=[NSMenu new]; [app addItemWithTitle:@"Quit " PF_GAME_NAME action:@selector(terminate:) keyEquivalent:@"q"];
     appItem.submenu=app;
     NSMenuItem *viewItem=[NSMenuItem new]; [bar addItem:viewItem];
     NSMenu *view=[[NSMenu alloc] initWithTitle:@"View"];
@@ -492,7 +492,7 @@ static void menu(PFApp *host) {
     shift.target=host;
     shift.state=[NSUserDefaults.standardUserDefaults boolForKey:@"SwapShiftKeys"]?NSControlStateValueOn:NSControlStateValueOff;
     /* Shown only on variable-refresh screens; takes effect in full screen. */
-    NSMenuItem *rate=[view addItemWithTitle:@"Match Game Refresh Rate (71 Hz)" action:@selector(toggleGameRefresh:) keyEquivalent:@""];
+    NSMenuItem *rate=[view addItemWithTitle:[NSString stringWithFormat:@"Match Game Refresh Rate (%.0f Hz)",PF_GAME_HZ] action:@selector(toggleGameRefresh:) keyEquivalent:@""];
     rate.target=host; rate.hidden=YES; [host attachRateItem:rate];
     viewItem.submenu=view; NSApp.mainMenu=bar;
 }
