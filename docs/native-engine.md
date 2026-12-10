@@ -1,6 +1,6 @@
 # Native engine contract (ABI 1)
 
-There is one Go gameplay implementation. Foreign hosts use `cmd/pfengine/abi.h`;
+There is one Go gameplay implementation. Foreign hosts use `trilogy/hostabi/abi.h`;
 Go desktop adapters may continue using `internal/source.Runner`. Both paths use
 that Runner, `frontend.Runtime`, and the existing table/presentation/audio code.
 The native macOS ARM64/x86_64 host is in `hosts/macos`; original-backed checks

@@ -10,7 +10,7 @@ set_target_properties(pfengine PROPERTIES
     IMPORTED_NO_SONAME TRUE
     IMPORTED_LOCATION "${REPO_ROOT}/bin/android/${ANDROID_ABI}/libpfengine.so")
 add_library(pinball_android SHARED main.cpp engine_host.cpp audio_host.cpp)
-target_include_directories(pinball_android PRIVATE "${REPO_ROOT}/cmd/pfengine")
+target_include_directories(pinball_android PRIVATE "${REPO_ROOT}/trilogy/hostabi")
 
 target_compile_features(pinball_android PRIVATE cxx_std_17)
 target_compile_options(pinball_android PRIVATE -Wall -Wextra -Werror)
