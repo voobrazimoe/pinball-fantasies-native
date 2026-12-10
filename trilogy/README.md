@@ -27,6 +27,8 @@ provides its own logic; everything around it lives here.
   a bundled demo when there is one, or quit.
 - `settings`: `fullscreen.cfg`, the launcher's `settings.ini` (key=value,
   each game maps its options onto keys) and atomic file writes.
+- `overlay`: a short notice over the frame in a small built-in font, such
+  as the CRT profile's name when S changes it.
 
 This is a separate Go module so that other repositories can import it:
 
