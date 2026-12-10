@@ -12,6 +12,7 @@ var sine = [...]int{0, 24, 49, 74, 97, 120, 141, 161, 180, 197, 212, 224, 235, 2
 
 type voice struct {
 	centered                                     bool // Runtime sound effects play in both ears on the same sample phase.
+	runtime                                      bool // a game effect (SoundEffect, Trigger), until the next tracker note
 	sample                                       int
 	phase, step                                  uint64
 	period, pitch, volume, target, porta, offset int
@@ -22,6 +23,8 @@ type Player struct {
 	Module                  *Module
 	Order, Row, Tick, Speed int
 	Voices                  [4]voice
+	// MusicOff silences the tracker's notes; game effects still sound.
+	MusicOff bool
 	// Jump is deterministic musical control, never a device callback.
 	Jump          func(int) int
 	jump, br      int
@@ -60,7 +63,7 @@ func (p *Player) row() {
 	for i, n := range p.Module.Patterns[p.Module.Orders[p.Order]][p.Row] {
 		v := &p.Voices[i]
 		if n.Sample > 0 || n.Period > 0 {
-			v.centered = false
+			v.centered, v.runtime = false, false
 		}
 		v.effect = n.Effect
 		v.param = n.Param
@@ -209,7 +212,7 @@ type Effect struct{ Sample, Note int }
 // played there; the next tracker note on that channel takes it back.
 func (p *Player) SoundEffect(e Effect) bool {
 	v := &p.Voices[3]
-	*v = voice{centered: true, sample: e.Sample, period: periods[e.Note], pitch: periods[e.Note], volume: p.Module.Samples[e.Sample-1].Volume}
+	*v = voice{centered: true, runtime: true, sample: e.Sample, period: periods[e.Note], pitch: periods[e.Note], volume: p.Module.Samples[e.Sample-1].Volume}
 	p.setStep(v)
 	return true
 }
@@ -266,6 +269,9 @@ func (p *Player) Render(frames int) []byte {
 					channel = 1
 				}
 				value := base*v.volume + int((int64(adjacent-base)*int64(v.phase&0xffffffff)*int64(v.volume))>>32)
+				if p.MusicOff && !v.runtime {
+					value = 0
+				}
 				sums[channel] += value
 				if v.centered {
 					sums[1-channel] += value
@@ -314,7 +320,7 @@ func (p *Player) Trigger(channel, sample, note, volume int) {
 		return
 	}
 	v := &p.Voices[channel]
-	*v = voice{sample: sample, period: periods[note-1], pitch: periods[note-1], volume: p.Module.Samples[sample-1].Volume}
+	*v = voice{runtime: true, sample: sample, period: periods[note-1], pitch: periods[note-1], volume: p.Module.Samples[sample-1].Volume}
 	if volume > 0 {
 		v.volume = min(volume, 64)
 	}
