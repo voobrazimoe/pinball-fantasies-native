@@ -208,6 +208,13 @@ func (e *Engine) Close() error {
 	return e.runner.Advance(nil, nil)
 }
 
+// Next is the host clock of the next source tick, for hosts that sleep
+// until it instead of waiting for the display.
+func (e *Engine) Next() int64 { return e.runner.Next.UnixNano() }
+
+// AudioSource changes when the music source changes (intro, a table).
+func (e *Engine) AudioSource() any { return e.runner.Runtime.AudioSource() }
+
 // SetPresentation changes only subsequent frame composition.
 func (e *Engine) SetPresentation(full bool) { e.fullTable = full }
 
