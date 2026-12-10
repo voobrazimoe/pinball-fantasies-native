@@ -90,6 +90,8 @@ func (k *windowsKeys) key(vk uint32, l uintptr, makeKey bool) []hostEvent {
 	}
 	code := 127
 	switch vk {
+	case 9:
+		code = keyTab
 	case 27:
 		code = 1
 	case 13:

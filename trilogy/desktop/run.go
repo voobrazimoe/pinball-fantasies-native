@@ -138,7 +138,7 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 			case 2:
 				switch keys.down(e.key, e.alt, e.repeat) {
 				case dispatchKey:
-					core.Key(uint8(e.key))
+					core.Key(makeCode(e.key))
 				case toggleFullscreen:
 					pendingFullscreen++
 				}

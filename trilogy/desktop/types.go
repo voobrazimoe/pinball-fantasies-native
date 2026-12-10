@@ -33,3 +33,21 @@ type StepControls struct{ Left, Right, Down, Release, Tilt, MusicToggle bool }
 
 // LogDirectory, when set, is where opt-in host traces (PF12_INPUT_LOG) go.
 var LogDirectory func() (string, error)
+
+// TabKey is the make code Tab sends to the core; 0 sends it as any other
+// key (127), as Fantasies wants. Dreams switches tables with it (0x0F).
+var TabKey uint8
+
+// keyTab is the make code the keyboard layers give Tab.
+const keyTab = 0x0F
+
+// makeCode turns a host key into the make code the core gets.
+func makeCode(key int) uint8 {
+	if key == keyTab {
+		if TabKey == 0 {
+			return 127
+		}
+		return TabKey
+	}
+	return uint8(key)
+}
