@@ -73,7 +73,7 @@ int main(void) {
 
 
 def main():
-    source = (ROOT / "internal/platform/frontend.go").read_text()
+    source = (ROOT / "trilogy/desktop/sdl_linux.go").read_text()
     preamble = source.split("/*", 1)[1].split("*/", 1)[0]
     preamble = "\n".join(line for line in preamble.splitlines()
                          if not line.startswith("#cgo"))

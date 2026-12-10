@@ -1,19 +1,9 @@
-// Package diagnostics controls optional host chatter. Errors bypass this gate.
+// Package diagnostics controls optional host chatter. It forwards to the
+// shared trilogy package, so both see the same PF_DIAGNOSTICS switch.
 package diagnostics
 
-import (
-	"fmt"
-	"os"
-)
+import d "github.com/voobrazimoe/pinball-fantasies-native/trilogy/diagnostics"
 
-func Enabled() bool { return os.Getenv("PF_DIAGNOSTICS") == "1" }
-func Printf(format string, args ...any) {
-	if Enabled() {
-		fmt.Printf(format, args...)
-	}
-}
-func Println(args ...any) {
-	if Enabled() {
-		fmt.Println(args...)
-	}
-}
+func Enabled() bool                     { return d.Enabled() }
+func Printf(format string, args ...any) { d.Printf(format, args...) }
+func Println(args ...any)               { d.Println(args...) }

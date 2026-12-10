@@ -12,6 +12,9 @@ on:
       - tools/build_appimage.py
       - internal/platform/pficon_windows_amd64.syso
       - internal/platform/**
+      - trilogy/desktop/**
+      - trilogy/gamepad/**
+      - trilogy/crt/**
       - internal/gamepad/**
       - internal/engine/**
       - internal/frontend/**

@@ -70,6 +70,9 @@ jobs:
         run: |
           packages=$(go list ./... | sed '/\/internal\/platform$/d; /\/cmd\/pinballfantasies$/d')
           go test -p=1 -count=1 $packages
+      - name: Shared trilogy module (desktop host on Linux/Windows)
+        working-directory: trilogy
+        run: go test -p=1 -count=1 ./...
       - name: Synthetic runtime policy regressions
         run: go test -count=1 -v ./internal/settings ./internal/audio ./internal/datalayout ./internal/oracle
 
