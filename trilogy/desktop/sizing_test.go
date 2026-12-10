@@ -40,12 +40,14 @@ func TestFrontendNeverResizesPhysicalWindow(t *testing.T) {
 	if strings.Contains(s, "SDL_SetWindowSize") || strings.Count(s, "C.SDL_CreateWindow(") != 1 {
 		t.Fatal("frontend must own one persistent physical window")
 	}
-	if logicalSize(image.Pt(640, 240)) != image.Pt(640, 480) {
-		t.Fatal("selector scanline aspect")
-	}
 }
 
 func TestNativePresentationAspects(t *testing.T) {
+	LogicalSize = func(f image.Point) image.Point { return image.Pt(f.X, f.Y*2) }
+	if logicalSize(image.Pt(640, 240)) != image.Pt(640, 480) {
+		t.Fatal("game logical size not used")
+	}
+	LogicalSize = nil
 	for _, h := range []int{240, 350, 609} {
 		if logicalSize(image.Pt(320, h)) != image.Pt(320, h) {
 			t.Fatal(h)

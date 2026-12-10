@@ -27,12 +27,15 @@ func initialWindowSize(usable image.Point) image.Point {
 	return size
 }
 
-// The original 640x240 selector uses doubled scanlines. Other presentations
-// retain their framebuffer aspect. Backends letterbox this logical size inside the
-// existing window, independently of HiDPI renderer output dimensions.
+// LogicalSize, when set, gives the shape a frame of this size is shown in
+// (Fantasies doubles its 640x240 selector, Dreams halves 320x400). Other
+// frames keep their framebuffer aspect. Backends letterbox this logical size
+// inside the existing window, independently of HiDPI renderer output dimensions.
+var LogicalSize func(frame image.Point) image.Point
+
 func logicalSize(frame image.Point) image.Point {
-	if frame == image.Pt(640, 240) {
-		return image.Pt(640, 480)
+	if LogicalSize != nil {
+		return LogicalSize(frame)
 	}
 	return frame
 }
