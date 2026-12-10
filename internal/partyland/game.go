@@ -158,7 +158,7 @@ func (g *Game) emit(kind, label string, value uint64) {
 func (g *Game) sound(label string) {
 	g.emit("Sound", label, 0)
 	if g.Playback != nil {
-		g.Playback.Sound(label)
+		audio.Sound(g.Playback, label)
 	}
 }
 func (g *Game) music(label string) { g.playJingle(label) }
@@ -264,7 +264,7 @@ func (g *Game) SyncWithMatrixBudget(input physics.Inputs, timeLeft bool) error {
 	if g.plungerSound {
 		g.emit("Sound", "SFJADER", uint64(g.plungerVolume))
 		if g.Playback != nil {
-			g.Playback.SoundVolume("SFJADER", g.plungerVolume)
+			audio.SoundVolume(g.Playback, "SFJADER", g.plungerVolume)
 		}
 		g.plungerSound = false
 	}

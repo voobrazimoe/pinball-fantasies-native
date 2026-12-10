@@ -58,9 +58,9 @@ func (d *ExperimentalDemo) Sync(in physics.Inputs) error {
 			d.player.Force(int(e.Value))
 		case "Sound":
 			if e.Label == "SFJADER" {
-				d.player.SoundVolume(e.Label, byte(e.Value))
+				audio.SoundVolume(d.player, e.Label, byte(e.Value))
 			} else {
-				d.player.Sound(e.Label)
+				audio.Sound(d.player, e.Label)
 			}
 		}
 	}
