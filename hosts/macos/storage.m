@@ -1,6 +1,6 @@
 #import "storage.h"
 #import <AppKit/AppKit.h>
-#include "../../cmd/pfengine/abi.h"
+#include "../../trilogy/hostabi/abi.h"
 static NSError *failure(NSString *text) {
     return [NSError errorWithDomain:@"PinballFantasies.Import" code:1
         userInfo:@{NSLocalizedDescriptionKey:text}];

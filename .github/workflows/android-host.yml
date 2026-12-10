@@ -23,6 +23,7 @@ on:
       - 'tools/build_android_engine.sh'
       - 'tools/build_engine.sh'
       - 'cmd/pfengine/**'
+      - 'trilogy/**'
       - 'internal/**'
       - 'docs/android.md'
   pull_request:
@@ -47,6 +48,7 @@ on:
       - 'tools/build_android_engine.sh'
       - 'tools/build_engine.sh'
       - 'cmd/pfengine/**'
+      - 'trilogy/**'
       - 'internal/**'
       - 'docs/android.md'
   workflow_dispatch:

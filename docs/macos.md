@@ -1,7 +1,7 @@
 # Native macOS host
 
 The native macOS app is an Objective-C AppKit/Core Animation/AudioUnit host
-around the existing Go engine and ABI 1 (`cmd/pfengine/abi.h`). It lives on
+around the existing Go engine and ABI 1 (`trilogy/hostabi/abi.h`). It lives on
 `macos-arm64-host`. Original-backed validation and owner physical-Mac acceptance
 are complete as recorded in [macOS validation](macos-validation.md). PR #1
 remains unmerged for the owner to integrate. Android work has not started.

@@ -101,7 +101,7 @@ Shared settings persistence runs during destruction while suspended. Existing
 four-table score save/restart/reset validation and portable storage checks pass.
 
 The ABI and detailed ownership/threading contract are in
-[native-engine.md](native-engine.md) and `cmd/pfengine/abi.h`. The engine is a small
+[native-engine.md](native-engine.md) and `trilogy/hostabi/abi.h`. The engine is a small
 facade over the authoritative Runner, not another game implementation. C exports
 version/create/destroy/suspend/resume/set_action/key/release/plunger_delta/
 plunger_fire/advance/frame/state. Holds and edges are logical; native codes stay
