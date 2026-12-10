@@ -183,3 +183,33 @@ func TestSongLengthWraps(t *testing.T) {
 		t.Fatalf("length 0 should play all 4 orders, saw %v", seen)
 	}
 }
+
+// MusicOff silences tracker notes and keeps game effects.
+func TestMusicOffKeepsEffects(t *testing.T) {
+	m := &Module{Orders: []int{0}, Patterns: make([][64][4]Note, 1)}
+	m.Samples[0] = Sample{PCM: []int8{100, -100, 50, -50}, Volume: 64, LoopLength: 4}
+	for row := range m.Patterns[0] {
+		m.Patterns[0][row][0] = Note{Sample: 1, Period: 428}
+	}
+	p := New(m)
+	if pcm := p.Render(2000); silent(pcm) {
+		t.Fatal("the test music is silent")
+	}
+	p.MusicOff = true
+	if pcm := p.Render(2000); !silent(pcm) {
+		t.Fatal("music plays with MusicOff")
+	}
+	p.Trigger(1, 1, 13, 64)
+	if pcm := p.Render(500); silent(pcm) {
+		t.Fatal("effect silenced with MusicOff")
+	}
+}
+
+func silent(pcm []byte) bool {
+	for _, b := range pcm {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
+}
