@@ -25,13 +25,13 @@ func pf_engine_create_demo(demo, canonical, log *C.char, ns C.int64_t, message *
 		hostabi.Message(unsafe.Pointer(message), uint32(capacity), err.Error())
 		return 0
 	}
-	return C.uint64_t(hostabi.Add(core{engine.New(rt, int64(ns))}))
+	return C.uint64_t(hostabi.Add(engine.Core{Engine: engine.New(rt, int64(ns))}))
 }
 
 //export pf_engine_demo_diagnostic
 func pf_engine_demo_diagnostic(h C.uint64_t, message *C.char, capacity C.uint32_t) C.int32_t {
 	ok := hostabi.With(uint64(h), func(c hostabi.Core) {
-		hostabi.Message(unsafe.Pointer(message), uint32(capacity), c.(core).Diagnostic())
+		hostabi.Message(unsafe.Pointer(message), uint32(capacity), c.(engine.Core).Diagnostic())
 	})
 	if !ok {
 		return -1

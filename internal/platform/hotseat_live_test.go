@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/desktop"
 )
 
 // TestHotseatLiveHost uses real host keyboard/focus/fullscreen events. The
@@ -45,11 +47,11 @@ func TestHotseatLiveHost(t *testing.T) {
 	nonzero := false
 	paused := false
 	fullscreen := false
-	err = showFrontend(r, 90*time.Second, a, "", func(h *hostWindow) {
+	err = showFrontend(r, 90*time.Second, a, "", func(h desktop.Window) {
 		if r.Model.Mode == frontend.Paused {
 			paused = true
 		}
-		if h.presentation.IsFullscreen() {
+		if h.Fullscreen() {
 			fullscreen = true
 		}
 		for _, b := range r.PCM {

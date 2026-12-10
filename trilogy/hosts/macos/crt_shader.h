@@ -2,7 +2,7 @@
 #include <math.h>
 #include <stdint.h>
 
-/* Metal form of internal/crt/shader.glsl: the same profiles, compiled when the
+/* Metal form of trilogy/crt/shader.glsl: the same profiles, compiled when the
    view starts, plus mode 0, the plain frame (nearest), for variable refresh
    presentation without CRT. Keep the profiles in step. The vertex function draws the letterboxed
    layer as one strip with the top row at v=0. */

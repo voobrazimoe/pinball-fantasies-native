@@ -4,28 +4,30 @@ package gamepad
 import (
 	"pinballfantasies/internal/frontend"
 	"pinballfantasies/internal/gameplay"
+
+	shared "github.com/voobrazimoe/pinball-fantasies-native/trilogy/gamepad"
 )
 
 // Button values match SDL2's standard GameController buttons, not raw joystick
-// indices. Labels refer to Xbox/Steam Deck positions.
+// indices; they are the shared trilogy ones. The triggers follow them.
 const (
-	A = iota
-	B
-	X
-	Y
-	Back
-	Guide
-	Start
-	LeftStick
-	RightStick
-	LeftShoulder
-	RightShoulder
-	Up
-	Down
-	Left
-	Right
-	leftTrigger
-	rightTrigger
+	A             = shared.A
+	B             = shared.B
+	X             = shared.X
+	Y             = shared.Y
+	Back          = shared.Back
+	Guide         = shared.Guide
+	Start         = shared.Start
+	LeftStick     = shared.LeftStick
+	RightStick    = shared.RightStick
+	LeftShoulder  = shared.LeftShoulder
+	RightShoulder = shared.RightShoulder
+	Up            = shared.Up
+	Down          = shared.Down
+	Left          = shared.Left
+	Right         = shared.Right
+	leftTrigger   = shared.Right + 1
+	rightTrigger  = shared.Right + 2
 )
 
 // Input retains physical presses independently of game actions. Mode/focus
