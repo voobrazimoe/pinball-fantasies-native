@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdatomic.h>
-#include "../../trilogy/hostabi/abi.h"
+#include "../../hostabi/abi.h"
+#include "game.h" /* the game's own, found through -I */
 /* Native keycodes live only here. Output is exclusively ABI logical input. */
 typedef enum { PF_EVENT_ACTION, PF_EVENT_KEY, PF_EVENT_RELEASE, PF_EVENT_FIRE,
                PF_EVENT_DELTA, PF_EVENT_FULLSCREEN } PFHostEvent;

@@ -126,7 +126,7 @@
         _crtLayer.displaySyncEnabled=YES; /* present on vblank, never mid-scan */
         /* Hand the image to Core Animation in the same transaction as the plain
            layer would be. Presenting on its own would queue up to three frames
-           whenever the game's 71 Hz outruns the display, adding input lag. */
+           whenever the game's tick rate outruns the display, adding input lag. */
         _crtLayer.presentsWithTransaction=!_vrr;
         CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
         _crtLayer.colorspace=color; CGColorSpaceRelease(color);
@@ -157,7 +157,7 @@
     if (_vrr) {
         /* The display waits for the frame: no earlier than one tick after the
            last, so a variable-refresh screen runs at the game's own rate. */
-        [commands presentDrawable:drawable afterMinimumDuration:1.0/71];
+        [commands presentDrawable:drawable afterMinimumDuration:1.0/PF_GAME_HZ];
         [commands commit];
     } else {
         [commands commit];
