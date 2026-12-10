@@ -2,6 +2,8 @@
 
 package desktop
 
+// hostEvent is one input event. Mouse motion (kind 6) carries the
+// horizontal motion in key and the vertical in mouseY.
 type hostEvent struct {
 	kind, key   int
 	mouseY      int
