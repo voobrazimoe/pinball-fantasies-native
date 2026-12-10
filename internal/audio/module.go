@@ -4,22 +4,19 @@ package audio
 import (
 	"encoding/binary"
 	"fmt"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/modplayer"
 )
 
-const Rate = 48000
+// The player itself is shared with the other games of the trilogy.
+const Rate = modplayer.Rate
 
-type Sample struct {
-	Name                  string
-	PCM                   []int8
-	Volume, Fine          int
-	LoopStart, LoopLength int
-}
-type Note struct{ Sample, Period, Effect, Param int }
-type Module struct {
-	Orders   []int
-	Patterns [][64][4]Note
-	Samples  [31]Sample
-}
+type (
+	Sample = modplayer.Sample
+	Note   = modplayer.Note
+	Module = modplayer.Module
+	Effect = modplayer.Effect
+)
 
 // Table profiles retain source-referenced order extents; PCM bytes are not an oracle.
 func Decode(data []byte) (*Module, error)            { return compatibleModule(data, false, 64) }
@@ -113,7 +110,7 @@ func compatibleModule(data []byte, intro bool, requiredOrders int) (*Module, err
 	} else if len(data)-off != total && len(data)-off != total+2 {
 		return nil, fmt.Errorf("unsupported MOD layout: sample extent differs (truncated or extra patterns)")
 	}
-	m, err := decodeModuleWithOrders(data, omitted, count)
+	m, err := modplayer.DecodeOrders(data, omitted, count)
 	if err != nil {
 		return nil, err
 	}
@@ -133,63 +130,13 @@ func compatibleModule(data []byte, intro bool, requiredOrders int) (*Module, err
 // Gameshow's source explicitly references the populated order 62 beyond its
 // 61-order song header. Decode its verified 63-entry extent, including all
 // 64 stored patterns before samples. Other modules keep their accepted extent.
-func decodeModuleWithOrders(data []byte, omittedSilentSamples bool, orderCount int) (*Module, error) {
-	m := &Module{}
-	maxPattern := 0
-	for _, v := range data[952 : 952+orderCount] {
-		m.Orders = append(m.Orders, int(v))
-		if int(v) > maxPattern {
-			maxPattern = int(v)
-		}
-	}
-	m.Patterns = make([][64][4]Note, maxPattern+1)
-	for p := range m.Patterns {
-		for r := 0; r < 64; r++ {
-			for c := 0; c < 4; c++ {
-				o := 1084 + p*1024 + r*16 + c*4
-				q := data[o : o+4]
-				m.Patterns[p][r][c] = Note{int(q[0]&240) | int(q[2]>>4), int(q[0]&15)<<8 | int(q[1]), int(q[2] & 15), int(q[3])}
-			}
-		}
-	}
-	off := 1084 + len(m.Patterns)*1024
-	for i := range m.Samples {
-		h := data[20+i*30 : 50+i*30]
-		s := &m.Samples[i]
-		s.Name = string(h[:22])
-		n := int(binary.BigEndian.Uint16(h[22:])) * 2
-		s.Volume = int(h[25])
-		s.Fine = int(h[24] & 15)
-		if s.Fine >= 8 {
-			s.Fine -= 16
-		}
-		s.LoopStart = int(binary.BigEndian.Uint16(h[26:])) * 2
-		s.LoopLength = int(binary.BigEndian.Uint16(h[28:])) * 2
-		s.PCM = make([]int8, n)
-		// Supplied INTRO.MOD omits unused silent slots 21..31 and appends
-		// the two-byte INTRO checksum instead. No playable sample is truncated.
-		if omittedSilentSamples && i >= 20 && n == 2 {
-			continue
-		}
-		if n > len(data)-off {
-			return nil, fmt.Errorf("truncated MOD sample %d", i+1)
-		}
-		for j := range s.PCM {
-			s.PCM[j] = int8(data[off+j])
-		}
-		off += n
-	}
-	return m, nil
-}
-
 // PLAND.ASM SOUND STRUCTURES: sample (one based), note index (zero based), channel 3.
-type Effect struct{ Sample, Note int }
 
 var Effects = map[string]Effect{
-	"SBRICKNER": {22, 18}, "SBRICKUPP": {23, 23}, "SBUMPER1": {24, 25}, "SBUMPER2": {24, 23}, "SBUMPER3": {24, 21},
-	"SFLIPPUPP": {25, 22}, "SRINNER": {28, 18}, "SNEWBALL": {28, 18}, "SKICKER": {29, 18}, "SFJADER": {30, 18}, "SGROP": {23, 23},
-	"SBYGEL1": {7, 10}, "SBYGEL2": {7, 12}, "SBYGEL3": {7, 8}, "SBYGEL4": {7, 17}, "SBYGEL5": {7, 8},
-	"S_TOUCH1": {7, 14}, "S_TOUCH2": {7, 10}, "S_SCORELJUD": {7, 18}, "S_ADDPLAYER2": {7, 18},
+	"SBRICKNER": {Sample: 22, Note: 18}, "SBRICKUPP": {Sample: 23, Note: 23}, "SBUMPER1": {Sample: 24, Note: 25}, "SBUMPER2": {Sample: 24, Note: 23}, "SBUMPER3": {Sample: 24, Note: 21},
+	"SFLIPPUPP": {Sample: 25, Note: 22}, "SRINNER": {Sample: 28, Note: 18}, "SNEWBALL": {Sample: 28, Note: 18}, "SKICKER": {Sample: 29, Note: 18}, "SFJADER": {Sample: 30, Note: 18}, "SGROP": {Sample: 23, Note: 23},
+	"SBYGEL1": {Sample: 7, Note: 10}, "SBYGEL2": {Sample: 7, Note: 12}, "SBYGEL3": {Sample: 7, Note: 8}, "SBYGEL4": {Sample: 7, Note: 17}, "SBYGEL5": {Sample: 7, Note: 8},
+	"S_TOUCH1": {Sample: 7, Note: 14}, "S_TOUCH2": {Sample: 7, Note: 10}, "S_SCORELJUD": {Sample: 7, Note: 18}, "S_ADDPLAYER2": {Sample: 7, Note: 18},
 }
 
 // DecodeStones uses the physically verified 66-order/64-pattern TABLE4 module.
