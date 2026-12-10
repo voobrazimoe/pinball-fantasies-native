@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	shared "github.com/voobrazimoe/pinball-fantasies-native/trilogy/settings"
 )
 
 // TextName is a plain key=value copy of the options that a launcher can edit
@@ -14,7 +16,7 @@ import (
 // stays the game's own record. Only under the launcher (Store.Text) the text
 // file is read after it and wins, is written back into it at startup, and
 // every save writes both.
-const TextName = "settings.ini"
+const TextName = shared.TextName
 
 var textKeys = []struct {
 	key    string
@@ -94,87 +96,31 @@ func loadText(directory string, c Config) (Config, error) {
 
 // fullscreen=on/off lives in settings.ini too, so the launcher can start the
 // game fullscreen. It isn't part of PINBALL.CFG: the game keeps it in
-// fullscreen.cfg, and under the launcher the two are kept in step.
-const textFullscreenKey = "fullscreen"
-
+// fullscreen.cfg, and under the launcher the two are kept in step (shared
+// trilogy settings).
 func textFullscreen(text []byte) (fullscreen, ok bool) {
-	s := bufio.NewScanner(bytes.NewReader(text))
-	for s.Scan() {
-		line := strings.TrimSpace(s.Text())
-		key, value, found := strings.Cut(line, "=")
-		if !found || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
-			continue
-		}
-		if strings.ToLower(strings.TrimSpace(key)) != textFullscreenKey {
-			continue
-		}
-		switch strings.ToLower(strings.Trim(strings.TrimSpace(value), `"`)) {
-		case "on":
-			fullscreen, ok = true, true
-		case "off":
-			fullscreen, ok = false, true
-		}
+	switch shared.Keys(text)[shared.FullscreenKey] {
+	case "on":
+		return true, true
+	case "off":
+		return false, true
 	}
-	return fullscreen, ok
+	return false, false
 }
 
 func fullscreenLine(fullscreen bool) string {
 	if fullscreen {
-		return textFullscreenKey + "=on\n"
+		return shared.FullscreenKey + "=on\n"
 	}
-	return textFullscreenKey + "=off\n"
+	return shared.FullscreenKey + "=off\n"
 }
 
-// withFullscreen returns text with its fullscreen line set (or added).
-func withFullscreen(text []byte, fullscreen bool) []byte {
-	var b bytes.Buffer
-	set := false
-	s := bufio.NewScanner(bytes.NewReader(text))
-	for s.Scan() {
-		line := s.Text()
-		key, _, found := strings.Cut(strings.TrimSpace(line), "=")
-		if found && strings.ToLower(strings.TrimSpace(key)) == textFullscreenKey {
-			if !set {
-				b.WriteString(fullscreenLine(fullscreen))
-				set = true
-			}
-			continue
-		}
-		b.WriteString(line + "\n")
-	}
-	if !set {
-		b.WriteString(fullscreenLine(fullscreen))
-	}
-	return b.Bytes()
-}
-
-// LoadLauncherFullscreen is LoadFullscreen under the launcher: the
-// fullscreen key of settings.ini wins and is written into fullscreen.cfg.
+// LoadLauncherFullscreen is LoadFullscreen under the launcher.
 func LoadLauncherFullscreen(directory string) (bool, error) {
-	b, e := os.ReadFile(filepath.Join(directory, TextName))
-	if e == nil {
-		if fullscreen, ok := textFullscreen(b); ok {
-			if current, ce := LoadFullscreen(directory); ce != nil || current != fullscreen {
-				if se := SaveFullscreen(directory, fullscreen); se != nil {
-					return fullscreen, se
-				}
-			}
-			return fullscreen, nil
-		}
-	} else if !errors.Is(e, os.ErrNotExist) {
-		return false, e
-	}
-	return LoadFullscreen(directory)
+	return shared.LoadLauncherFullscreen(directory)
 }
 
 // SaveLauncherFullscreen writes fullscreen.cfg and the settings.ini key.
 func SaveLauncherFullscreen(directory string, fullscreen bool) error {
-	if e := SaveFullscreen(directory, fullscreen); e != nil {
-		return e
-	}
-	b, e := os.ReadFile(filepath.Join(directory, TextName))
-	if e != nil && !errors.Is(e, os.ErrNotExist) {
-		return e
-	}
-	return saveFile(directory, TextName, withFullscreen(b, fullscreen))
+	return shared.SaveLauncherFullscreen(directory, fullscreen)
 }

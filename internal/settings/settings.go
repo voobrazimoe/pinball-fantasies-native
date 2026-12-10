@@ -2,11 +2,12 @@
 package settings
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"pinballfantasies/internal/dosname"
+
+	shared "github.com/voobrazimoe/pinball-fantasies-native/trilogy/settings"
 )
 
 // ScrollMode extends the three DOS camera modes with native presentation OFF.
@@ -245,53 +246,10 @@ func (s Store) Save(c Config) error {
 	return nil
 }
 
-const fullscreenName = "fullscreen.cfg"
-
-func LoadFullscreen(directory string) (bool, error) {
-	b, err := os.ReadFile(filepath.Join(directory, fullscreenName))
-	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	switch string(b) {
-	case "1\n":
-		return true, nil
-	case "0\n":
-		return false, nil
-	default:
-		return false, fmt.Errorf("invalid fullscreen preference in %s", fullscreenName)
-	}
-}
+func LoadFullscreen(directory string) (bool, error) { return shared.LoadFullscreen(directory) }
 
 func SaveFullscreen(directory string, fullscreen bool) error {
-	value := "0\n"
-	if fullscreen {
-		value = "1\n"
-	}
-	return saveFile(directory, fullscreenName, []byte(value))
+	return shared.SaveFullscreen(directory, fullscreen)
 }
 
-func saveFile(directory, name string, b []byte) error {
-	if e := os.MkdirAll(directory, 0700); e != nil {
-		return e
-	}
-	f, e := os.CreateTemp(directory, ".options-*")
-	if e != nil {
-		return e
-	}
-	defer os.Remove(f.Name())
-	_, e = f.Write(b)
-	if e == nil {
-		e = f.Sync()
-	}
-	ce := f.Close()
-	if e != nil {
-		return e
-	}
-	if ce != nil {
-		return ce
-	}
-	return os.Rename(f.Name(), filepath.Join(directory, name))
-}
+func saveFile(directory, name string, b []byte) error { return shared.SaveFile(directory, name, b) }

@@ -11,18 +11,30 @@ import (
 	"pinballfantasies/internal/demodata"
 	"pinballfantasies/internal/dosname"
 	"pinballfantasies/internal/frontend"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/launch"
 )
 
 // ErrQuit reports that the player closed the launch choice.
-var ErrQuit = errors.New("quit")
+var ErrQuit = launch.ErrQuit
 
-type launchChoice int
+type launchChoice = launch.Choice
 
 const (
-	launchImport launchChoice = iota
-	launchDemo
-	launchQuit
+	launchImport = launch.ChoiceImport
+	launchDemo   = launch.ChoiceDemo
+	launchQuit   = launch.ChoiceQuit
 )
+
+// game is Fantasies' import in the shared launch dialog.
+var game = launch.Game{
+	Title:     "Pinball Fantasies",
+	Text:      launchText,
+	PickTitle: "Choose the original Pinball Fantasies folder (with INTRO.PRG and TABLE1-4)",
+	Demo:      demodata.Extract,
+	Copy:      copyGame,
+	Validate:  fullGame,
+}
 
 // ChooseDataDir finds the game data for the interactive frontend. An explicit
 // directory, a personal bundle, a game beside the executable or a previously
@@ -46,28 +58,11 @@ func ChooseDataDir(value string) (string, func(), error) {
 	if complete(imported) {
 		return imported, func() {}, nil
 	}
-	return chooseLaunch(imported, askLaunch, pickFolder, showMessage)
+	return launch.Choose(game, imported)
 }
 
 func chooseLaunch(imported string, ask func() launchChoice, pick func() (string, bool), show func(string)) (string, func(), error) {
-	for {
-		switch ask() {
-		case launchDemo:
-			return demodata.Extract()
-		case launchImport:
-			source, ok := pick()
-			if !ok {
-				continue
-			}
-			if err := importGame(source, imported); err != nil {
-				show("These files could not be imported.\n\n" + err.Error())
-				continue
-			}
-			return imported, func() {}, nil
-		default:
-			return "", nil, ErrQuit
-		}
-	}
+	return launch.ChooseWith(game, imported, ask, pick, show)
 }
 
 func complete(dir string) bool {
@@ -91,19 +86,9 @@ func fullGame(dir string) error {
 	return nil
 }
 
-// importGame validates the source, copies its files into a staging folder,
-// validates the copies and only then replaces the previous import.
-func importGame(source, destination string) error {
-	if err := fullGame(source); err != nil {
-		return err
-	}
-	parent := filepath.Dir(destination)
-	stage, err := os.MkdirTemp(parent, ".import-*")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(stage)
-	// Settings and high-score files are optional seeds, as beside the executable.
+// copyGame copies the required files and the optional settings and
+// high-score seeds, as beside the executable.
+func copyGame(source, stage string) error {
 	required := frontend.FullNamesRequired()
 	names := append(required, "PINBALL.CFG", "TABLE1.HI", "TABLE2.HI", "TABLE3.HI", "TABLE4.HI")
 	for i, name := range names {
@@ -118,19 +103,6 @@ func importGame(source, destination string) error {
 			return err
 		}
 	}
-	if err := fullGame(stage); err != nil {
-		return err
-	}
-	previous := destination + ".previous"
-	os.RemoveAll(previous)
-	if err := os.Rename(destination, previous); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.Rename(stage, destination); err != nil {
-		os.Rename(previous, destination)
-		return err
-	}
-	os.RemoveAll(previous)
 	return nil
 }
 

@@ -19,6 +19,14 @@ provides its own logic; everything around it lives here.
   standard button events of `hostabi` gamepad input.
 - `crt`: the CRT profiles as one GLSL fragment shader.
 - `diagnostics`: optional host chatter, enabled by `PF_DIAGNOSTICS=1`.
+- `storage`: where a game writes: `userdata` beside the executable
+  (portable), else the user's configuration folder, under RecompLauncher
+  `RECOMPLAUNCHER_DATA`; never the original game folder.
+- `launch`: the first start without game files (Linux and Windows): a
+  dialog to import the original game (validated, copied into storage), play
+  a bundled demo when there is one, or quit.
+- `settings`: `fullscreen.cfg`, the launcher's `settings.ini` (key=value,
+  each game maps its options onto keys) and atomic file writes.
 
 This is a separate Go module so that other repositories can import it:
 
