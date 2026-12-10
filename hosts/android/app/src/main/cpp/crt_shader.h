@@ -2,9 +2,9 @@
 #include <algorithm>
 #include <cmath>
 
-// GPU version of internal/crt: the same three profiles, evaluated per output
+// GPU version of trilogy/crt: the same three profiles, evaluated per output
 // pixel of the viewport instead of on a CPU raster. GLSL ES 1.00 (GLES2).
-// The shader text between the CRT-GLSL markers is internal/crt/shader.glsl;
+// The shader text between the CRT-GLSL markers is trilogy/crt/shader.glsl;
 // a Go test keeps the two identical. Desktop hosts use the same file.
 namespace crt {
 
@@ -100,7 +100,7 @@ void main() {
 )glsl";
 
 // Scanlines fade in as each source line gets more than one output row, and
-// fade out where the line pattern would alias (same as internal/crt).
+// fade out where the line pattern would alias (same as trilogy/crt).
 inline float strength(int sourceHeight, int outputHeight) {
     if (sourceHeight <= 0 || outputHeight <= 0) return 0.0F;
     const double scale = double(outputHeight) / double(sourceHeight);
