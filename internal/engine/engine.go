@@ -10,7 +10,10 @@ import (
 	"pinballfantasies/internal/gameplay"
 	"pinballfantasies/internal/settings"
 	"pinballfantasies/internal/source"
+	"strings"
 	"time"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/overlay"
 )
 
 type Action uint32
@@ -37,6 +40,11 @@ type Engine struct {
 	fullTable   bool
 	touchSet    bool
 	touchTarget int
+	// the CRT profile's name shows for a moment when S (or F5) changes it
+	notice      overlay.Notice
+	noticeFrame *image.RGBA
+	crt         settings.CRTMode
+	crtSeen     bool
 }
 
 func Load(data, state string, ns int64) (*Engine, error) {
@@ -162,7 +170,7 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 	if err := e.clock(ns); err != nil {
 		return err
 	}
-	return e.runner.Advance(func() {
+	err := e.runner.Advance(func() {
 		if !e.MouseActive() {
 			e.clearMouse()
 		}
@@ -171,6 +179,22 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 		e.delta = 0
 		e.fire = false
 	}, pcm)
+	e.noticeCRT(ns)
+	return err
+}
+
+// noticeCRT shows the CRT profile's name when it changed.
+func (e *Engine) noticeCRT(ns int64) {
+	m := e.runner.Runtime.Model
+	if !m.CRTAvailable {
+		return
+	}
+	if c := m.Settings.CRT; !e.crtSeen || c != e.crt {
+		if e.crtSeen {
+			e.notice.Show("CRT "+strings.TrimSpace(m.Settings.Values()[5]), ns)
+		}
+		e.crt, e.crtSeen = c, true
+	}
 }
 
 // Frame borrows the runtime framebuffer. Valid until the next mutating engine
@@ -182,7 +206,7 @@ func (e *Engine) Frame() *image.RGBA {
 	if result != frame {
 		e.padFrame = result
 	}
-	return result
+	return e.notice.Over(&e.noticeFrame, result, e.last)
 }
 
 type State struct {
