@@ -89,8 +89,8 @@ func (h *hostWindow) rawMouse(handle uintptr) {
 	}
 	m := packet.Mouse
 	// Absolute devices (e.g. tablets/RDP) are not relative plunger devices.
-	if m.Flags&1 == 0 && m.Y != 0 {
-		h.events = append(h.events, hostEvent{kind: 6, mouseY: int(m.Y)})
+	if m.Flags&1 == 0 && (m.X != 0 || m.Y != 0) {
+		h.events = append(h.events, hostEvent{kind: 6, key: int(m.X), mouseY: int(m.Y)})
 	}
 	buttons := uint16(m.Buttons)
 	if buttons&1 != 0 && !h.mouseDown {

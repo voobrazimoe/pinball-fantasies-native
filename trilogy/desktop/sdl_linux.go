@@ -66,7 +66,7 @@ static int pf6_event(SDL_GameController **controller, int *key, int *alt, int *r
     *key=e.caxis.axis;*mouseY=e.caxis.value;return 10;
    }
   }
-  if(e.type==SDL_MOUSEMOTION) { *mouseY=e.motion.yrel; return 6; }
+  if(e.type==SDL_MOUSEMOTION) { *key=e.motion.xrel; *mouseY=e.motion.yrel; return 6; }
   if(e.type==SDL_MOUSEBUTTONDOWN && e.button.button==SDL_BUTTON_LEFT) return 7;
   if(e.type==SDL_WINDOWEVENT && e.window.event==SDL_WINDOWEVENT_FOCUS_GAINED) return 8;
   if(e.type==SDL_QUIT) return 1;

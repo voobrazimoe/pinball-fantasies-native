@@ -157,7 +157,13 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 				held = Controls{}
 				err = core.Suspend()
 			case 6:
-				core.PlungerDelta(int32(e.mouseY))
+				// a core that takes both axes (a pointer, as the Dreams
+				// menu has) gets them; the plunger takes the vertical one
+				if m, ok := core.(interface{ MouseDelta(dx, dy int32) }); ok {
+					m.MouseDelta(int32(e.key), int32(e.mouseY))
+				} else if e.mouseY != 0 {
+					core.PlungerDelta(int32(e.mouseY))
+				}
 			case 7:
 				core.PlungerFire()
 			case 8:
