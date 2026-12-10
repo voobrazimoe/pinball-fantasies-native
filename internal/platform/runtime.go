@@ -17,6 +17,16 @@ import (
 // and development views.
 func init() {
 	desktop.Title = "Pinball Fantasies"
+	desktop.LogicalSize = logicalSize
+}
+
+// logicalSize shows the original 640x240 selector with doubled scanlines;
+// other presentations keep their framebuffer aspect.
+func logicalSize(frame image.Point) image.Point {
+	if frame == image.Pt(640, 240) {
+		return image.Pt(640, 480)
+	}
+	return frame
 }
 
 type (
