@@ -104,8 +104,8 @@ func (k *windowsKeys) key(vk uint32, l uintptr, makeKey bool) []hostEvent {
 		code = 80
 	case 106:
 		code = 55
-	case 112, 113, 114, 115, 116, 117, 118, 119:
-		code = 59 + int(vk-112)
+	case 112, 113, 114, 115, 116, 117, 118, 119, 120, 121:
+		code = 59 + int(vk-112) // F1-F10
 	}
 	letters := "QWERTYUIOPASDFGHJKLZXCVBNM"
 	scans := [...]int{16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 45, 46, 47, 48, 49, 50}
