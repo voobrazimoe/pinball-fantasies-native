@@ -28,7 +28,7 @@ func (m Mode) JinglesOn() bool { return m != Effects }
 func (m Mode) Notice() string {
 	switch m {
 	case Jingles:
-		return "JINGLES ONLY"
+		return "JINGLES AND EFFECTS"
 	case Effects:
 		return "EFFECTS ONLY"
 	}
