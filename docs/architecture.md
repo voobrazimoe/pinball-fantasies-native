@@ -4,6 +4,32 @@ The project has one shared native game implementation with platform-specific hos
 
 `cmd/pinballfantasies` starts the frontend and table runtime. `internal/source` owns deterministic source progression. The Linux and Windows host lives in `trilogy/desktop`, shared with the other trilogy games: it owns OS event polling, native input translation, gamepads, windowing, the GPU presenter and audio-device queues, and drives the game through the same `hostabi.Core` interface as the macOS and Android hosts (`internal/engine.Core` for Fantasies). Linux uses SDL2; Windows uses native Win32, OpenGL/GDI and waveOut APIs. `internal/platform` keeps the Fantasies data folders, launcher import, writable storage and development views. macOS starts in `trilogy/hosts/macos/main.m` (shared with the other trilogy games; `hosts/macos` keeps the Fantasies storage, `game.h` and tests), using AppKit/Core Animation/AudioUnit and the shared engine through `cmd/pfengine` ABI 1; it does not use the Go desktop CLI or `internal/platform` adapter.
 
+## Where to change a feature
+
+| Feature | Fantasies owner | Shared code used by the hosts |
+| --- | --- | --- |
+| Keyboard and held controls | `internal/frontend/keys.go` dispatches DOS make codes by screen. `internal/engine/engine.go` queues make codes and merges flipper, nudge and plunger actions. | `trilogy/desktop` and the native hosts translate devices. `trilogy/gamepad` handles controller input. |
+| Screen transitions and timing | `frontend.Model.Update` orders close, focus loss, input and one screen tick. In `internal/frontend`, `selector.go` owns startup and selector timing, `options.go` owns the options screen, `table.go` owns attract and play, and `score_entry.go` owns game over and initials. `render.go` selects the frame. | `trilogy/hostabi.Core` is the boundary for input, time, frames and PCM. |
+| CRT | `internal/settings` holds the saved selection. `frontend.Model.DisplayCRT` checks host support. `engine.noticeCRT` shows a change. | `trilogy/crt` supplies profiles and shaders. The platform presenter applies the active profile. |
+| Settings and scores | `internal/settings` reads and writes settings. `frontend/storage.go` handles settings save requests and write failures. `frontend/score_entry.go` inserts a score, and `frontend/scores.go` owns score storage. | `trilogy/settings` and `trilogy/storage` supply shared settings and file operations. Each host chooses the game’s data and state directories. |
+| Music and effects | `frontend/table.go` cycles the table music mode. `internal/audio` owns Fantasies tracker playback and effects. `internal/engine` displays the notice and delivers PCM. | `trilogy/music` defines the mode order and names. The host queues PCM to its audio device. |
+
+Paths prefixed with `frontend/` above are relative to `internal/`. Each game interprets its own screen state. A third game can implement `hostabi.Core` and reuse the presenters, settings and storage without adopting the Fantasies selector or table lifecycle.
+
+### Keyboard by screen
+
+| Key | Context and action |
+| --- | --- |
+| S | During play or pause, cycle and save CRT if the host supports it. At initials it enters S. In attract it reaches the original cheat decoder. Without CRT support the ordinary screen handler receives S. |
+| M | During play, cycle music and jingles, jingles only, effects only. At initials it enters M. |
+| P | During play, pause once the resume delay expires. In pause, an ordinary key resumes. Focus loss always requests pause during play. |
+| Esc | Leave selector or closing text. Leave options after its input fade. In full-game play, abort to attract when the chute is ready. From attract or pause, open quit confirmation. Y confirms. |
+| F1–F4 | Select a table in the selector. The demo accepts F1 and starts one player. |
+| F5 | Open options from the selector. On a selector text page the transition waits for its fade. |
+| F1–F8, Enter | Attract starts the requested number of players, or one with Enter unless the previous game had eight. During the initial player-selection window, F1–F8 select the count and Enter adds one, up to eight. |
+| Enter, Space, ↑, ↓ | Enter and Space advance selector pages or shorten the text hold. Space skips startup. In options the arrows select a row and Enter or Space activates it. |
+| Tab | Fantasies has no next-table action. Desktop hosts pass the ordinary key to the game, which can resume a pause. Dreams opts into the Tab make code for table switching. |
+
 `internal/assets` and `internal/physics` validate and decode the user-supplied DOS data. `internal/partyland`, `internal/speeddevils`, `internal/gameshow` and `internal/stones` implement table-specific rules and state machines in Go. Shared scoring, task scheduling and timing helpers live under `internal/tablelogic`.
 
 `internal/audio` decodes and renders the original tracker/module data and effects. Music is panned like the Amiga original (voices 0/3 left, 1/2 right) although the DOS version played it in mono: the DOS and Amiga module files are byte-identical, and the stereo routing is a deliberate choice. `internal/presentation` renders the matrix display and table presentation from typed native state plus records decoded from the supplied PRG data.
