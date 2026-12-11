@@ -82,6 +82,7 @@ type Game struct {
 	ModeTime                                                              uint16
 	ScreenForce                                                           int16
 	MusicOff                                                              bool
+	musicMuted                                                            bool // M: effects only
 	tasks                                                                 [20]func() bool
 	ids                                                                   [20]uint64
 	nextID                                                                uint64

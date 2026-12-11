@@ -11,6 +11,8 @@ import (
 	"pinballfantasies/internal/presentation"
 	"pinballfantasies/internal/settings"
 	"pinballfantasies/internal/tablelogic"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/music"
 )
 
 type Mode uint8
@@ -116,7 +118,11 @@ type Model struct {
 	OptionsOrigin                    Mode
 	// CRTAvailable is set by a host that applies CRT profiles on the GPU.
 	CRTAvailable bool
-	optionEntry  settings.Config
+	// MusicPicks counts M presses; MusicMode is the mode the last one picked
+	// (the engine shows its name).
+	MusicPicks  int
+	MusicMode   music.Mode
+	optionEntry settings.Config
 
 	Settings                             settings.Config
 	SettingsStore                        *settings.Store
@@ -505,9 +511,7 @@ func (m *Model) Update(in Input) error {
 				}
 			}
 			if k == 50 {
-				if g, ok := m.Session.(musicToggler); ok {
-					g.ToggleMusic()
-				}
+				m.cycleMusic()
 			}
 			if k == P && m.PauseDelay == 0 {
 				m.Mode = Paused
@@ -857,4 +861,31 @@ func (m *Model) startGameOverTimeline() {
 	m.sourceScoreStage = 0
 	m.Mode = TableAttract
 	m.Counter = 0
+}
+
+// cycleMusic is M: music and jingles, jingles only, effects only. The
+// session's music option (background off) is where it starts.
+func (m *Model) cycleMusic() {
+	g, ok := m.Session.(interface {
+		ToggleMusic()
+		MusicDisabled() bool
+		MuteMusic(bool)
+		MusicMuted() bool
+	})
+	if !ok {
+		return
+	}
+	cur := music.All
+	if g.MusicMuted() {
+		cur = music.Effects
+	} else if g.MusicDisabled() {
+		cur = music.Jingles
+	}
+	next := cur.Next()
+	if next.Background() == g.MusicDisabled() {
+		g.ToggleMusic()
+	}
+	g.MuteMusic(!next.JinglesOn())
+	m.MusicMode = next
+	m.MusicPicks++
 }

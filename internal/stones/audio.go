@@ -7,6 +7,7 @@ import (
 
 func (g *Game) AttachAudio(m *audio.Module) {
 	g.Playback = audio.New(m)
+	g.Playback.MusicOff = g.musicMuted
 	if g.music.Active {
 		g.Playback.Force(int(g.music.Position))
 	}
@@ -84,3 +85,15 @@ func (g *Game) ToggleMusic() {
 		}
 	}
 }
+
+// MuteMusic silences every note of the music module, jingles too (the M
+// key's "effects only"); the game's effects still play.
+func (g *Game) MuteMusic(on bool) {
+	g.musicMuted = on
+	if g.Playback != nil {
+		g.Playback.MusicOff = on
+	}
+}
+
+// MusicMuted tells whether MuteMusic is on.
+func (g *Game) MusicMuted() bool { return g.musicMuted }
