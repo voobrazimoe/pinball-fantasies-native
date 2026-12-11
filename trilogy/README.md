@@ -29,6 +29,10 @@ provides its own logic; everything around it lives here.
   each game maps its options onto keys) and atomic file writes.
 - `overlay`: a short notice over the frame in a small built-in font, such
   as the CRT profile's name when S changes it.
+- `music`: the M key's three modes (music and jingles, jingles only,
+  effects only) and their `settings.ini` values.
+- `cdaudio`: a game CD's audio tracks from OGG files (GOG's
+  `MUSIC/TrackNN.ogg`), for games that ask MSCDEX to play CD audio.
 
 This is a separate Go module so that other repositories can import it:
 

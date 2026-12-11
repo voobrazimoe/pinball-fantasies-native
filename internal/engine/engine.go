@@ -45,6 +45,7 @@ type Engine struct {
 	noticeFrame *image.RGBA
 	crt         settings.CRTMode
 	crtSeen     bool
+	musicPicks  int // the M presses already shown
 }
 
 func Load(data, state string, ns int64) (*Engine, error) {
@@ -180,6 +181,10 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 		e.fire = false
 	}, pcm)
 	e.noticeCRT(ns)
+	if m := e.runner.Runtime.Model; m.MusicPicks != e.musicPicks {
+		e.musicPicks = m.MusicPicks
+		e.notice.Show(m.MusicMode.Notice(), ns)
+	}
 	return err
 }
 

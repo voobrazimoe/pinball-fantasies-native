@@ -85,6 +85,7 @@ var programs = func() content {
 type Game struct {
 	Session     hotseat.Session[PlayerState]
 	MusicOff    bool
+	musicMuted  bool // M: effects only
 	Display     *presentation.Display
 	lampPalette [768]byte
 
