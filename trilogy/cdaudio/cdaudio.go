@@ -146,6 +146,9 @@ type Player struct {
 // NewPlayer plays d at rate frames per second.
 func NewPlayer(d *Disc, rate int) *Player { return &Player{disc: d, rate: rate} }
 
+// Disc is the disc the player plays.
+func (p *Player) Disc() *Disc { return p.disc }
+
 // Playing tells whether audio plays.
 func (p *Player) Playing() bool { return p.r != nil && p.left > 0 }
 
