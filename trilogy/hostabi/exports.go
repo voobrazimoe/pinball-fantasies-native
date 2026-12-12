@@ -143,6 +143,14 @@ func pf_engine_gamepad(h C.uint64_t, kind, a, b C.int32_t) C.int32_t {
 	return invoke(h, func(i *instance) C.int32_t { return result(i.core.Gamepad(int(kind), int(a), int(b))) })
 }
 
+//export pf_engine_mouse_delta
+func pf_engine_mouse_delta(h C.uint64_t, dx, dy C.int32_t) C.int32_t {
+	return invoke(h, func(i *instance) C.int32_t {
+		MouseDelta(i.core, int32(dx), int32(dy))
+		return C.PF_OK
+	})
+}
+
 //export pf_engine_plunger_delta
 func pf_engine_plunger_delta(h C.uint64_t, d C.int32_t) C.int32_t {
 	return invoke(h, func(i *instance) C.int32_t { i.core.PlungerDelta(int32(d)); return C.PF_OK })

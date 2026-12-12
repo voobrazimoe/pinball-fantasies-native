@@ -338,7 +338,7 @@ static void journeyInput(void *context,PFHostEvent event,int32_t a,int32_t b) {
     case PF_EVENT_ACTION: result=pf_engine_set_action(host->engine,a,b); break;
     case PF_EVENT_KEY: result=pf_engine_key(host->engine,(uint8_t)a); break;
     case PF_EVENT_RELEASE: result=pf_engine_release(host->engine); break;
-    case PF_EVENT_DELTA: result=pf_engine_plunger_delta(host->engine,a); break;
+    case PF_EVENT_DELTA: result=pf_engine_mouse_delta(host->engine,a,b); break;
     case PF_EVENT_FIRE: result=pf_engine_plunger_fire(host->engine); break;
     case PF_EVENT_FULLSCREEN: break; /* window command tested separately */
     }
@@ -378,7 +378,7 @@ static void journey(NSString *data) {
             if (step==252) pf_input_key(&input,125,false,false,false,false);
             bool modifiers[6]={step>=350 && step<370,step>=360 && step<380,false,false,false,false};
             pf_input_modifiers(&input,modifiers);
-            pf_input_motion(&input,8,(flags&4)!=0);
+            pf_input_motion(&input,0,8,(flags&4)!=0);
             pf_input_button(&input,step==280,(flags&4)!=0);
             if (step==300) {
                 uint64_t before=ticks, count=host.pcmFrames;

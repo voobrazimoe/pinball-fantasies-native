@@ -23,7 +23,7 @@ void pf_input_modifiers(PFInput *, const bool sides[6]);
 void pf_input_swap_shift(PFInput *, bool swapped);
 void pf_input_focus(PFInput *, bool);
 void pf_input_button(PFInput *, bool down, bool mouseActive);
-void pf_input_motion(PFInput *, int64_t delta, bool mouseActive);
+void pf_input_motion(PFInput *, int64_t dx, int64_t dy, bool mouseActive);
 void pf_input_fullscreen_done(PFInput *);
 uint8_t pf_make_code(uint16_t native);
 int64_t pf_clock_ns(uint64_t ticks, uint64_t epoch, uint32_t numer, uint32_t denom);

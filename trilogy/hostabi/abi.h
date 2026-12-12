@@ -58,6 +58,8 @@ int32_t pf_engine_key(uint64_t handle, uint8_t logical_make);
  * history while suspended; actions remain suppressed. Older hosts need not call. */
 int32_t pf_engine_gamepad(uint64_t handle, int32_t kind, int32_t a, int32_t b);
 int32_t pf_engine_release(uint64_t handle);
+/* Optional ABI 1 extension for relative pointer motion on both axes. */
+int32_t pf_engine_mouse_delta(uint64_t handle, int32_t dx, int32_t dy);
 int32_t pf_engine_plunger_delta(uint64_t handle, int32_t delta);
 /* Optional additive ABI 1 touch extension: clamped absolute 0..32 charge,
  * ignored outside active valid spring input. Consumed on the source task.

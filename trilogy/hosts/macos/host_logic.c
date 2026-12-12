@@ -91,11 +91,14 @@ void pf_input_button(PFInput *p, bool down, bool active) {
     if (p->focused && active && down && !p->fire) event(p,PF_EVENT_FIRE,0,0);
     p->fire=down;
 }
-void pf_input_motion(PFInput *p, int64_t delta, bool active) {
-    if (!p->focused || !active) return;
-    if (delta>INT32_MAX) delta=INT32_MAX;
-    if (delta<INT32_MIN) delta=INT32_MIN;
-    if (delta) event(p,PF_EVENT_DELTA,(int32_t)delta,0);
+static int32_t mouse_delta(int64_t delta) {
+    if (delta>INT32_MAX) return INT32_MAX;
+    if (delta<INT32_MIN) return INT32_MIN;
+    return (int32_t)delta;
+}
+void pf_input_motion(PFInput *p, int64_t dx, int64_t dy, bool active) {
+    if (!p->focused || !active || (!dx && !dy)) return;
+    event(p,PF_EVENT_DELTA,mouse_delta(dx),mouse_delta(dy));
 }
 void pf_input_fullscreen_done(PFInput *p) { p->fullscreenPending=false; }
 int64_t pf_clock_ns(uint64_t ticks, uint64_t epoch, uint32_t numer, uint32_t denom) {
