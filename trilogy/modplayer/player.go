@@ -12,6 +12,7 @@ var sine = [...]int{0, 24, 49, 74, 97, 120, 141, 161, 180, 197, 212, 224, 235, 2
 
 type voice struct {
 	centered                                     bool // Runtime sound effects play in both ears on the same sample phase.
+	rawPeriod                                    bool // pitch is already tuned to the desired sample rate
 	runtime                                      bool // a game effect (SoundEffect, Trigger), until the next tracker note
 	sample                                       int
 	phase, step                                  uint64
@@ -53,7 +54,10 @@ func (p *Player) setStep(v *voice) {
 		v.step = 0
 		return
 	}
-	fine := p.Module.Samples[v.sample-1].Fine
+	fine := 0
+	if !v.rawPeriod {
+		fine = p.Module.Samples[v.sample-1].Fine
+	}
 	hz := 3546895.0 / float64(v.pitch) * math.Pow(2, float64(fine)/96)
 	v.step = uint64(hz * 4294967296 / Rate)
 }
@@ -63,7 +67,7 @@ func (p *Player) row() {
 	for i, n := range p.Module.Patterns[p.Module.Orders[p.Order]][p.Row] {
 		v := &p.Voices[i]
 		if n.Sample > 0 || n.Period > 0 {
-			v.centered, v.runtime = false, false
+			v.centered, v.runtime, v.rawPeriod = false, false, false
 		}
 		v.effect = n.Effect
 		v.param = n.Param
@@ -316,11 +320,26 @@ func (p *Player) SoundEffectVolume(e Effect, volume byte) bool {
 // period table) on channel (zero based), as the Dreams sound driver does
 // for int 66h AL=11h. Volume 0 keeps the sample's own volume.
 func (p *Player) Trigger(channel, sample, note, volume int) {
-	if channel < 0 || channel > 3 || sample < 1 || sample > 31 || note < 1 || note > len(periods) {
+	if note < 1 || note > len(periods) {
+		return
+	}
+	p.trigger(channel, sample, periods[note-1], volume, false)
+}
+
+// TriggerPeriod starts a sample with a hardware period supplied by the
+// caller. The period already specifies the pitch, so MOD finetune does
+// not apply.
+func (p *Player) TriggerPeriod(channel, sample, period, volume int) {
+	p.trigger(channel, sample, period, volume, true)
+}
+
+func (p *Player) trigger(channel, sample, period, volume int, rawPeriod bool) {
+	if channel < 0 || channel >= len(p.Voices) || sample < 1 || sample > len(p.Module.Samples) || period <= 0 {
 		return
 	}
 	v := &p.Voices[channel]
-	*v = voice{runtime: true, sample: sample, period: periods[note-1], pitch: periods[note-1], volume: p.Module.Samples[sample-1].Volume}
+	*v = voice{runtime: true, sample: sample, period: period, pitch: period,
+		volume: p.Module.Samples[sample-1].Volume, rawPeriod: rawPeriod}
 	if volume > 0 {
 		v.volume = min(volume, 64)
 	}
