@@ -48,6 +48,16 @@ type Core interface {
 	State() State
 }
 
+// MouseDelta delivers relative motion to games with a pointer. Games with
+// only a plunger use vertical motion and ignore horizontal-only events.
+func MouseDelta(core Core, dx, dy int32) {
+	if pointer, ok := core.(interface{ MouseDelta(dx, dy int32) }); ok {
+		pointer.MouseDelta(dx, dy)
+	} else if dy != 0 {
+		core.PlungerDelta(dy)
+	}
+}
+
 // Loader starts a game from its data folder, keeping settings and scores
 // in the state folder, on host clock ns.
 type Loader func(data, state string, ns int64) (Core, error)

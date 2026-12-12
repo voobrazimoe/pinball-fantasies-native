@@ -390,7 +390,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
     case PF_EVENT_KEY: [self check:pf_engine_key(_engine,(uint8_t)a)]; break;
     case PF_EVENT_RELEASE: [self check:pf_engine_release(_engine)]; break;
     case PF_EVENT_FIRE: [self check:pf_engine_plunger_fire(_engine)]; break;
-    case PF_EVENT_DELTA: [self check:pf_engine_plunger_delta(_engine,a)]; break;
+    case PF_EVENT_DELTA: [self check:pf_engine_mouse_delta(_engine,a,b)]; break;
     case PF_EVENT_FULLSCREEN: [_window toggleFullScreen:nil]; break;
     }
 }
@@ -415,7 +415,8 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
 }
 - (void)motion:(NSEvent *)e {
     [self updateCursor];
-    if (e.CGEvent) pf_input_motion(&_input,CGEventGetIntegerValueField(e.CGEvent,kCGMouseEventDeltaY),
+    if (e.CGEvent) pf_input_motion(&_input,CGEventGetIntegerValueField(e.CGEvent,kCGMouseEventDeltaX),
+                                  CGEventGetIntegerValueField(e.CGEvent,kCGMouseEventDeltaY),
                                   _mouseActive && _view.pointerInside);
 }
 - (void)button:(BOOL)down { pf_input_button(&_input,down,_mouseActive && _view.pointerInside); }

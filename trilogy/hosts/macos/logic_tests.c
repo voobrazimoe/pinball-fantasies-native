@@ -105,8 +105,14 @@ static void input_tests(void) {
     pf_input_button(&p,true,false); pf_input_button(&p,true,true); assert(count==0);
     pf_input_button(&p,false,true); pf_input_button(&p,true,true);
     pf_input_button(&p,true,true); assert(count==1 && events[0].type==PF_EVENT_FIRE);
-    pf_input_motion(&p,8,true); pf_input_motion(&p,999,false);
-    assert(count==2 && events[1].type==PF_EVENT_DELTA && events[1].a==8);
+    pf_input_motion(&p,0,8,true);
+    pf_input_motion(&p,-12,0,true);
+    pf_input_motion(&p,INT64_MIN,INT64_MAX,true);
+    pf_input_motion(&p,999,999,false);
+    pf_input_motion(&p,0,0,true);
+    assert(count==4 && events[1].type==PF_EVENT_DELTA && events[1].a==0 && events[1].b==8);
+    assert(events[2].a==-12 && events[2].b==0);
+    assert(events[3].a==INT32_MIN && events[3].b==INT32_MAX);
     count=0; pf_input_key(&p,36,true,false,false,true);
     assert(count==1 && events[0].type==PF_EVENT_FULLSCREEN);
     pf_input_key(&p,36,false,false,false,false); pf_input_key(&p,36,true,false,false,true);
