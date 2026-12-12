@@ -145,8 +145,7 @@ copied, with canonical uppercase private filenames:
   high-score seeds as on Windows/Linux. Native scores are saved in private state.
   The 10-minute demo keeps no high scores and ignores them.
 
-Executables (except the demo's `PINBALL.EXE`, read only for its closing text),
-other files and directories are ignored. Cursors,
+Executables, other files and directories are ignored. Cursors,
 provider input streams and private output streams use try-with-resources.
 No persistable URI permission is needed after copying. There is no external
 storage output and no commercial fallback in public APKs or tests. A local personal APK can supply

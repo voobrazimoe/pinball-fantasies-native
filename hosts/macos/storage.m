@@ -75,8 +75,6 @@ BOOL pf_import_assets(NSString *source,NSString *destination,PFValidateAssets va
     NSMutableArray *names=[pf_installation_assets(source) mutableCopy];
     BOOL demo=![names containsObject:@"TABLE2.PRG"];
     if (present[@"PINBALL.CFG"]) [names addObject:@"PINBALL.CFG"];
-    /* The demo launcher only supplies the closing text; it is never executed. */
-    if (demo && present[@"PINBALL.EXE"]) [names addObject:@"PINBALL.EXE"];
     /* DOS high-score tables seed a full import, as on the desktop. They are only
        read: native scores are saved in State. The demo keeps no high scores. */
     for (NSString *name in @[@"TABLE1.HI",@"TABLE2.HI",@"TABLE3.HI",@"TABLE4.HI"])

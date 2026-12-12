@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check address-only record layouts and typed native operands without assets."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -128,6 +129,10 @@ import subprocess, sys
 sys.path.insert(0,str(root/'tools'))
 from bundled_demo import DEMO,demo_bytes
 demo_bytes()
+# The original closing record is embedded by Go, outside the five demo files.
+closing = (root/'internal/datalayout/partyland_closing.dat').read_bytes()
+assert len(closing) == 307
+assert hashlib.sha256(closing).hexdigest() == 'ae0d0cf12d15c2fc2f4e3db5d36c7cacc8d73e5c823fed7798da9e1d1d638f0c'
 tracked=subprocess.run(['git','ls-files'],cwd=root,capture_output=True,text=True).stdout.splitlines()
 original=[n for n in tracked if Path(n).name!='go.mod' and re.search(r'\.(?:prg|mod|hi|cfg)$',n,re.I) or Path(n).name.upper()=='PINBALL.EXE']
 if tracked:

@@ -197,25 +197,12 @@ func TestPrivateDemoFolderErrors(t *testing.T) {
 
 // The launcher prints its closing text after INTRO quits, then waits for Esc.
 func TestPrivateDemoClosingMessage(t *testing.T) {
-	dir := privateDemoDir(t)
-	if _, err := Load(dir, nil); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(testinputs.DemoDir(), "PINBALL.EXE"))
+	r, err := Load(privateDemoDir(t), nil)
 	if err != nil {
-		t.Skip("demo launcher not supplied")
-	}
-	r, _ := Load(dir, nil)
-	demoKeys(t, r, Space, Escape)
-	if r.Model.Mode != Quit {
-		t.Fatal("without the launcher Esc quits directly", r.Model.Mode)
-	}
-	if err = os.WriteFile(filepath.Join(dir, "PINBALL.EXE"), b, 0600); err != nil {
 		t.Fatal(err)
 	}
-	r, err = Load(dir, nil)
-	if err != nil || len(r.Model.ClosingText) < 10 {
-		t.Fatal(err, r.Model.ClosingText)
+	if len(r.Model.ClosingText) < 10 {
+		t.Fatal("missing demo closing text")
 	}
 	demoKeys(t, r, Space, Escape)
 	if r.Model.Mode != Closing || r.Frame().Rect.Dy() != 400 {
@@ -228,11 +215,5 @@ func TestPrivateDemoClosingMessage(t *testing.T) {
 	demoKeys(t, r, Escape)
 	if r.Model.Mode != Quit || r.Model.End != ProgramQuit {
 		t.Fatal(r.Model.Mode)
-	}
-	// A different launcher contributes no text.
-	b[0x43f+3] ^= 1
-	os.WriteFile(filepath.Join(dir, "PINBALL.EXE"), b, 0600)
-	if r, _ = Load(dir, nil); r.Model.ClosingText != nil {
-		t.Fatal("altered launcher text accepted")
 	}
 }

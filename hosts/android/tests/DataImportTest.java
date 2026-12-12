@@ -88,8 +88,8 @@ public final class DataImportTest {
             for (String name : Arrays.asList("table2.prg", "table2.mod", "table3.prg", "table3.mod", "table4.prg", "table4.mod"))
                 demo.names.remove(name);
             check(DataImport.requiredFor(DataImport.select(demo.entries())).equals(DataImport.DEMO));
-            importer.install(demo); check(importer.data().list().length == 6); // + PINBALL.EXE
-            check(new File(importer.data(), "PINBALL.EXE").isFile());
+            importer.install(demo); check(importer.data().list().length == 5);
+            check(!new File(importer.data(), "PINBALL.EXE").exists());
             // DOS high-score tables seed a full import under canonical names, never the demo's.
             Source scores = new Source(); scores.names.put("table3.hi", "TABLE3.HI");
             importer.install(scores); check(importer.data().list().length == 13);
@@ -97,10 +97,10 @@ public final class DataImportTest {
             Source demoScores = new Source(); demoScores.names.put("table1.hi", "TABLE1.HI");
             for (String name : Arrays.asList("table2.prg", "table2.mod", "table3.prg", "table3.mod", "table4.prg", "table4.mod"))
                 demoScores.names.remove(name);
-            importer.install(demoScores); check(importer.data().list().length == 7); // + PINBALL.EXE, PINBALL.CFG
+            importer.install(demoScores); check(importer.data().list().length == 6); // + PINBALL.CFG
             check(!new File(importer.data(), "TABLE1.HI").exists());
             Source partial = new Source(); partial.names.remove("table2.prg");
-            rejects(() -> importer.install(partial)); check(importer.data().list().length == 7);
+            rejects(() -> importer.install(partial)); check(importer.data().list().length == 6);
             importer.install(new Source()); check(importer.data().list().length == 12);
             // Failed initial rename leaves Data at its original path.
             DataImport firstRenameFailure = new DataImport(storage, state, engine, (from, to) -> {

@@ -174,14 +174,21 @@ func DemoRecords(table []byte) (PartyLandDemoRecords, error) {
 	return out, nil
 }
 
-// DemoClosingMessage is the launcher's exit text (PINBALL.EXE, zero-table
-// selection path), split into rows. The launcher is optional for play.
-func DemoClosingMessage(launcher []byte) ([]string, error) {
+// The official demo's zero-table exit record, including DOS line endings
+// and the trailing '$'. Its identity comes from the reviewed launcher layout.
+//
+//go:embed partyland_closing.dat
+var demoClosing []byte
+
+// DemoClosingMessage decodes the original closing screen for the demo only.
+func DemoClosingMessage() ([]string, error) {
+	return decodeClosing(demoClosing)
+}
+
+func decodeClosing(data []byte) ([]string, error) {
 	r := partyLandDemo.Launcher.Records["CLOSING_MESSAGE"]
-	if err := validateProfile("PINBALL.EXE", launcher, Profile{Profile: PartyLandDemoProfile,
-		Regions: []Region{{Offset: r.Source, Size: r.Size, Purpose: "demo launcher closing message", SHA256: r.SHA256}}}); err != nil {
-		return nil, err
+	if len(data) != r.Size || len(data) == 0 || fmt.Sprintf("%x", sha256.Sum256(data)) != r.SHA256 {
+		return nil, fmt.Errorf("invalid Party Land demo closing record")
 	}
-	text := string(launcher[r.Source : r.Source+r.Size-1]) // without the DOS '$'
-	return strings.Split(strings.TrimRight(text, "\r\n"), "\r\n"), nil
+	return strings.Split(strings.TrimRight(string(data[:len(data)-1]), "\r\n"), "\r\n"), nil
 }
