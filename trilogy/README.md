@@ -8,6 +8,7 @@ provides its own logic; everything around it lives here.
   engine (`abi.h`), and the Go side of it. A game's engine package calls
   `hostabi.Register` with a function that loads its `Core`, and builds
   with `-buildmode=c-archive` or `c-shared`.
+- `media`: verified sample banks from DOS modules, Dreams ADF disks and the Fantasies CD32 data track. See [local checks](media/README.md).
 - `modplayer`: the ProTracker module player and sample effects.
 - `hosts/macos`: the AppKit/Metal host. A game supplies `hosts/macos/game.h`
   (name, frame rate, window and logical size, the Tab key).
