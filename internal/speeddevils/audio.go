@@ -63,7 +63,19 @@ func (g *Game) audioTick() {
 }
 
 var sounds = map[string]audio.Effect{
-	"SBRICKNER": {22, 18}, "SBRICKUPP": {23, 18}, "SBUMPER": {24, 18}, "SFLIPPUPP": {25, 22}, "SRINNER": {26, 18}, "SNEWBALL": {28, 18}, "SKICKER": {29, 18}, "SFJADER": {30, 18}, "SGROP": {23, 18}, "SBYGEL2": {27, 12}, "S_TOUCH1": {27, 14}, "S_SCORELJUD": {27, 18}, "S_MULTILJUD": {27, 10},
+	"SBRICKNER":   {Sample: 22, Note: 18},
+	"SBRICKUPP":   {Sample: 23, Note: 18},
+	"SBUMPER":     {Sample: 24, Note: 18},
+	"SFLIPPUPP":   {Sample: 25, Note: 22},
+	"SRINNER":     {Sample: 26, Note: 18},
+	"SNEWBALL":    {Sample: 28, Note: 18},
+	"SKICKER":     {Sample: 29, Note: 18},
+	"SFJADER":     {Sample: 30, Note: 18},
+	"SGROP":       {Sample: 23, Note: 18},
+	"SBYGEL2":     {Sample: 27, Note: 12},
+	"S_TOUCH1":    {Sample: 27, Note: 14},
+	"S_SCORELJUD": {Sample: 27, Note: 18},
+	"S_MULTILJUD": {Sample: 27, Note: 10},
 }
 
 func (g *Game) sound(label string) {
