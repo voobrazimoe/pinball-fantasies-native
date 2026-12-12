@@ -213,3 +213,15 @@ func silent(pcm []byte) bool {
 	}
 	return true
 }
+
+func TestTriggerPeriodUsesExactPitch(t *testing.T) {
+	m := &Module{}
+	m.Samples[0] = Sample{PCM: []int8{1, 2, 3}, Fine: 7, Volume: 64}
+	p := New(m)
+	p.TriggerPeriod(3, 1, 390, 64)
+	v := p.Voices[3]
+	hz := 3546895.0 / float64(390)
+	if v.period != 390 || v.step != uint64(hz*4294967296/Rate) {
+		t.Fatalf("got period %d and step %d", v.period, v.step)
+	}
+}
