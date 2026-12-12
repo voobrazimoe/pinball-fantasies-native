@@ -115,10 +115,10 @@ The demo starts with its own INTRO, through the shared native front end:
 - The attract-only cheat gate is retained but, with no attract phase before
   play, cheats are effectively unreachable, as in the DOS demo.
 - Esc in the selector runs the launcher's zero-table-selection exit: its
-  closing text (from the user's `PINBALL.EXE`, record `0x43f`, hash-checked)
-  in a 640x400 text screen, until Esc. Without a matching launcher, Esc quits
-  directly. Imports copy `PINBALL.EXE` only for demo folders; it is never
-  executed.
+  closing text in a 640x400 text screen, until Esc. The engine includes
+  only the original 307-byte record at offset `0x43f`, verified against
+  the layout SHA-256. Imported and bundled demos use the same record.
+  No launcher is bundled, required or copied.
 - High scores are volatile factory values: no HI load or save.
 - In play, P pauses; Esc while paused asks to quit, with Y returning to the
   selector. The linked QUIT(0) after expiry returns to a fresh INTRO, as

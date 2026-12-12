@@ -41,7 +41,7 @@ public final class ImportInstrumentation extends Instrumentation {
             check(!choice.button.isEnabled() && !choice.demoButton.isEnabled()
                     && choice.demoButton.getText().toString().equals("Starting demo…")
                     && choice.button.getText().toString().equals("Import DOS folder"));
-            try { check(getTargetContext().getAssets().list("demo").length == 6); }
+            try { check(getTargetContext().getAssets().list("demo").length == 5); }
             catch (IOException failure) { throw new AssertionError(failure); }
         });
     }
