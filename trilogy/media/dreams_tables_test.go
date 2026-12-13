@@ -1,7 +1,9 @@
 package media
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
+	"fmt"
 	"os"
 	"reflect"
 	"testing"
@@ -42,17 +44,27 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 	want := [...]struct{ groups, masks, switches int }{
 		{20, 61, 0}, {12, 50, 6}, {17, 50, 6}, {23, 69, 9},
 	}
+	// Located independently using the original drawing data references.
+	ignitionFrames := "d6049ac814a4d291dddf46fd628597a477c5cc7f607d894be00b8d6870c5a2e5"
+	sharedFrames := "91db9fe479262fa7233d8e557a9249eb7259464ff65c38d6b067e0a70c8692f3"
 	for i, table := range aTables {
 		if !reflect.DeepEqual(table, iTables[i]) {
 			t.Errorf("table %d differs between ADF and IPF", i+1)
 		}
 		rampBytes := 61440
+		rampOcclusionBytes := 20640
+		wantFrames := sharedFrames
 		if i == 0 {
 			rampBytes = 0
+			rampOcclusionBytes = 0
+			wantFrames = ignitionFrames
 		}
 		if len(table.Floor) != 63840 || len(table.Ramps) != rampBytes || len(table.BallOcclusion) != 20640 ||
-			len(table.BallSprite) != 120 || len(table.FlipperFrames) != 24768 {
+			len(table.RampOcclusion) != rampOcclusionBytes || len(table.BallSprite) != 120 || len(table.FlipperFrames) != 24768 {
 			t.Errorf("table %d has an unexpected region size", i+1)
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256(table.FlipperFrames)); got != wantFrames {
+			t.Errorf("table %d has unexpected flipper frame data %s", i+1, got)
 		}
 		masks := 0
 		for _, group := range table.LampGroups {

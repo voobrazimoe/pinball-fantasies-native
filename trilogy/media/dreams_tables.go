@@ -13,6 +13,7 @@ type DreamsTableMedia struct {
 	Floor         []byte
 	Ramps         []byte
 	BallOcclusion []byte
+	RampOcclusion []byte
 	BallSprite    []byte
 	FlipperFrames []byte
 	Flippers      [2]DreamsFlipper
@@ -94,19 +95,24 @@ func decodeDreamsTableMedia(block []byte, ipf bool, index int) (DreamsTableMedia
 	if index != 0 {
 		occlusion += rampBytes
 	}
-	frames := occlusion + occlusionBytes
+	rampOcclusion := occlusion + occlusionBytes
+	frames := rampOcclusion
+	if index != 0 {
+		frames += occlusionBytes
+	}
 	if frames > len(block)-flipperBytes || layout.ball > len(block)-ballBytes || layout.flippers > len(block)-16 {
 		return DreamsTableMedia{}, fmt.Errorf("truncated collision maps or sprite data")
 	}
 	table := DreamsTableMedia{
 		Playfield:     playfield,
 		Floor:         block[floor:ramp:ramp],
-		BallOcclusion: block[occlusion:frames:frames],
+		BallOcclusion: block[occlusion:rampOcclusion:rampOcclusion],
 		BallSprite:    block[layout.ball : layout.ball+ballBytes : layout.ball+ballBytes],
 		FlipperFrames: block[frames : frames+flipperBytes : frames+flipperBytes],
 	}
 	if index != 0 {
 		table.Ramps = block[ramp : ramp+rampBytes : ramp+rampBytes]
+		table.RampOcclusion = block[rampOcclusion:frames:frames]
 	}
 	for i, side := range []string{"left", "right"} {
 		rec := block[layout.flippers+8*i:][:8]
