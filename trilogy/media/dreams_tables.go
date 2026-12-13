@@ -19,6 +19,7 @@ type DreamsTableMedia struct {
 	Flippers      [2]DreamsFlipper
 	LampGroups    [][]DreamsLamp
 	RampSwitches  []DreamsRampSwitch
+	Zones         DreamsZones
 }
 
 // DreamsFlipper records the original coordinates and aligned drawing origin.
@@ -122,11 +123,16 @@ func decodeDreamsTableMedia(block []byte, ipf bool, index int) (DreamsTableMedia
 		be := binary.BigEndian
 		table.Flippers[i] = DreamsFlipper{side, int(be.Uint16(rec[2:])), int(be.Uint16(rec[4:])), int(be.Uint16(rec[6:]))}
 	}
-	table.LampGroups, err = readDreamsLampGroups(block, layout.lamps)
+	groups, lamps, err := readDreamsLampGroups(block, layout.lamps)
 	if err != nil {
 		return DreamsTableMedia{}, err
 	}
+	table.LampGroups = groups
 	table.RampSwitches, err = readDreamsRampSwitches(block, layout.switches)
+	if err != nil {
+		return DreamsTableMedia{}, err
+	}
+	table.Zones, err = readDreamsZones(block, ipf, index, lamps)
 	if err != nil {
 		return DreamsTableMedia{}, err
 	}

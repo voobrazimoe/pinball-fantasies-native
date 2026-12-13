@@ -44,6 +44,9 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 	want := [...]struct{ groups, masks, switches int }{
 		{20, 61, 0}, {12, 50, 6}, {17, 50, 6}, {23, 69, 9},
 	}
+	wantZones := [...]struct{ floorEvents, rampEvents, targets int }{
+		{21, 0, 14}, {25, 4, 8}, {17, 7, 5}, {19, 3, 11},
+	}
 	// Located independently using the original drawing data references.
 	ignitionFrames := "d6049ac814a4d291dddf46fd628597a477c5cc7f607d894be00b8d6870c5a2e5"
 	sharedFrames := "91db9fe479262fa7233d8e557a9249eb7259464ff65c38d6b067e0a70c8692f3"
@@ -66,6 +69,22 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 		if got := fmt.Sprintf("%x", sha256.Sum256(table.FlipperFrames)); got != wantFrames {
 			t.Errorf("table %d has unexpected flipper frame data %s", i+1, got)
 		}
+		var targets, rampEvents int
+		for _, group := range table.Zones.Floor.Targets {
+			for _, target := range group.Targets {
+				if target.Lamp == nil {
+					t.Errorf("table %d target at %v is missing its lamp reference", i+1, target.DreamsZoneBounds)
+				}
+				targets++
+			}
+		}
+		if ramps := table.Zones.Ramps; ramps != nil {
+			rampEvents = len(ramps.Events)
+		}
+		zones := struct{ floorEvents, rampEvents, targets int }{len(table.Zones.Floor.Events), rampEvents, targets}
+		if zones != wantZones[i] {
+			t.Errorf("table %d zones = %v, want %v", i+1, zones, wantZones[i])
+		}
 		masks := 0
 		for _, group := range table.LampGroups {
 			for _, lamp := range group {
@@ -78,5 +97,12 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 		if got != want[i] {
 			t.Errorf("table %d has %v groups, masks, switches, want %v", i+1, got, want[i])
 		}
+	}
+	nightmareRamp := aTables[3].Zones.Ramps
+	if nightmareRamp == nil || len(nightmareRamp.Events) == 0 || nightmareRamp.Events[0].Reset == nil {
+		t.Fatal("missing Nightmare ramp ball reset")
+	}
+	if got, want := *nightmareRamp.Events[0].Reset, (DreamsBallReset{X: 248, Y: 12, VelocityX: -3200, VelocityY: 100}); got != want {
+		t.Errorf("Nightmare ramp reset = %+v, want %+v", got, want)
 	}
 }

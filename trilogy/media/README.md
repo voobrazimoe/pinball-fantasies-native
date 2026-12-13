@@ -46,6 +46,15 @@ plane first. The importer retains the row counts and source coordinates,
 including the inclusive ramp rectangles. The records do not contain
 the per-cell angles expected by the DOS collision loader.
 
+The zone records preserve floor and ramp trigger rectangles, their
+source event kinds, and target groups with individual target rectangles.
+The `ball` and `sprite` probes use inclusive bounds. The `contact-3` and
+`contact-7` probes exclude the right and bottom coordinates. Descriptor
+IDs are assigned in first-use order. Lamp links are zero-based indices
+into the lamp groups, so the two disk formats produce identical links.
+Lock and hold records also expose their original ball center and signed
+velocities. The importer does not run the associated commands.
+
 ## Comparing original media locally
 
 Run `go test -count=1 -v ./media` from the trilogy module. Without private
