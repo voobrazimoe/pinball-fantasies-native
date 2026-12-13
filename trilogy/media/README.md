@@ -1,4 +1,4 @@
-# Original audio media
+# Original game media
 
 `ReadDOSBanks` accepts a single game folder via `os.DirFS`. For Dreams
 Deluxe point it at DREAMS1 and DREAMS2 separately. A standalone DOS
@@ -19,7 +19,41 @@ The bank readers return signed 8-bit PCM grouped by module stem.
 `ReadDreamsModules` reads the original order lists, packed note events,
 loop points and sample banks from the same pair. It emits six standard
 four-channel MODs, so the Amiga songs can be played without using the
-DOS music files. The playable game still needs graphics and table data.
+DOS music files.
+
+`ReadDreamsPlayfields` reads the four 320×512 static playfields from
+Dreams Disk 2. Each scanline interleaves six 40-byte bitplane rows.
+The 32 big-endian RGB444 colors precede the bitmap. The sixth plane
+selects the Extra Half Brite variant of each color. Both disk formats
+yield the same indexed images and palettes.
+
+`ReadDreamsMedia` decodes both disks in one pass and returns the modules
+plus four table bundles. It includes the original ball and flipper
+bitplanes, EHB lamp groups, collision and occlusion layers, and ramp
+switch rectangles. It does not run game code.
+
+| Region | Amiga layout |
+| --- | --- |
+| Floor | 532 rows, each with three consecutive 40-byte planes |
+| Ramps | 512 rows in the same format. Ignition has no ramp layer |
+| Ball occlusion | 516 rows of 40 bytes each. A second 516-row region covers the ramp layer on the three ramp tables |
+| Ball sprite | 15 rows of four big-endian 16-bit plane words, in attached-sprite order |
+| Flipper frames | Nine groups of 43 rows, 64 bytes per row. Each row has two 32-byte planes. In each plane the four 8-byte slots are left even, left odd, right even and right odd |
+| Lamp mask | One MSB-first mask plane at the recorded origin, with `Width/8` bytes per row. A set bit clears the EHB bit when lit and sets it when unlit |
+
+The collision rows encode three-bit kinds with the least significant
+plane first. The importer retains the row counts and source coordinates,
+including the inclusive ramp rectangles. The records do not contain
+the per-cell angles expected by the DOS collision loader.
+
+The zone records preserve floor and ramp trigger rectangles, their
+source event kinds, and target groups with individual target rectangles.
+The `ball` and `sprite` probes use inclusive bounds. The `contact-3` and
+`contact-7` probes exclude the right and bottom coordinates. Descriptor
+IDs are assigned in first-use order. Lamp links are zero-based indices
+into the lamp groups, so the two disk formats produce identical links.
+Lock and hold records also expose their original ball center and signed
+velocities. The importer does not run the associated commands.
 
 ## Comparing original media locally
 
@@ -37,4 +71,5 @@ PP20 copies, case-insensitive names and cross-sector reads.
 | PF_CD32_BIN | Fantasies CD32 first BIN track |
 
 The comparisons check each complete instrument bank byte for byte.
-Nothing is written to the source directories.
+The playfield test checks the full pixel index grid and palette for
+each table. Nothing is written to the source directories.
