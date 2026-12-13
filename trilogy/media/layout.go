@@ -29,3 +29,16 @@ var fantasiesCD = []region{
 	{"TABLE3", 1161, 642744, 153048, "681a44f769c157c118a032323d87a603072f7a6a82b9dd2df5777afc7fe3bcd7"},
 	{"TABLE4", 1550, 600008, 149798, "b1fd8df3f9825fa95276e33b02d8c53e6faab289b5d05e81297a35f0080d05da"},
 }
+
+// The preserved IPFs decode to a stream of custom game tracks. The
+// packed blocks are edition-specific even where the sample banks agree.
+var dreamsIPFIntro = []region{
+	{"INTRO", 0, 117764, 167972, dreamsIntro[0].sha},
+	{"SELECT", 0x528e6, 15344, 42704, dreamsIntro[1].sha},
+}
+var dreamsIPFTables = []region{
+	{"LEVEL1", 0x1e, 58814, 143660, dreamsTables[0].sha},
+	{"LEVEL2", 0x38fb6, 66006, 85928, dreamsTables[1].sha},
+	{"LEVEL3", 0x6ad22, 56094, 101532, dreamsTables[2].sha},
+	{"LEVEL4", 0xa0436, 65894, 85180, dreamsTables[3].sha},
+}

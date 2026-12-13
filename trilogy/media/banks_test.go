@@ -78,6 +78,8 @@ func TestOriginalMedia(t *testing.T) {
 	}{
 		{"PD_ADF1", "PD_DOS", 2},
 		{"PD_ADF2", "PD_DOS", 4},
+		{"PD_IPF1", "PD_DOS", 2},
+		{"PD_IPF2", "PD_DOS", 4},
 		{"PF_CD32_BIN", "PF_DOS", 6},
 	} {
 		t.Run(tc.key, func(t *testing.T) {
@@ -169,5 +171,27 @@ func TestDeluxeSamples(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDreamsDiskPair(t *testing.T) {
+	a, b := os.Getenv("PD_ADF1"), os.Getenv("PD_IPF2")
+	if a == "" || b == "" {
+		t.Skip("local Dreams disk pair not supplied")
+	}
+	first, err := os.ReadFile(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.ReadFile(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	banks, err := ReadDreamsBanks(second, first)
+	if err != nil || len(banks) != 6 {
+		t.Fatalf("mixed disk pair: %d banks, %v", len(banks), err)
+	}
+	if _, err := ReadDreamsBanks(first, first); err == nil {
+		t.Fatal("accepted duplicate disk")
 	}
 }

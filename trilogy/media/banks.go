@@ -16,23 +16,74 @@ const adfSize = 80 * 2 * 11 * 512
 // signed 8-bit sample data. A disk may contain only part of a game.
 type Banks map[string][]byte
 
-// ReadAmigaBanks recognizes either original Dreams ADF or the first
-// raw BIN track of Fantasies CD32 (Europe). Require a known layout
-// before reading offsets. Return only the verified sample regions.
+type dreamsDisk struct {
+	number  int
+	ipf     bool
+	regions []region
+}
+
+var dreamsDisks = map[string]dreamsDisk{
+	"7b0687001c9c74c023b33fd7ba6920c99ccfd89e6150890ec2948063b82c47ac": {1, false, dreamsIntro},
+	"a5b42aee394285fac10e56ac177ca5ab344acb4a44e3b4f8942e1a77b600c035": {2, false, dreamsTables},
+	"aa934435efcd226d73892746d34f7d240825cf0d8030e7db214389a1a6dea6e4": {1, true, dreamsIPFIntro},
+	"195377c341a7a33e303c4a217ad4e9c2ff30cc8fe9293d55670aac973ea7cb83": {2, true, dreamsIPFTables},
+}
+
+func fingerprint(image []byte) string { return fmt.Sprintf("%x", sha256.Sum256(image)) }
+
+// ReadAmigaBanks reads original sample regions from a known Dreams ADF
+// or IPF, or the first raw BIN track of Fantasies CD32 (Europe).
 func ReadAmigaBanks(image []byte) (Banks, error) {
-	var regions []region
-	cd := false
-	switch fmt.Sprintf("%x", sha256.Sum256(image)) {
-	case "7b0687001c9c74c023b33fd7ba6920c99ccfd89e6150890ec2948063b82c47ac":
-		regions = dreamsIntro
-	case "a5b42aee394285fac10e56ac177ca5ab344acb4a44e3b4f8942e1a77b600c035":
-		regions = dreamsTables
-	case "fcef87b78aa21a49e99158572d7328d9681df3ff7c9a696cafe6108dec81faae":
-		regions = fantasiesCD
-		cd = true
-	default:
-		return nil, fmt.Errorf("unknown Amiga disk or CD32 data track")
+	sha := fingerprint(image)
+	if disk, ok := dreamsDisks[sha]; ok {
+		return disk.read(image)
 	}
+	if sha == "fcef87b78aa21a49e99158572d7328d9681df3ff7c9a696cafe6108dec81faae" {
+		return readBanks(image, fantasiesCD, true)
+	}
+	return nil, fmt.Errorf("unknown Amiga disk or CD32 data track")
+}
+
+// ReadDreamsBanks requires one copy of each original Dreams disk. The
+// disks may be supplied in either order and may be ADF or IPF.
+func ReadDreamsBanks(a, b []byte) (Banks, error) {
+	first, ok := dreamsDisks[fingerprint(a)]
+	if !ok {
+		return nil, fmt.Errorf("unrecognized first Dreams disk")
+	}
+	second, ok := dreamsDisks[fingerprint(b)]
+	if !ok {
+		return nil, fmt.Errorf("unrecognized second Dreams disk")
+	}
+	if first.number == second.number {
+		return nil, fmt.Errorf("need Dreams disk 1 and disk 2, got disk %d twice", first.number)
+	}
+	result, err := first.read(a)
+	if err != nil {
+		return nil, err
+	}
+	remaining, err := second.read(b)
+	if err != nil {
+		return nil, err
+	}
+	for name, bank := range remaining {
+		result[name] = bank
+	}
+	return result, nil
+}
+
+func (d dreamsDisk) read(image []byte) (Banks, error) {
+	if d.ipf {
+		decoded, err := readDreamsIPF(image)
+		if err != nil {
+			return nil, err
+		}
+		image = decoded
+	}
+	return readBanks(image, d.regions, false)
+}
+
+func readBanks(image []byte, regions []region, cd bool) (Banks, error) {
 	result := make(Banks, len(regions))
 	for _, r := range regions {
 		var data []byte
