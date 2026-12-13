@@ -1,0 +1,70 @@
+package media
+
+import (
+	"encoding/binary"
+	"os"
+	"reflect"
+	"testing"
+)
+
+func TestDreamsLampChainRejectsCycles(t *testing.T) {
+	block := make([]byte, 16)
+	binary.BigEndian.PutUint32(block[12:], dreamsLoadBase)
+	if _, err := readDreamsLampChain(block, dreamsLoadBase); err == nil {
+		t.Fatal("accepted a cyclic lamp chain")
+	}
+}
+
+func TestOriginalDreamsTableMedia(t *testing.T) {
+	read := func(key string) []byte {
+		t.Helper()
+		path := os.Getenv(key)
+		if path == "" {
+			t.Skip("no local Dreams images")
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	aMods, aTables, err := ReadDreamsMedia(read("PD_ADF2"), read("PD_ADF1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	iMods, iTables, err := ReadDreamsMedia(read("PD_IPF1"), read("PD_IPF2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(aMods) != 6 || !reflect.DeepEqual(aMods, iMods) {
+		t.Fatal("combined import changed the original MODs")
+	}
+	want := [...]struct{ groups, masks, switches int }{
+		{20, 61, 0}, {12, 50, 6}, {17, 50, 6}, {23, 69, 9},
+	}
+	for i, table := range aTables {
+		if !reflect.DeepEqual(table, iTables[i]) {
+			t.Errorf("table %d differs between ADF and IPF", i+1)
+		}
+		rampBytes := 61440
+		if i == 0 {
+			rampBytes = 0
+		}
+		if len(table.Floor) != 63840 || len(table.Ramps) != rampBytes || len(table.BallOcclusion) != 20640 ||
+			len(table.BallSprite) != 120 || len(table.FlipperFrames) != 24768 {
+			t.Errorf("table %d has an unexpected region size", i+1)
+		}
+		masks := 0
+		for _, group := range table.LampGroups {
+			for _, lamp := range group {
+				if len(lamp.Mask) > 0 {
+					masks++
+				}
+			}
+		}
+		got := struct{ groups, masks, switches int }{len(table.LampGroups), masks, len(table.RampSwitches)}
+		if got != want[i] {
+			t.Errorf("table %d has %v groups, masks, switches, want %v", i+1, got, want[i])
+		}
+	}
+}

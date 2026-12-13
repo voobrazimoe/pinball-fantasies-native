@@ -25,8 +25,26 @@ DOS music files.
 Dreams Disk 2. Each scanline interleaves six 40-byte bitplane rows.
 The 32 big-endian RGB444 colors precede the bitmap. The sixth plane
 selects the Extra Half Brite variant of each color. Both disk formats
-yield the same indexed images and palettes. Animated overlays,
-hardware sprites and table rules have their own representations.
+yield the same indexed images and palettes.
+
+`ReadDreamsMedia` decodes both disks in one pass and returns the modules
+plus four table bundles. It includes the original ball and flipper
+bitplanes, EHB lamp groups, collision and occlusion layers, and ramp
+switch rectangles. It does not run game code.
+
+| Region | Amiga layout |
+| --- | --- |
+| Floor | 532 rows, each with three consecutive 40-byte planes |
+| Ramps | 512 rows in the same format. Ignition has no ramp layer |
+| Ball occlusion | 516 rows of 40 bytes each |
+| Ball sprite | 15 rows of four big-endian 16-bit plane words, in attached-sprite order |
+| Flipper frames | Nine groups of 43 rows, 64 bytes per row. Each row has two 32-byte planes. In each plane the four 8-byte slots are left even, left odd, right even and right odd |
+| Lamp mask | One MSB-first mask plane at the recorded origin, with `Width/8` bytes per row. A set bit clears the EHB bit when lit and sets it when unlit |
+
+The collision rows encode three-bit kinds with the least significant
+plane first. The importer retains the row counts and source coordinates,
+including the inclusive ramp rectangles. The records do not contain
+the per-cell angles expected by the DOS collision loader.
 
 ## Comparing original media locally
 

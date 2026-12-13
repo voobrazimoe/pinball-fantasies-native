@@ -13,37 +13,7 @@ const modPatternBytes = 64 * 4 * 4
 // standard four-channel MOD records in memory, playable independently
 // of the game's music driver. Supply one of each disk in either order.
 func ReadDreamsModules(a, b []byte) (map[string][]byte, error) {
-	first, second, err := identifyDreamsPair(a, b)
-	if err != nil {
-		return nil, err
-	}
-	modules := make(map[string][]byte, 6)
-	for i, disk := range [2]dreamsDisk{first, second} {
-		data, err := disk.payload([2][]byte{a, b}[i])
-		if err != nil {
-			return nil, err
-		}
-		for j, r := range disk.regions {
-			src := data
-			if r.block != 0 {
-				src, err = unpackDreams(data, r.block)
-				if err != nil {
-					return nil, fmt.Errorf("%s: %w", r.role, err)
-				}
-			}
-			end := r.offset + r.size
-			if end > len(src) || fingerprint(src[r.offset:end]) != r.sha {
-				return nil, fmt.Errorf("%s sample bank mismatch", r.role)
-			}
-			start := disk.moduleStarts[j]
-			mod, err := decodeDreamsModule(r.role, src[start:end], r.offset-start)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", r.role, err)
-			}
-			modules[r.role] = mod
-		}
-	}
-	return modules, nil
+	return readDreamsMedia(a, b, nil)
 }
 
 // The disk records omit title and sample names. They have a big-endian
