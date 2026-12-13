@@ -1,5 +1,4 @@
-// Package media imports verified sound data from the player's own
-// game media. It can extract sample banks and unpack Dreams modules.
+// Package media imports assets from the player's own game media.
 package media
 
 import (

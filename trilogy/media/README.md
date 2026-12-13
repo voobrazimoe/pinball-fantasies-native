@@ -1,4 +1,4 @@
-# Original audio media
+# Original game media
 
 `ReadDOSBanks` accepts a single game folder via `os.DirFS`. For Dreams
 Deluxe point it at DREAMS1 and DREAMS2 separately. A standalone DOS
@@ -19,7 +19,14 @@ The bank readers return signed 8-bit PCM grouped by module stem.
 `ReadDreamsModules` reads the original order lists, packed note events,
 loop points and sample banks from the same pair. It emits six standard
 four-channel MODs, so the Amiga songs can be played without using the
-DOS music files. The playable game still needs graphics and table data.
+DOS music files.
+
+`ReadDreamsPlayfields` reads the four 320×512 static playfields from
+Dreams Disk 2. Each scanline interleaves six 40-byte bitplane rows.
+The 32 big-endian RGB444 colors precede the bitmap. The sixth plane
+selects the Extra Half Brite variant of each color. Both disk formats
+yield the same indexed images and palettes. Animated overlays,
+hardware sprites and table rules have their own representations.
 
 ## Comparing original media locally
 
@@ -37,4 +44,5 @@ PP20 copies, case-insensitive names and cross-sector reads.
 | PF_CD32_BIN | Fantasies CD32 first BIN track |
 
 The comparisons check each complete instrument bank byte for byte.
-Nothing is written to the source directories.
+The playfield test checks the full pixel index grid and palette for
+each table. Nothing is written to the source directories.
