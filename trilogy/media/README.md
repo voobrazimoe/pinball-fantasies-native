@@ -15,10 +15,11 @@ and IPF versions in either order. The IPF path validates record and
 track checksums and reads the payload on the original custom game tracks.
 Other revisions need their own verified layouts.
 
-Both paths return signed 8-bit PCM grouped by module stem. Identical
-sample bytes say nothing about the order list or tracker events. Use
-the correct song metadata for the edition. This package alone cannot
-start a game from an Amiga disk.
+The bank readers return signed 8-bit PCM grouped by module stem.
+`ReadDreamsModules` reads the original order lists, packed note events,
+loop points and sample banks from the same pair. It emits six standard
+four-channel MODs, so the Amiga songs can be played without using the
+DOS music files. The playable game still needs graphics and table data.
 
 ## Comparing original media locally
 
