@@ -132,7 +132,7 @@ func decodeDreamsTableMedia(block []byte, ipf bool, index int) (DreamsTableMedia
 	if err != nil {
 		return DreamsTableMedia{}, err
 	}
-	table.Zones, err = readDreamsZones(block, ipf, index, lamps)
+	table.Zones, err = readDreamsZones(block, ipf, index, lamps, [2]int{len(table.Floor), len(table.Ramps)})
 	if err != nil {
 		return DreamsTableMedia{}, err
 	}

@@ -43,11 +43,12 @@ type DreamsBallReset struct {
 // same descriptor can be referenced by more than one zone.
 type DreamsEventZone struct {
 	DreamsZoneBounds
-	Probe string           `json:"probe"`
-	Event int              `json:"event"`
-	Kind  uint8            `json:"kind"`
-	Lamp  *DreamsLampRef   `json:"lamp,omitempty"`
-	Reset *DreamsBallReset `json:"ballReset,omitempty"`
+	Probe     string                `json:"probe"`
+	Event     int                   `json:"event"`
+	Kind      uint8                 `json:"kind"`
+	Lamp      *DreamsLampRef        `json:"lamp,omitempty"`
+	Reset     *DreamsBallReset      `json:"ballReset,omitempty"`
+	Collision *DreamsCollisionWrite `json:"collision,omitempty"`
 }
 
 type DreamsTargetGroup struct {
@@ -81,19 +82,20 @@ var dreamsIPFZones = [4][2]dreamsZonePointers{
 	{{0xaa30, 0xa9dc, 0xa9ac, 0xaa00, 0xab14}, {0xaae4, 0xa9f4, 0xa9d0, 0xaa24, 0xab14}},
 }
 
-func readDreamsZones(block []byte, ipf bool, table int, lamps map[uint32]DreamsLampRef) (DreamsZones, error) {
+func readDreamsZones(block []byte, ipf bool, table int, lamps map[uint32]DreamsLampRef, layerSizes [2]int) (DreamsZones, error) {
 	pointers := dreamsADFZones[table]
 	if ipf {
 		pointers = dreamsIPFZones[table]
 	}
 	eventIDs := make(map[uint32]int)
-	floor, err := readDreamsZoneLayer(block, pointers[0], lamps, eventIDs)
+	shifts := dreamsCollisionSources[table]
+	floor, err := readDreamsZoneLayer(block, pointers[0], lamps, eventIDs, shifts, layerSizes[0])
 	if err != nil {
 		return DreamsZones{}, fmt.Errorf("floor: %w", err)
 	}
 	result := DreamsZones{Floor: floor}
 	if pointers[1].ball != 0 {
-		ramps, err := readDreamsZoneLayer(block, pointers[1], lamps, eventIDs)
+		ramps, err := readDreamsZoneLayer(block, pointers[1], lamps, eventIDs, shifts, layerSizes[1])
 		if err != nil {
 			return DreamsZones{}, fmt.Errorf("ramps: %w", err)
 		}
@@ -102,7 +104,7 @@ func readDreamsZones(block []byte, ipf bool, table int, lamps map[uint32]DreamsL
 	return result, nil
 }
 
-func readDreamsZoneLayer(block []byte, list dreamsZonePointers, lamps map[uint32]DreamsLampRef, eventIDs map[uint32]int) (DreamsZoneLayer, error) {
+func readDreamsZoneLayer(block []byte, list dreamsZonePointers, lamps map[uint32]DreamsLampRef, eventIDs map[uint32]int, shifts [2]uint32, layerSize int) (DreamsZoneLayer, error) {
 	var layer DreamsZoneLayer
 	for _, region := range []struct {
 		probe   string
@@ -119,6 +121,12 @@ func readDreamsZoneLayer(block []byte, list dreamsZonePointers, lamps map[uint32
 			event, err := decodeDreamsEventZone(block, ptr, bounds, region.probe, id, lamps)
 			if err != nil {
 				return err
+			}
+			if event.Probe == "ball" && event.Kind == 20 {
+				event.Collision, err = readDreamsCollisionWrite(block, ptr, shifts, layerSize)
+				if err != nil {
+					return fmt.Errorf("event %d: %w", id, err)
+				}
 			}
 			layer.Events = append(layer.Events, event)
 			return nil

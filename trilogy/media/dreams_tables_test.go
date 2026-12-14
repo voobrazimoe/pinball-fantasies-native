@@ -47,6 +47,7 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 	wantZones := [...]struct{ floorEvents, rampEvents, targets int }{
 		{21, 0, 14}, {25, 4, 8}, {17, 7, 5}, {19, 3, 11},
 	}
+	wantWrites := [4][2]int{{4, 0}, {6, 0}, {4, 2}, {2, 0}}
 	// Located independently using the original drawing data references.
 	ignitionFrames := "d6049ac814a4d291dddf46fd628597a477c5cc7f607d894be00b8d6870c5a2e5"
 	sharedFrames := "91db9fe479262fa7233d8e557a9249eb7259464ff65c38d6b067e0a70c8692f3"
@@ -84,6 +85,19 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 		zones := struct{ floorEvents, rampEvents, targets int }{len(table.Zones.Floor.Events), rampEvents, targets}
 		if zones != wantZones[i] {
 			t.Errorf("table %d zones = %v, want %v", i+1, zones, wantZones[i])
+		}
+		for layer, zoneLayer := range []*DreamsZoneLayer{&table.Zones.Floor, table.Zones.Ramps} {
+			events := make(map[int]bool)
+			if zoneLayer != nil {
+				for _, event := range zoneLayer.Events {
+					if event.Collision != nil {
+						events[event.Event] = true
+					}
+				}
+			}
+			if got, want := len(events), wantWrites[i][layer]; got != want {
+				t.Errorf("table %d layer %d: %d collision events, want %d", i+1, layer, got, want)
+			}
 		}
 		masks := 0
 		for _, group := range table.LampGroups {

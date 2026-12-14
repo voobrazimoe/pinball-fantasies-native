@@ -53,7 +53,11 @@ The `ball` and `sprite` probes use inclusive bounds. The `contact-3` and
 IDs are assigned in first-use order. Lamp links are zero-based indices
 into the lamp groups, so the two disk formats produce identical links.
 Lock and hold records also expose their original ball center and signed
-velocities. The importer does not run the associated commands.
+velocities. Kind-20 ball zones that link to collision writes carry the
+selected replacement bytes, starting offset and width in the zone's
+collision layer. Each successive replacement row advances by 40 bytes
+through its interleaved planes. The importer does not run the associated
+commands.
 
 ## Comparing original media locally
 
