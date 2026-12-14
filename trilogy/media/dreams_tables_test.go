@@ -56,6 +56,9 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 		if !reflect.DeepEqual(table, iTables[i]) {
 			t.Errorf("table %d differs between ADF and IPF", i+1)
 		}
+		if got, want := table.Serve, (DreamsServePoint{X: 302, Y: 470}); got != want {
+			t.Errorf("table %d serve point = %v, want %v", i+1, got, want)
+		}
 		rampBytes := 61440
 		rampOcclusionBytes := 20640
 		wantFrames := sharedFrames

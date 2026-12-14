@@ -38,6 +38,7 @@ switch rectangles. It does not run game code.
 | Ramps | 512 rows in the same format. Ignition has no ramp layer |
 | Ball occlusion | 516 rows of 40 bytes each. A second 516-row region covers the ramp layer on the three ramp tables |
 | Ball sprite | 15 rows of four big-endian 16-bit plane words, in attached-sprite order |
+| Serve point | Initialized sprite origin in playfield coordinates |
 | Flipper frames | Nine groups of 43 rows, 64 bytes per row. Each row has two 32-byte planes. In each plane the four 8-byte slots are left even, left odd, right even and right odd |
 | Lamp mask | One MSB-first mask plane at the recorded origin, with `Width/8` bytes per row. A set bit clears the EHB bit when lit and sets it when unlit |
 
