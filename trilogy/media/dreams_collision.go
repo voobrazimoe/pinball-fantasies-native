@@ -67,10 +67,15 @@ func readDreamsCollisionWrite(block []byte, event uint32, shifts [2]uint32, laye
 	default:
 		return nil, fmt.Errorf("invalid collision write state %#x", link[14])
 	}
+	return readDreamsCollisionDescriptor(block, address, shift, layerSize)
+}
+
+func readDreamsCollisionDescriptor(block []byte, address, shift uint32, layerSize int) (*DreamsCollisionWrite, error) {
 	descriptor, err := dreamsTableRecord(block, address, 0x20)
 	if err != nil {
 		return nil, err
 	}
+	be := binary.BigEndian
 	source := be.Uint32(descriptor[0x12:])
 	offset := int(be.Uint32(descriptor[0x16:]))
 	width := int(be.Uint16(descriptor[0x1a:]))

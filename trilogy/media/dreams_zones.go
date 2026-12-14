@@ -58,8 +58,9 @@ type DreamsTargetGroup struct {
 
 type DreamsTargetZone struct {
 	DreamsZoneBounds
-	Kind uint8          `json:"kind"`
-	Lamp *DreamsLampRef `json:"lamp,omitempty"`
+	Kind           uint8                 `json:"kind"`
+	Lamp           *DreamsLampRef        `json:"lamp,omitempty"`
+	CollisionReset *DreamsCollisionWrite `json:"collisionReset,omitempty"`
 }
 
 type dreamsZonePointers struct {
@@ -136,7 +137,7 @@ func readDreamsZoneLayer(block []byte, list dreamsZonePointers, lamps map[uint32
 		}
 	}
 	err := walkDreamsZoneList(block, list.targets, func(bounds DreamsZoneBounds, ptr uint32) error {
-		targets, err := readDreamsTargets(block, ptr, lamps)
+		targets, err := readDreamsTargets(block, ptr, lamps, shifts[0], layerSize)
 		if err != nil {
 			return err
 		}
@@ -175,7 +176,7 @@ func decodeDreamsEventZone(block []byte, address uint32, bounds DreamsZoneBounds
 	return event, nil
 }
 
-func readDreamsTargets(block []byte, groupPointer uint32, lamps map[uint32]DreamsLampRef) ([]DreamsTargetZone, error) {
+func readDreamsTargets(block []byte, groupPointer uint32, lamps map[uint32]DreamsLampRef, offShift uint32, layerSize int) ([]DreamsTargetZone, error) {
 	head, err := dreamsTableRecord(block, groupPointer, 4)
 	if err != nil {
 		return nil, err
@@ -196,9 +197,17 @@ func readDreamsTargets(block []byte, groupPointer uint32, lamps map[uint32]Dream
 		if err != nil {
 			return nil, err
 		}
-		targets = append(targets, DreamsTargetZone{
+		target := DreamsTargetZone{
 			DreamsZoneBounds: rect, Kind: rec[0], Lamp: dreamsLampRef(lamps, be.Uint32(rec[2:])),
-		})
+		}
+		switch target.Kind & 0x7f {
+		case 1, 8:
+			target.CollisionReset, err = readDreamsCollisionDescriptor(block, addr, offShift, layerSize)
+			if err != nil {
+				return nil, fmt.Errorf("target reset at (%d,%d): %w", rect.Left, rect.Top, err)
+			}
+		}
+		targets = append(targets, target)
 		addr = be.Uint32(rec[6:])
 	}
 	return targets, nil

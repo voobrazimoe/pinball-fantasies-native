@@ -57,7 +57,8 @@ velocities. Kind-20 ball zones that link to collision writes carry the
 selected replacement bytes, starting offset and width in the zone's
 collision layer. Each successive replacement row advances by 40 bytes
 through its interleaved planes. The importer does not run the associated
-commands.
+commands. The target records of kinds 1 and 8 also carry the collision
+replacement used when resetting the target group.
 
 ## Comparing original media locally
 
