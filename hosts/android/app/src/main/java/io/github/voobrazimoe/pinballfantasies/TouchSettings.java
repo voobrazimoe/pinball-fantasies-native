@@ -27,7 +27,7 @@ final class TouchSettings {
             case 1: return 0xff3c3352; // Party Land: dusk violet
             case 2: return 0xff523232; // Speed Devils: brick red
             case 3: return 0xff2e3c56; // Billion Dollar Gameshow: studio blue
-            case 4: return 0xff364838; // Stones 'N Bones: moss
+            case 4: return 0xff3a503c; // Stones 'N Bones: moss
             default: return 0xff000000;
         }
     }
