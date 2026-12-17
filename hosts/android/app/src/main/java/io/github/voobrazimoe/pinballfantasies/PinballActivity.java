@@ -44,7 +44,7 @@ public final class PinballActivity extends GameActivity {
     private ControlOverlay overlay;
     private HardwareKeyboard keyboard;
     private AndroidGamepad gamepad;
-    private boolean gamepadEngineReady;
+    private boolean gamepadEngineReady, gamepadUsed, revealing;
     private android.hardware.SensorManager sensors;
     private android.hardware.Sensor accelerometer;
     private final ShakeDetector shakeDetector=new ShakeDetector();
@@ -107,7 +107,7 @@ public final class PinballActivity extends GameActivity {
         boolean loaded = nativeHasEngine(session);
         if(loaded && !gamepadEngineReady && gamepad!=null) gamepad.synchronize();
         gamepadEngineReady=loaded;
-        firstRun.present(loaded, importBusy, keyboardPresent, menu, overlay);
+        firstRun.present(loaded, importBusy, keyboardPresent || gamepadUsed, menu, overlay);
         controls.enabled = resumed && focused && loaded;
     }
     private void status(String event, String message) {
@@ -237,7 +237,7 @@ public final class PinballActivity extends GameActivity {
         android.os.Handler inputHandler = new android.os.Handler(getMainLooper());
         controls = new Controls((kind,a,b) -> nativeInput(session,kind,a,b),
                 (milliseconds,release) -> inputHandler.postDelayed(release,milliseconds));
-        gamepad = new AndroidGamepad(this,(kind,a,b) -> nativeInput(session,kind,a,b));
+        gamepad = new AndroidGamepad(this,(kind,a,b) -> nativeInput(session,kind,a,b),this::gamepadUsed);
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { if (!menu.dismiss()) controls.tap(1); }
         });
@@ -366,6 +366,29 @@ public final class PinballActivity extends GameActivity {
                 controls.key(event.getKeyCode(),event.getAction()==android.view.KeyEvent.ACTION_DOWN,
                              event.getRepeatCount())) return true;
         return super.dispatchKeyEvent(event);
+    }
+    // Touch controls step aside while a gamepad is in use, like with a hardware keyboard,
+    // and come back on disconnect or on the next touch. Last input wins.
+    private void gamepadUsed(boolean used) {
+        if (used==gamepadUsed) return;
+        gamepadUsed=used;
+        if (used && controls!=null) controls.cancel();
+        if (used && menu!=null) menu.dismiss();
+        updateImportUi();
+    }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        int action=event.getActionMasked();
+        if (action==android.view.MotionEvent.ACTION_DOWN && gamepadUsed) {
+            // The touch that brings the controls back only reveals them: no flip or nudge.
+            revealing=overlay!=null && !keyboardPresent && nativeHasEngine(session);
+            gamepadUsed=false; updateImportUi();
+        }
+        if (revealing) {
+            if (action==android.view.MotionEvent.ACTION_UP || action==android.view.MotionEvent.ACTION_CANCEL)
+                revealing=false;
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
     }
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
         if (gamepad!=null && gamepad.motion(event)) return true;

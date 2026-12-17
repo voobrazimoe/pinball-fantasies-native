@@ -9,13 +9,17 @@ public final class GamepadButtonsTest {
                 || GamepadButtons.family(0x057e,"Pro Controller")!=3
                 || GamepadButtons.family(0,"Unknown")!=0) throw new AssertionError("controller family");
         int[][] mappings={{96,0},{97,1},{99,2},{100,3},{109,4},{110,5},{108,6},
-                {102,7},{103,8},{104,9},{105,10},{19,11},{20,12},{21,13},{22,14},{106,15},{107,16}};
+                {106,7},{107,8},{102,9},{103,10},{19,11},{20,12},{21,13},{22,14},{104,15},{105,16}};
         for(int[] mapping:mappings) if(GamepadButtons.button(mapping[0])!=mapping[1])
             throw new AssertionError("Android button identity: "+mapping[0]);
         for(int key:new int[]{4,29,62,66,111,131,160}) if(GamepadButtons.button(key)!=-1)
             throw new AssertionError("Keyboard key classified as gamepad: "+key);
         if(GamepadButtons.trigger(-1)!=0 || GamepadButtons.trigger(2)!=32767
                 || GamepadButtons.trigger(.5f)!=16384) throw new AssertionError("trigger normalization");
+        if(!GamepadButtons.pressed(0,1) || GamepadButtons.pressed(0,0)
+                || !GamepadButtons.pressed(1,8000) || GamepadButtons.pressed(1,7999)
+                || GamepadButtons.pressed(2,1) || GamepadButtons.pressed(4,2))
+            throw new AssertionError("gamepad press detection for touch UI hiding");
         System.out.println("PASS: Android gamepad button identities and normalized triggers");
     }
 }

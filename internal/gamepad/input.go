@@ -79,6 +79,13 @@ func (p *Input) Controls() gameplay.Controls {
 	return gameplay.Controls{Left: p.held[LeftShoulder] || p.held[leftTrigger], Right: p.held[RightShoulder] || p.held[rightTrigger], Down: p.held[X], Tilt: p.held[Y]}
 }
 
+// Trigger hysteresis on the 0-32767 axis. A quarter pull flips: at half travel,
+// long Xbox triggers felt laggy. The gap still keeps noise from chattering.
+const (
+	triggerOn  = 8000
+	triggerOff = 5000
+)
+
 // Axis accepts SDL's normalized trigger axes (4/5). Hysteresis prevents noise
 // around the threshold from producing flipper chatter.
 func (p *Input) Axis(axis, value int) frontend.Input {
@@ -89,9 +96,9 @@ func (p *Input) Axis(axis, value int) frontend.Input {
 		return frontend.Input{}
 	}
 	down := p.buttons[button]
-	if value >= 16000 {
+	if value >= triggerOn {
 		down = true
-	} else if value <= 12000 {
+	} else if value <= triggerOff {
 		down = false
 	}
 	return p.Button(button, down)

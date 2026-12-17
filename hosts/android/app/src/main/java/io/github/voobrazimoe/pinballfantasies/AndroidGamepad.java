@@ -8,12 +8,16 @@ import android.view.MotionEvent;
 
 // Device identity and native event decoding only; modes/actions live in Go.
 final class AndroidGamepad implements InputManager.InputDeviceListener {
+    /** Last-input-wins hint for the touch UI: true on connect or a press, false on disconnect. */
+    interface Presence { void accept(boolean used); }
     private final InputManager manager;
     private final Controls.Sink sink;
+    private final Presence presence;
     private int active=-1;
     private int physical;
-    AndroidGamepad(Context context,Controls.Sink sink) {
-        this.sink=sink;
+    private boolean connected;
+    AndroidGamepad(Context context,Controls.Sink sink,Presence presence) {
+        this.sink=sink; this.presence=presence;
         manager=(InputManager)context.getSystemService(Context.INPUT_SERVICE);
         manager.registerInputDeviceListener(this,new android.os.Handler(context.getMainLooper()));
         refresh();
@@ -22,15 +26,28 @@ final class AndroidGamepad implements InputManager.InputDeviceListener {
         return device!=null && ((device.getSources() & InputDevice.SOURCE_GAMEPAD)==InputDevice.SOURCE_GAMEPAD
                 || (device.getSources() & InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK);
     }
+    // Every engine call takes the engine lock the render thread holds while it
+    // draws. A pad streams motion events (stick noise, ~125 Hz over Bluetooth),
+    // so forward only state edges: resending unchanged hats and triggers queued
+    // the UI thread behind the lock and delayed real button presses.
     private void send(int kind,int a,int b) {
-        if(kind==0) physical=b!=0?physical|(1<<a):physical&~(1<<a);
+        if(kind==0) {
+            int bit=1<<a;
+            if(((physical&bit)!=0)==(b!=0)) return;
+            physical=b!=0?physical|bit:physical&~bit;
+        }
         if(kind==1) {
             int bit=1<<(a==4?15:16);
-            if(b>=16000) physical|=bit;
-            else if(b<=12000) physical&=~bit;
+            boolean on=(physical&bit)!=0;
+            if(b>=GamepadButtons.TRIGGER_ON) on=true;
+            else if(b<=GamepadButtons.TRIGGER_OFF) on=false;
+            if(on==((physical&bit)!=0)) return;
+            physical=on?physical|bit:physical&~bit;
+            b=on?32767:0;
         }
         if(kind==3) physical=0;
         sink.send(6+kind,a,b);
+        if(GamepadButtons.pressed(kind,b)) presence.accept(true);
     }
     void refresh() {
         if(active>=0 && qualifies(manager.getInputDevice(active))) return;
@@ -38,6 +55,9 @@ final class AndroidGamepad implements InputManager.InputDeviceListener {
         for(int id:manager.getInputDeviceIds()) if(qualifies(manager.getInputDevice(id))) {
             active=id;send(2,0,0);sendFamily();break;
         }
+        // Report connection edges only: a battery or config change on the same pad must not
+        // hide touch controls the player just brought back.
+        if(connected!=(active>=0)) {connected=active>=0; presence.accept(connected);}
     }
     void sendFamily() {
         InputDevice device=manager.getInputDevice(active);

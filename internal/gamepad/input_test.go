@@ -26,13 +26,13 @@ func TestPlungerTapAndDuplicate(t *testing.T) {
 func TestTriggerHysteresisAndAliases(t *testing.T) {
 	p := New()
 	p.Mode(frontend.Playing)
-	p.Axis(4, 16000)
+	p.Axis(4, 8000)
 	p.Button(LeftShoulder, true)
-	p.Axis(4, 14000)
+	p.Axis(4, 6000)
 	if !p.Controls().Left {
 		t.Fatal("threshold chatter")
 	}
-	p.Axis(4, 12000)
+	p.Axis(4, 5000)
 	if !p.Controls().Left {
 		t.Fatal("trigger released shoulder")
 	}
