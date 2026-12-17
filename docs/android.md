@@ -259,6 +259,9 @@ its cached frame, but no engine input/advance/frame calls occur. Rotation and EG
 only replace graphics resources; they neither destroy the engine nor reset
 source/table/player state. A brief surface gap while otherwise active is caught
 up by the Runner at the next presentation. Process restart uses A2 bootstrap.
+If Android ends the process while a game is suspended, the suspend snapshot that
+`pf_engine_suspend` wrote in `State/` brings that game back, paused, at the next
+launch; see Suspended game in [architecture](architecture.md).
 A5 extends this lifecycle with the independent output-focus policy described below.
 
 ### Real frame upload

@@ -1,6 +1,9 @@
 package modplayer
 
-import "math"
+import (
+	"math"
+	"sync/atomic"
+)
 
 const (
 	Channels      = 2
@@ -226,6 +229,10 @@ func (p *Player) SoundEffect(e Effect) bool {
 // centered on their existing voice; each output channel clips independently.
 func (p *Player) Render(frames int) []byte {
 	out := make([]byte, frames*BytesPerFrame)
+	if quiet.Load() {
+		p.advance(frames)
+		return out
+	}
 	for f := 0; f < frames; f++ {
 		if !p.started {
 			p.row()
@@ -363,4 +370,68 @@ func (p *Player) next() int {
 func (p *Player) VoiceState(i int) (sample, period int, phase uint64) {
 	v := &p.Voices[i]
 	return v.sample, v.period, v.phase
+}
+
+// quiet makes every Render advance its player without mixing, returning
+// silence. A game replaying its own input to restore a suspended session uses
+// it: the player ends in exactly the state the mixing loop would leave.
+var quiet atomic.Bool
+
+// Silence turns silent rendering on or off for all players.
+func Silence(on bool) { quiet.Store(on) }
+
+// advance is Render's state progression without the mixing arithmetic. It
+// moves each voice to the next tracker tick in one step, wrapping or ending
+// samples where the mixing loop would.
+func (p *Player) advance(frames int) {
+	for frames > 0 {
+		if !p.started {
+			p.row()
+			p.started = true
+		}
+		if p.tickFrames == 0 {
+			p.tickFrames = Rate / 50
+		}
+		n := min(frames, p.tickFrames)
+		for i := range p.Voices {
+			p.Voices[i].skip(p.Module, n)
+		}
+		frames -= n
+		p.Frames += uint64(n)
+		p.tickFrames -= n
+		if p.tickFrames == 0 {
+			p.boundary()
+		}
+	}
+}
+
+// skip advances one voice by n output frames, as n mixing frames would.
+func (v *voice) skip(m *Module, n int) {
+	for n > 0 {
+		if v.sample <= 0 || v.step == 0 {
+			return
+		}
+		s := &m.Samples[v.sample-1]
+		index := int(v.phase >> 32)
+		end := len(s.PCM)
+		if s.LoopLength > 2 {
+			end = s.LoopStart + s.LoopLength
+		}
+		if index >= end {
+			if s.LoopLength <= 2 {
+				v.step = 0
+				return
+			}
+			index = s.LoopStart + (index-s.LoopStart)%s.LoopLength
+			v.phase = uint64(index)<<32 | v.phase&0xffffffff
+		}
+		// Frames that start before the sample end each add one step.
+		limit := uint64(end) << 32
+		k := (limit - v.phase + v.step - 1) / v.step
+		if k > uint64(n) {
+			k = uint64(n)
+		}
+		v.phase += v.step * k
+		n -= int(k)
+	}
 }
