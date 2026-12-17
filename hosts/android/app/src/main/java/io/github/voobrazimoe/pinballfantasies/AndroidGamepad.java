@@ -26,12 +26,24 @@ final class AndroidGamepad implements InputManager.InputDeviceListener {
         return device!=null && ((device.getSources() & InputDevice.SOURCE_GAMEPAD)==InputDevice.SOURCE_GAMEPAD
                 || (device.getSources() & InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK);
     }
+    // Every engine call takes the engine lock the render thread holds while it
+    // draws. A pad streams motion events (stick noise, ~125 Hz over Bluetooth),
+    // so forward only state edges: resending unchanged hats and triggers queued
+    // the UI thread behind the lock and delayed real button presses.
     private void send(int kind,int a,int b) {
-        if(kind==0) physical=b!=0?physical|(1<<a):physical&~(1<<a);
+        if(kind==0) {
+            int bit=1<<a;
+            if(((physical&bit)!=0)==(b!=0)) return;
+            physical=b!=0?physical|bit:physical&~bit;
+        }
         if(kind==1) {
             int bit=1<<(a==4?15:16);
-            if(b>=16000) physical|=bit;
-            else if(b<=12000) physical&=~bit;
+            boolean on=(physical&bit)!=0;
+            if(b>=GamepadButtons.TRIGGER_ON) on=true;
+            else if(b<=GamepadButtons.TRIGGER_OFF) on=false;
+            if(on==((physical&bit)!=0)) return;
+            physical=on?physical|bit:physical&~bit;
+            b=on?32767:0;
         }
         if(kind==3) physical=0;
         sink.send(6+kind,a,b);
