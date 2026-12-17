@@ -15,16 +15,21 @@ final class InteractionGeometry {
         this(w,h,l,t,r,b,density,viewport,383);
     }
     InteractionGeometry(float w,float h,float l,float t,float r,float b,float density,Rect viewport,int sourceHeight) {
+        this(w,h,l,t,r,b,density,viewport,sourceHeight,1);
+    }
+    /** zoneScale is the player's S/M/L preset; the same rectangles are drawn and hit-tested. */
+    InteractionGeometry(float w,float h,float l,float t,float r,float b,float density,Rect viewport,int sourceHeight,float zoneScale) {
         safe=new Rect(l,t,w-r,h-b);
         frame=new Rect(Math.max(l,viewport.left),Math.max(t,viewport.top),
                 Math.min(w-r,viewport.right),Math.min(h-b,viewport.bottom));
         float gap=8*density, guard=24*density;
-        float zoneHeight=Math.min(safe.height()*.30f,160*density);
-        float zoneWidth=Math.min(safe.width()*.46f,200*density);
+        float k=zoneScale;
+        float zoneHeight=Math.min(Math.min(safe.height()*.30f,160*density)*k,safe.height()*.38f);
+        float zoneWidth=Math.min(safe.width()*.46f,200*density)*k;
         // On wide displays extend into side letterboxes, while keeping a thumb-sized cap.
         if(w>h) zoneWidth=Math.min(safe.width()*.40f,
-                Math.max(160*density,Math.max(frame.left-l,w-r-frame.right)+48*density));
-        zoneWidth=Math.min(zoneWidth,240*density);
+                Math.max(160*density,Math.max(frame.left-l,w-r-frame.right)+48*density))*k;
+        zoneWidth=Math.min(Math.min(zoneWidth,240*density*k),safe.width()*.48f);
         left=new Rect(l,safe.bottom-zoneHeight,l+zoneWidth,safe.bottom);
         right=new Rect(safe.right-zoneWidth,safe.bottom-zoneHeight,safe.right,safe.bottom);
         leftGuard=new Rect(l,Math.max(t,left.top-guard),Math.min(safe.right,left.right+guard),safe.bottom);

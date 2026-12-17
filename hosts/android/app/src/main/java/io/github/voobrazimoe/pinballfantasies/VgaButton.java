@@ -19,6 +19,19 @@ final class VgaButton extends android.widget.Button {
     /** Text drawn instead of the semantic label, e.g. a glyph for an icon-only key. */
     String glyph;
     boolean pulse;
+    /** Keys that share one text size and keep their label on one line, e.g. the rows of the utility menu. */
+    Group group;
+    static final class Group {
+        private int scale=Integer.MAX_VALUE;
+        private final java.util.ArrayList<VgaButton> members=new java.util.ArrayList<>();
+        void add(VgaButton b) { members.add(b); b.group=this; }
+        /** The smallest fitted size wins; members drawn larger redraw at it. */
+        private void offer(int fitted) {
+            if(fitted>=scale) return;
+            scale=fitted;
+            for(VgaButton b:members) b.invalidate();
+        }
+    }
 
     VgaButton(Context context,String label,int style) {
         super(context);
@@ -65,6 +78,7 @@ final class VgaButton extends android.widget.Button {
         String label=PixelFont.normalize(glyph!=null ? glyph : getText().toString());
         String key=hint==null ? null : PixelFont.normalize(hint);
         int scale=PixelFont.scale(Math.min(16*d,(bottom-top)*.5f));
+        if(group!=null) scale=Math.min(scale,group.scale);
         // The key chip and the label shrink together, so a narrow key keeps both readable.
         List<String> lines;
         float textLeft;
@@ -73,10 +87,12 @@ final class VgaButton extends android.widget.Button {
             int columns=(int)Math.floor((right-textLeft)/(PixelFont.CELL*scale));
             lines=PixelFont.wrap(label,columns);
             float textHeight=lines.size()*PixelFont.CELL*scale+(lines.size()-1)*3*scale;
-            boolean fits=columns>0 && textHeight<=bottom-top && longestWord(label)<=columns;
+            boolean fits=columns>0 && textHeight<=bottom-top && longestWord(label)<=columns
+                    && (group==null || lines.size()==1);
             if(fits || scale==1) break;
             scale--;
         }
+        if(group!=null) group.offer(scale);
         if(key!=null) {
             int ks=scale;
             float kw=PixelFont.width(key,ks)+4*ks, kh=PixelFont.CELL*ks+4*ks;

@@ -13,6 +13,7 @@ import android.view.animation.OvershootInterpolator;
 final class ControlOverlay extends View {
     private final Controls controls;
     SemanticUi state;
+    TouchSettings settings=new TouchSettings();
     private final Paint paint = new Paint();
     private final int[] viewport=new int[8];
     void viewport(int[] bounds) {
@@ -29,6 +30,8 @@ final class ControlOverlay extends View {
         safeLeft=left; safeTop=top; safeRight=right; safeBottom=bottom;
         updateGeometry();
     }
+    /** Re-measures the touch rectangles after a zone size change. */
+    void refresh() { if (getWidth()>0) updateGeometry(); else invalidate(); }
     private void updateGeometry() {
         controls.geometry(getWidth(),getHeight(),safeLeft,safeTop,safeRight,safeBottom,
                 ViewConfiguration.get(getContext()).getScaledTouchSlop(),ViewConfiguration.getLongPressTimeout(),
@@ -62,12 +65,21 @@ final class ControlOverlay extends View {
             }
             if (animated()) postInvalidateDelayed(BLINK_MS-now%BLINK_MS);
         }
-        if (!controls.gameplay || controls.layout==null) return;
+        if (sideFill()) {
+            // Muted table colour in the landscape side letterboxes, under everything else.
+            InteractionGeometry.Rect f=frameBounds();
+            if (f.width()>0) {
+                paint.setColor(TouchSettings.sideColour(state.table));
+                if (f.left>0) canvas.drawRect(0,0,f.left,getHeight(),paint);
+                if (f.right<getWidth()) canvas.drawRect(f.right,0,getWidth(),getHeight(),paint);
+            }
+        }
+        if ((!controls.gameplay && !controls.preview) || controls.layout==null) return;
         for(int control:new int[]{Controls.LEFT,Controls.RIGHT}) {
             InteractionGeometry.Rect r=controls.region(control);
             // A constant faint wash: pressing never changes it, so the zones don't flash during play.
-            paint.setColor(0x1af3b245); canvas.drawRect(r.left,r.top,r.right,r.bottom,paint);
-            paint.setColor(0x73f3b245);
+            paint.setColor(settings.alpha(0x1a)<<24|0xf3b245); canvas.drawRect(r.left,r.top,r.right,r.bottom,paint);
+            paint.setColor(settings.alpha(0x73)<<24|0xf3b245);
             float inset=10*d, arm=Math.min(22*d,r.width()/4), line=Math.max(2*u,Math.round(3*d));
             canvas.drawRect(r.left+inset,r.top+inset,r.left+inset+arm,r.top+inset+line,paint);
             canvas.drawRect(r.left+inset,r.top+inset,r.left+inset+line,r.top+inset+arm,paint);
@@ -77,7 +89,7 @@ final class ControlOverlay extends View {
             int big=2*s;
             PixelFont.draw(canvas,letter,Math.round(r.cx()-PixelFont.CELL*big/2f),Math.round(r.cy()-PixelFont.CELL*big/2f),big,paint);
         }
-        if (!controls.plungerAvailable) { wasPulling=false; return; }
+        if (!controls.gameplay || !controls.plungerAvailable) { wasPulling=false; return; }
         InteractionGeometry.Rect c=controls.layout.plunger;
         Controls.Pointer p=controls.spring();
         boolean springing=spring!=null && spring.isRunning();
@@ -131,6 +143,14 @@ final class ControlOverlay extends View {
         float kw=36*d, kh=20*d;
         Vga.bevel(canvas,paint,Math.round(springX-kw/2),Math.round(knob-kh/2),Math.round(springX+kw/2),Math.round(knob+kh/2),
                 u,Vga.FACE,Vga.LIGHT,Vga.SHADE,false);
+    }
+    private boolean sideFill() {
+        if (!settings.sideFill || state==null || getWidth()<=getHeight() || state.table<1 || state.table>4) return false;
+        switch(state.mode) {
+            case SemanticUi.ATTRACT: case SemanticUi.PLAYING: case SemanticUi.PAUSED: case SemanticUi.QUESTION:
+            case SemanticUi.GAME_END: case SemanticUi.INITIALS: case SemanticUi.ENTRY_WAIT: return true;
+            default: return false;
+        }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (controls.keyboardMode) return false;

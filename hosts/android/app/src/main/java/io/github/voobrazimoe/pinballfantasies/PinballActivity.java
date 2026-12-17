@@ -256,6 +256,7 @@ public final class PinballActivity extends GameActivity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("shake_nudge",menu.shake).apply();
             syncShake();
         };
+        SettingsStore.attach(getPreferences(MODE_PRIVATE),controls,menu,overlay);
         controls.gameplay=false;
         keyboard=new HardwareKeyboard(this,present->{
             menu.keyboardMode(present);

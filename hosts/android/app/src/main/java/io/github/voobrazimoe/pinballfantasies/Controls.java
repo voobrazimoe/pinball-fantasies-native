@@ -16,6 +16,9 @@ final class Controls {
     final boolean[] keys = new boolean[256], held = new boolean[4];
     boolean enabled, keyboardMode;
     boolean gameplay=true, plungerAvailable;
+    /** Touch zone size preset; preview draws the zones while the settings sheet is open. */
+    float zoneScale=1;
+    boolean preview;
     static final int LEFT=0, RIGHT=1, PLUNGER=4, NUDGE=3, NONE=-1, PENDING=5;
     Runnable changed = () -> {};
     // Pixel coordinates supplied by the measured overlay; no device dimensions.
@@ -42,7 +45,7 @@ final class Controls {
     }
     void geometry(float width,float height,float safeLeft,float safeTop,float safeRight,float safeBottom,
                   float touchSlop,long timeout,float density,InteractionGeometry.Rect viewport,int sourceHeight) {
-        layout=new InteractionGeometry(width,height,safeLeft,safeTop,safeRight,safeBottom,density,viewport,sourceHeight);
+        layout=new InteractionGeometry(width,height,safeLeft,safeTop,safeRight,safeBottom,density,viewport,sourceHeight,zoneScale);
         slop=touchSlop; tapTimeout=timeout;
         pullTravel=Math.max(2*slop,layout.safe.height()*.25f);
     }

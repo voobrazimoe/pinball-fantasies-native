@@ -460,6 +460,25 @@ keyboard-tap feedback), so false triggers are easy to notice. Repeated jolts til
 menu's Shake on/off button (beside Music and CRT, also while paused) turns it
 off; the choice is saved. Policy tests: hosts/android/tests/ShakeDetectorTest.java.
 
+Menu layout during play: Pause, Settings → and Keyboard → share the first row;
+Music, CRT and Shake the second; master volume (− / Volume N% / +, 10% steps,
+squared gain applied in the audio callback after the engine's mix) sits right
+under Music. While paused the rows are CRT and Shake, volume, then the two links.
+
+Settings → opens a sheet under the menu tab. Opened during play it first sends
+the original P, so it is used on the paused table; it closes like the menu (tab,
+Back or a tap outside) and leaves the game paused. The sheet does not dim the
+screen and draws the flipper zones live, so every change is previewed on the
+table. Zones S / M / L scale the zone rectangles (0.75, 1, 1.25; M is the
+original size; capped at 48% of safe width and 38% of safe height). The same
+InteractionGeometry rectangles are drawn and hit-tested, and the nudge area and
+plunger corridor shrink or grow above the guards. Opacity (0-100% in 25% steps,
+50% = the original look, 0% hides the art but keeps the zones) scales only the
+zone wash, corner marks and L/R letters. In landscape the sheet also has Side
+colour on/off (off by default): a dark, muted per-table colour in the side
+letterboxes during table modes instead of black. All four values are saved in
+the Activity preferences. Policy tests: hosts/android/tests/TouchSettingsTest.java.
+
 Deterministic tests cover 1080×2400, 2400×1080, 1920×1080 and 1080×1920, safe
 insets, renderer bounds, equal selector cells, capped/no-scroll panels, region
 centers, guards, nudge counts, ownership and absolute plunger behavior. Android

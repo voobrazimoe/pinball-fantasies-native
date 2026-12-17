@@ -84,6 +84,9 @@ class PcmBuffer {
 public:
     PcmRing<> ring;
     std::atomic<bool> ready{true};
+    // Player master volume, Q16 (65536 = unity). Applied after the engine's mix,
+    // so the engine's own music/jingle choices and the source PCM stay untouched.
+    std::atomic<int32_t> gain{65536};
     void setActive(bool active) noexcept {
         auto old=state.load(std::memory_order_relaxed);
         do {
@@ -107,7 +110,11 @@ public:
         const auto epoch=current();
         ring.pull(output, frames, epoch, epoch&1);
         // A pause racing this callback silences the whole in-flight block.
-        if (current()!=epoch) std::memset(output, 0, frames*4);
+        if (current()!=epoch) { std::memset(output, 0, frames*4); return; }
+        const int32_t g=gain.load(std::memory_order_relaxed);
+        if (g>=65536) return;
+        auto* samples=static_cast<int16_t*>(output);
+        for (size_t i=0; i<frames*2; ++i) samples[i]=static_cast<int16_t>((int32_t(samples[i])*g)>>16);
     }
 };
 }

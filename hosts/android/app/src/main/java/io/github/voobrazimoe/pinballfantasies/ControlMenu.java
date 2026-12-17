@@ -41,6 +41,11 @@ final class ControlMenu extends FrameLayout {
     /** Shake the phone to nudge; the Activity owns the sensor and the saved choice. */
     boolean shake=true;
     Runnable shakeChanged=()->{};
+    /** Zone size, overlay opacity, master volume and side colour; SettingsStore saves and applies them. */
+    final TouchSettings settings=new TouchSettings();
+    Runnable settingsChanged=()->{};
+    /** The Settings sheet: opened from the menu, it pauses play and previews the zones on the still table. */
+    private boolean tuning;
     ControlMenu(Context context, Controls controls) {
         super(context); this.controls=controls;
         sheet=new VgaPanel(context);
@@ -68,7 +73,7 @@ final class ControlMenu extends FrameLayout {
         });
         setClipChildren(true); rebuild();
     }
-    private boolean modal() { return opened || advanced; }
+    private boolean modal() { return opened || advanced || tuning; }
     private static boolean hit(View v,MotionEvent e) {
         return v.getVisibility()==VISIBLE && e.getX()>=v.getLeft() && e.getX()<v.getRight() && e.getY()>=v.getTop() && e.getY()<v.getBottom();
     }
@@ -86,7 +91,8 @@ final class ControlMenu extends FrameLayout {
         super.dispatchDraw(canvas);
     }
     private void fadeScrim() {
-        float target=modal() ? 1 : 0;
+        // The Settings sheet leaves the table undimmed, so the zone preview shows its true strength.
+        float target=opened || advanced ? 1 : 0;
         if(fade!=null) fade.cancel();
         if(dim==target) return;
         fade=android.animation.ValueAnimator.ofFloat(dim,target);
@@ -94,7 +100,8 @@ final class ControlMenu extends FrameLayout {
         fade.addUpdateListener(a->{ dim=(float)a.getAnimatedValue(); invalidate(); });
         fade.start();
     }
-    private void toggle() { controls.cancel(); opened=!opened; advanced=false; rebuild(); }
+    private void toggle() { controls.cancel(); opened=!opened; advanced=false; tune(false); rebuild(); }
+    private void tune(boolean on) { tuning=on; controls.preview=on; controls.changed.run(); }
     private final int[] viewport=new int[8];
     void viewport(int[] bounds) {
         if(java.util.Arrays.equals(viewport,bounds)) return;
@@ -103,21 +110,24 @@ final class ControlMenu extends FrameLayout {
     void keyboardMode(boolean present) {
         if(controls.keyboardMode==present) return;
         controls.keyboardMode(present);
-        opened=advanced=false;
+        opened=advanced=false; tune(false);
         setVisibility(present ? GONE : VISIBLE);
         rebuild();
     }
     private int dp(int value) { return Math.round(value*getResources().getDisplayMetrics().density); }
     boolean dismiss() {
-        if (!opened && !advanced) return false;
-        opened=advanced=false; rebuild(); return true;
+        if (!modal()) return false;
+        opened=advanced=false; tune(false); rebuild(); return true;
     }
     void snapshot(int mode,int table,int flags) {
+        int before=state.mode;
         if (!state.update(mode,table,flags)) return;
+        // Settings stay open across the pause they asked for, and close once play resumes.
+        boolean keep=tuning && (state.mode==SemanticUi.PAUSED || (state.mode==SemanticUi.PLAYING && before==SemanticUi.PLAYING));
         boolean playing=state.gameplay();
         if (controls.gameplay!=playing || (controls.plungerAvailable && !state.plunger())) controls.cancel();
-        controls.gameplay=playing; controls.plungerAvailable=state.plunger(); controls.changed.run();
-        opened=advanced=false; rebuild();
+        controls.gameplay=playing; controls.plungerAvailable=state.plunger();
+        opened=advanced=false; tune(keep); rebuild();
     }
     private VgaButton button(LinearLayout row,String label,Runnable action) { return button(row,label,1,action); }
     // Every key keeps half a gap on each side, so equal weights give equal keys even beside spacers.
@@ -164,6 +174,7 @@ final class ControlMenu extends FrameLayout {
     private void title() {
         sheet.framed(selector==null);
         if(advanced) sheet.title("Keyboard",null);
+        else if(tuning) sheet.title("Settings",null);
         else if(opened) {
             if(state.mode==SemanticUi.PLAYING || state.mode==SemanticUi.ATTRACT) sheet.title(tableName(),null);
             else sheet.title("Menu",null);
@@ -186,7 +197,7 @@ final class ControlMenu extends FrameLayout {
     private boolean wantSide() {
         boolean panel=state.mode==SemanticUi.ATTRACT || state.mode==SemanticUi.OPTIONS
                 || state.mode==SemanticUi.PAUSED || state.mode==SemanticUi.QUESTION;
-        return panel && !opened && !advanced && sideRoom()>=dp(120);
+        return panel && !modal() && sideRoom()>=dp(120);
     }
     private void rebuild() {
         side=wantSide();
@@ -197,7 +208,8 @@ final class ControlMenu extends FrameLayout {
         content.setPadding(dp(8)-gap()/2,dp(8),dp(8)-gap()/2,dp(8));
         if(scrollable) { ScrollView scroll=new ScrollView(getContext()); scroll.addView(content); sheet.addView(scroll); }
         else sheet.addView(content);
-        if (opened || advanced) {
+        if (tuning) tuning(content);
+        else if (opened || advanced) {
             if (advanced) {
                 // Rows of four keys; Space spans two and the tab or a tap outside closes the board.
                 String[][] rows={{"Enter","Esc","Space"},{"P","M","Y","N"},{"↑","↓","←","→"}};
@@ -214,20 +226,29 @@ final class ControlMenu extends FrameLayout {
                 }}
                 letters(content);
             } else {
-                // Music, CRT and Shake share a row to keep the menu clear of the flipper zones.
-                LinearLayout shared=null;
+                // Pause shares a row with the two sheet links, and Music, CRT and Shake share the next, with volume right under
+                // Music: three rows keep the menu clear of the flipper zones even in landscape.
+                LinearLayout shared=null, links=null;
+                VgaButton.Group sizes=new VgaButton.Group();
                 for(String label:state.utilities()) {
+                    if(label.equals("Volume")) { volume(content); continue; }
                     boolean toggle=label.equals("Music") || label.equals("CRT") || label.equals("Shake");
-                    LinearLayout actions=toggle && shared!=null ? shared : row(content);
+                    boolean link=label.equals("Pause") || label.equals("Settings") || label.equals("Advanced keyboard");
+                    LinearLayout actions=toggle && shared!=null ? shared : link && links!=null ? links : row(content);
                     if(toggle) shared=actions;
+                    if(link) links=actions;
                     String text=label.equals("Shake") ? (shake ? "Shake on" : "Shake off") : label;
                     VgaButton b=button(actions,text,()->{
                         if(label.equals("Advanced keyboard")) {advanced=true; opened=false; rebuild();}
+                        else if(label.equals("Settings")) openSettings();
                         else if(label.equals("Shake")) {shake=!shake; shakeChanged.run(); rebuild();}
                         else action(label);
                     });
                     if(label.equals("Shake")) b.setContentDescription(shake ? "Shake to nudge: on" : "Shake to nudge: off");
-                    if(label.equals("Advanced keyboard")) b.glyph="Keyboard →";
+                    // One text size and one line for every key of the list; short labels keep it large.
+                    sizes.add(b);
+                    if(label.equals("Advanced keyboard")) { b.glyph="Keyboard"; b.hint=null; }
+                    if(label.equals("Settings")) b.glyph="Settings";
                 }
             }
         } else if(state.mode==SemanticUi.SELECTOR || state.mode==SemanticUi.SELECTOR_TEXT) {
@@ -267,15 +288,59 @@ final class ControlMenu extends FrameLayout {
         title();
         tab.glyph=modal() ? "▲" : "▼"; tab.invalidate();
         fadeScrim();
-        sheet.setVisibility((state.controllerHints() && !opened && !advanced)
+        sheet.setVisibility((state.controllerHints() && !modal())
                 || (selector==null && content.getChildCount()==0) ? GONE : VISIBLE);
         lower.setVisibility(lowerContent==null ? GONE : VISIBLE);
         // The selector's text pages keep the same cards, so they do not replay the entrance.
         int mode=state.mode==SemanticUi.SELECTOR_TEXT ? SemanticUi.SELECTOR : state.mode;
-        String key=mode+(opened?"o":"")+(advanced?"a":"");
+        String key=mode+(opened?"o":"")+(advanced?"a":"")+(tuning?"t":"");
         enter=sheet.getVisibility()==VISIBLE && !key.equals(shown);
         shown=sheet.getVisibility()==VISIBLE ? key : "";
         place();
+    }
+    private void openSettings() {
+        // Settings are made from pause: during play the sheet asks for the original P pause first.
+        if(state.mode==SemanticUi.PLAYING) controls.tap(state.code("Pause"));
+        opened=false; tune(true); rebuild();
+    }
+    private void changed() { settingsChanged.run(); rebuild(); }
+    /** − / read-out / + on one row; the read-out takes the middle two key widths. */
+    private void stepper(LinearLayout parent,String text,String less,String more,Runnable down,Runnable up) {
+        LinearLayout r=row(parent);
+        button(r,"−",()->{down.run(); changed();}).setContentDescription(less);
+        Readout readout=new Readout(getContext(),text);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,2);
+        lp.leftMargin=lp.rightMargin=gap()/2;
+        r.addView(readout,lp);
+        button(r,"+",()->{up.run(); changed();}).setContentDescription(more);
+    }
+    private void volume(LinearLayout content) {
+        stepper(content,"Volume "+settings.volume+"%","Quieter","Louder",()->settings.volume(-1),()->settings.volume(1));
+    }
+    private void tuning(LinearLayout content) {
+        LinearLayout sizes=row(content);
+        Readout label=new Readout(getContext(),"Zones");
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1.5f);
+        lp.leftMargin=lp.rightMargin=gap()/2;
+        sizes.addView(label,lp);
+        for(int i=0;i<TouchSettings.SIZES.length;i++) {
+            final int size=i;
+            VgaButton b=new VgaButton(getContext(),TouchSettings.SIZES[i],
+                    settings.zoneSize==i ? VgaButton.PRIMARY : VgaButton.PANEL);
+            b.glyph=TouchSettings.SIZES[i].substring(0,1);
+            b.setContentDescription("Touch zones "+TouchSettings.SIZES[i].toLowerCase()+(settings.zoneSize==i ? ", selected" : ""));
+            LinearLayout.LayoutParams blp=new LinearLayout.LayoutParams(0,-1,1);
+            blp.leftMargin=blp.rightMargin=gap()/2;
+            sizes.addView(b,blp);
+            b.setOnClickListener(v->{ settings.zoneSize(size); changed(); });
+        }
+        stepper(content,"Opacity "+settings.opacity+"%","Fainter zones","Brighter zones",
+                ()->settings.opacity(-1),()->settings.opacity(1));
+        if(getWidth()>getHeight()) {
+            VgaButton fill=button(row(content),settings.sideFill ? "Side colour on" : "Side colour off",
+                    ()->{ settings.sideFill=!settings.sideFill; changed(); });
+            fill.setContentDescription(settings.sideFill ? "Table colour beside the screen: on" : "Table colour beside the screen: off");
+        }
     }
     private void letters(LinearLayout content) {
         // A ten-column grid: the shorter rows are centred with spacers so every letter key is the same size.
@@ -323,7 +388,7 @@ final class ControlMenu extends FrameLayout {
         InteractionGeometry.Rect iconBounds=InteractionGeometry.mobileMenu(
                 new InteractionGeometry.Rect(safeLeft,safeTop,getWidth()-safeRight,getHeight()-safeBottom),frame,viewport[7],d);
         int width=Math.round(grid.bounds.width());
-        if(opened) {
+        if(opened || tuning) {
             // The utility list is narrow; re-measure it at its own width.
             width=Math.min(width,dp(280));
             content.measure(MeasureSpec.makeMeasureSpec(width-padX,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
@@ -338,12 +403,12 @@ final class ControlMenu extends FrameLayout {
         }
         int x=Math.round(grid.bounds.left);
         if(side) x=Math.round(frame.right+(getWidth()-safeRight-frame.right-width)/2f);
-        if(opened) x=Math.round(Math.max(safeLeft,Math.min(iconBounds.right-width,getWidth()-safeRight-width)));
+        if(opened || tuning) x=Math.round(Math.max(safeLeft,Math.min(iconBounds.right-width,getWidth()-safeRight-width)));
         int end=getHeight()-safeBottom;
         if(controls.gameplay && !scrollable && controls.layout!=null)
             end=Math.round(Math.min(controls.layout.leftGuard.top,controls.layout.rightGuard.top));
         InteractionGeometry.Rect safe=new InteractionGeometry.Rect(safeLeft,safeTop,getWidth()-safeRight,end);
-        boolean contextual=!opened && !advanced && (state.mode==SemanticUi.SELECTOR || state.mode==SemanticUi.SELECTOR_TEXT
+        boolean contextual=!modal() && (state.mode==SemanticUi.SELECTOR || state.mode==SemanticUi.SELECTOR_TEXT
                 || state.mode==SemanticUi.ATTRACT || state.mode==SemanticUi.OPTIONS || state.mode==SemanticUi.PAUSED
                 || state.mode==SemanticUi.QUESTION);
         int y;

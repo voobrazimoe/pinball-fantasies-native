@@ -203,3 +203,9 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(nativeViewport)(JNIEnv* env,jclass,
  std::lock_guard<std::mutex> guard(viewportLock);
  env->SetIntArrayRegion(bounds,0,8,renderedViewport.data());
 }
+
+// Master volume from the touch settings sheet; lock-free, read by the audio callback.
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_voobrazimoe_pinballfantasies_SettingsStore_nativeVolume(JNIEnv*, jclass, jint gain) {
+    androidAudioBuffer().gain.store(std::clamp<int32_t>(gain, 0, 65536), std::memory_order_relaxed);
+}

@@ -3,12 +3,13 @@ set -eu
 cd "$(dirname "$0")/.."
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-javac -d "$scratch" hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/InteractionGeometry.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/Controls.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/SemanticUi.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/ShakeDetector.java hosts/android/tests/ControlsTest.java hosts/android/tests/ShakeDetectorTest.java hosts/android/tests/GeometryTest.java hosts/android/tests/SemanticUiTest.java
+javac -d "$scratch" hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/InteractionGeometry.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/Controls.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/SemanticUi.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/ShakeDetector.java hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/TouchSettings.java hosts/android/tests/TouchSettingsTest.java hosts/android/tests/ControlsTest.java hosts/android/tests/ShakeDetectorTest.java hosts/android/tests/GeometryTest.java hosts/android/tests/SemanticUiTest.java
 javac -d "$scratch" hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/GamepadButtons.java hosts/android/tests/GamepadButtonsTest.java
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.GamepadButtonsTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.GeometryTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.SemanticUiTest
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.ShakeDetectorTest
+java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.TouchSettingsTest
 ${CC:-cc} -std=c11 -Wall -Wextra -Werror -Ihosts/macos -Itrilogy/hosts/macos trilogy/hosts/macos/host_logic.c hosts/android/tests/keyboard_parity.c -o "$scratch/keyboard-parity"
 "$scratch/keyboard-parity" > "$scratch/desktop-makes"
 java -cp "$scratch" io.github.voobrazimoe.pinballfantasies.ControlsTest "$scratch/desktop-makes"
