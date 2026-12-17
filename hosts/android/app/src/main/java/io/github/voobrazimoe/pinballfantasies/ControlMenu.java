@@ -229,6 +229,7 @@ final class ControlMenu extends FrameLayout {
                 // Pause shares a row with the two sheet links, and Music, CRT and Shake share the next, with volume right under
                 // Music: three rows keep the menu clear of the flipper zones even in landscape.
                 LinearLayout shared=null, links=null;
+                VgaButton.Group sizes=new VgaButton.Group();
                 for(String label:state.utilities()) {
                     if(label.equals("Volume")) { volume(content); continue; }
                     boolean toggle=label.equals("Music") || label.equals("CRT") || label.equals("Shake");
@@ -244,8 +245,10 @@ final class ControlMenu extends FrameLayout {
                         else action(label);
                     });
                     if(label.equals("Shake")) b.setContentDescription(shake ? "Shake to nudge: on" : "Shake to nudge: off");
-                    if(label.equals("Advanced keyboard")) b.glyph="Keyboard →";
-                    if(label.equals("Settings")) b.glyph="Settings →";
+                    // One text size and one line for every key of the list; short labels keep it large.
+                    sizes.add(b);
+                    if(label.equals("Advanced keyboard")) { b.glyph="Keyboard"; b.hint=null; }
+                    if(label.equals("Settings")) b.glyph="Settings";
                 }
             }
         } else if(state.mode==SemanticUi.SELECTOR || state.mode==SemanticUi.SELECTOR_TEXT) {
