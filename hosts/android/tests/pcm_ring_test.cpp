@@ -45,6 +45,21 @@ int main() {
     realtime=true; buffer.render(out,6); realtime=false;
     for(auto x:out) assert(x==0);
     assert(buffer.ring.depth()==0);
+    // Master volume scales the rendered block in place; unity leaves samples bit-exact.
+    buffer.setActive(true);
+    const int16_t loud[]={20000,-20000,32767,-32768};
+    a4::PcmBuffer::sink(&buffer,reinterpret_cast<const uint8_t*>(loud),8);
+    buffer.gain.store(32768);
+    realtime=true; buffer.render(out,2); realtime=false;
+    assert(out[0]==10000 && out[1]==-10000 && out[2]==16383 && out[3]==-16384);
+    a4::PcmBuffer::sink(&buffer,reinterpret_cast<const uint8_t*>(loud),8);
+    buffer.gain.store(0);
+    realtime=true; buffer.render(out,2); realtime=false;
+    for(int i=0;i<4;i++) assert(out[i]==0);
+    a4::PcmBuffer::sink(&buffer,reinterpret_cast<const uint8_t*>(loud),8);
+    buffer.gain.store(65536);
+    realtime=true; buffer.render(out,2); realtime=false;
+    for(int i=0;i<4;i++) assert(out[i]==loud[i]);
 
     a4::PcmRing<31> concurrent;
     constexpr int count=200000;
