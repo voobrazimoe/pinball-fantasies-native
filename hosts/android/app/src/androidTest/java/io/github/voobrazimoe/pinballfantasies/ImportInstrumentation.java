@@ -106,6 +106,19 @@ public final class ImportInstrumentation extends Instrumentation {
             int[] viewport={shape[2],safe.top,shape[0]-safe.left-safe.right,shape[1]-safe.top-safe.bottom,
                     shape[0],shape[1],320,shape[0]<shape[1]?609:240};
             menu.viewport(viewport); overlay.viewport(viewport); measure(root,shape[0],shape[1]);
+            if(shape[0]>shape[1]) {
+                // Side colour: the overlay paints the letterbox beside the frame, with and without touch controls.
+                overlay.settings.sideFill=true;
+                for(boolean hidden:new boolean[]{false,true}) {
+                    overlay.controlsHidden(hidden);
+                    android.graphics.Bitmap side=android.graphics.Bitmap.createBitmap(shape[0],shape[1],android.graphics.Bitmap.Config.ARGB_8888);
+                    overlay.draw(new android.graphics.Canvas(side));
+                    check(side.getPixel(1,shape[1]/3)==TouchSettings.sideColour(1));
+                    check(side.getPixel(shape[0]-2,shape[1]/3)==TouchSettings.sideColour(1));
+                    check(side.getPixel(shape[0]/2,shape[1]/3)==0);
+                }
+                overlay.controlsHidden(false); overlay.settings.sideFill=false;
+            }
             check(menu.menu.getTop()>=safe.top+viewport[3]*33f/viewport[7]);
             check(menu.sheet.getVisibility()==android.view.View.GONE);
             check(c.layout.safe.top==safe.top && c.labelX(Controls.RIGHT)==c.layout.right.cx());

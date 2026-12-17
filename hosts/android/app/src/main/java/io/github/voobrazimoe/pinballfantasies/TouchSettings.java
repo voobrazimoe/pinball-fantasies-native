@@ -21,13 +21,13 @@ final class TouchSettings {
     int alpha(int base) { return Math.min(255,Math.round(base*opacity/50f)); }
     /** Q16 output gain. Squared, so each step sounds about as large as the last. */
     int gain() { return Math.round(volume*volume*(UNITY_GAIN/10000f)); }
-    /** Dark, desaturated tones taken from each table's theme; black outside a table. */
+    /** Muted, desaturated tones from each table's theme, clearly lighter than black; black outside a table. */
     static int sideColour(int table) {
         switch(table) {
-            case 1: return 0xff2a1e38; // Party Land: dusk violet
-            case 2: return 0xff381d1d; // Speed Devils: oxblood
-            case 3: return 0xff1b283d; // Billion Dollar Gameshow: studio navy
-            case 4: return 0xff1f2d22; // Stones 'N Bones: moss
+            case 1: return 0xff4b3a6e; // Party Land: dusk violet
+            case 2: return 0xff6a3030; // Speed Devils: brick red
+            case 3: return 0xff2c4a78; // Billion Dollar Gameshow: studio blue
+            case 4: return 0xff3e5a40; // Stones 'N Bones: moss
             default: return 0xff000000;
         }
     }
