@@ -100,7 +100,10 @@ func run() error {
 				return e
 			}
 		}
-		r, e := frontend.LoadConfigured(*data, frontend.FileStore{Directory: directory, SeedDirectory: *data}, &settings.Store{Directory: optionsDir, SeedDirectory: *data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
+		load := func() (*frontend.Runtime, error) {
+			return frontend.LoadConfigured(*data, frontend.FileStore{Directory: directory, SeedDirectory: *data}, &settings.Store{Directory: optionsDir, SeedDirectory: *data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
+		}
+		r, e := load()
 		if e != nil {
 			return e
 		}
@@ -130,7 +133,7 @@ func run() error {
 		} else {
 			defer device.Close()
 		}
-		return platform.ShowFrontend(r, *duration, device, optionsDir)
+		return platform.ShowFrontend(r, load, *duration, device, optionsDir)
 	}
 	var frame *image.RGBA
 	path := filepath.Join(*data, "TABLE1.PRG")

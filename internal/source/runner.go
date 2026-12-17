@@ -19,6 +19,8 @@ type Runner struct {
 	input            frontend.Input
 	resumeAfterFocus bool
 	mouseFireNext    bool
+	// Journal, when set, records every input handed to the runtime.
+	Journal *Journal
 }
 
 func New(r *frontend.Runtime, now func() time.Time) *Runner {
@@ -75,7 +77,33 @@ func (r *Runner) LoseFocus() error {
 }
 func (r *Runner) pauseForFocus(close bool) error {
 	r.Runtime.PCM = nil
+	if r.Journal != nil {
+		r.Journal.Record(frontend.Input{FocusLost: true, Close: close})
+	}
 	return r.Runtime.FocusLost(close)
+}
+
+// update hands one tick's input to the runtime, recording it first.
+func (r *Runner) update(in frontend.Input) error {
+	if r.Journal != nil {
+		r.Journal.Record(in)
+	}
+	return r.Runtime.Update(in)
+}
+
+// Apply replays one recorded input exactly as Advance or LoseFocus handed it
+// to the runtime.
+func (r *Runner) Apply(in frontend.Input) error {
+	if in.FocusLost {
+		r.Runtime.PCM = nil
+		return r.Runtime.FocusLost(in.Close)
+	}
+	if err := r.Runtime.Update(in); err != nil {
+		return err
+	}
+	r.Ticks++
+	r.Done = r.Runtime.Model.Mode == frontend.Quit
+	return nil
 }
 
 func (r *Runner) Resume() {
@@ -99,7 +127,7 @@ func (r *Runner) Advance(poll func(), pcm func([]byte) error) error {
 	}
 	if r.Suspended {
 		if r.input.Close {
-			if err := r.Runtime.Update(frontend.Input{Close: true}); err != nil {
+			if err := r.update(frontend.Input{Close: true}); err != nil {
 				return err
 			}
 			r.Done = true
@@ -134,7 +162,7 @@ func (r *Runner) Advance(poll func(), pcm func([]byte) error) error {
 			if err := r.pauseForFocus(in.Close); err != nil {
 				return err
 			}
-		} else if err := r.Runtime.Update(in); err != nil {
+		} else if err := r.update(in); err != nil {
 			return err
 		}
 		if !in.FocusLost {

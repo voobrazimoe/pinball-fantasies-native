@@ -46,17 +46,25 @@ type Engine struct {
 	crt         settings.CRTMode
 	crtSeen     bool
 	musicPicks  int // the M presses already shown
+	snapshots   *snapshots
 }
 
 func Load(data, state string, ns int64) (*Engine, error) {
 	if ns < 0 || state == "" {
 		return nil, errors.New("nonnegative clock and state directory required")
 	}
-	rt, err := frontend.LoadConfigured(data, frontend.FileStore{Directory: state, SeedDirectory: data}, &settings.Store{Directory: state, SeedDirectory: data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
+	load := func() (*frontend.Runtime, error) {
+		return frontend.LoadConfigured(data, frontend.FileStore{Directory: state, SeedDirectory: data}, &settings.Store{Directory: state, SeedDirectory: data, Text: os.Getenv("RECOMPLAUNCHER_DATA") != ""})
+	}
+	rt, err := load()
 	if err != nil {
 		return nil, err
 	}
-	return New(rt, ns), nil
+	e := New(rt, ns)
+	if err := e.EnableSnapshots(state, load); err != nil {
+		return nil, err
+	}
+	return e, nil
 }
 
 // New wraps an existing authoritative runtime; desktop hosts can keep using
@@ -145,7 +153,11 @@ func (e *Engine) Suspend() error {
 	e.pad.Focus(false)
 	e.held = gameplay.Controls{}
 	e.clearMouse()
-	return e.runner.LoseFocus()
+	if err := e.runner.LoseFocus(); err != nil {
+		return err
+	}
+	e.saveSnapshot()
+	return nil
 }
 func (e *Engine) clock(ns int64) error {
 	if ns < e.last {
@@ -160,6 +172,9 @@ func (e *Engine) Resume(ns int64) error {
 		return err
 	}
 	if e.runner.Suspended {
+		if e.snapshots != nil {
+			e.snapshots.remove() // the game goes on in this process
+		}
 		e.pad.Focus(true)
 		e.held = gameplay.Controls{}
 		e.clearMouse()
@@ -230,6 +245,11 @@ func (e *Engine) State() State {
 
 // Close completes the shared frontend shutdown, including settings persistence.
 func (e *Engine) Close() error {
+	// Closing a suspended app (the system ending a background activity)
+	// keeps its snapshot; closing a running game is quitting it.
+	if e.snapshots != nil && !e.runner.Suspended {
+		e.snapshots.remove()
+	}
 	e.held = gameplay.Controls{}
 	e.clearMouse()
 	e.runner.Suspend()

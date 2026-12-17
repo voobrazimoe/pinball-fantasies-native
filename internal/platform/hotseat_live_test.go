@@ -47,7 +47,7 @@ func TestHotseatLiveHost(t *testing.T) {
 	nonzero := false
 	paused := false
 	fullscreen := false
-	err = showFrontend(r, 90*time.Second, a, "", func(h desktop.Window) {
+	err = showFrontend(r, nil, 90*time.Second, a, "", func(h desktop.Window) {
 		if r.Model.Mode == frontend.Paused {
 			paused = true
 		}

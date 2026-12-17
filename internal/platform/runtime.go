@@ -37,12 +37,14 @@ type (
 func OpenAudio() (*AudioDevice, error) { return desktop.OpenAudio() }
 
 // ShowFrontend drives deterministic 60 Hz INTRO and unchanged 71 Hz table syncs.
-func ShowFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice, configDirectory string) error {
-	return showFrontend(r, duration, device, configDirectory, nil)
+// With load, a game left suspended in configDirectory is restored, and the
+// game in progress is kept there whenever the window loses focus.
+func ShowFrontend(r *frontend.Runtime, load func() (*frontend.Runtime, error), duration time.Duration, device *AudioDevice, configDirectory string) error {
+	return showFrontend(r, load, duration, device, configDirectory, nil)
 }
 
 // hook is used only by the bounded native host journeys.
-func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevice, configDirectory string, hook func(desktop.Window)) error {
+func showFrontend(r *frontend.Runtime, load func() (*frontend.Runtime, error), duration time.Duration, device *AudioDevice, configDirectory string, hook func(desktop.Window)) error {
 	start := time.Now()
 	clock := func() int64 { return int64(time.Since(start)) }
 	o := desktop.Options{Clock: clock, Duration: duration, Audio: device, Hook: hook}
@@ -60,7 +62,13 @@ func showFrontend(r *frontend.Runtime, duration time.Duration, device *AudioDevi
 			return settings.SaveFullscreen(configDirectory, fullscreen)
 		}
 	}
-	return desktop.Run(engine.Core{Engine: engine.New(r, clock())}, r.Frame(), o)
+	e := engine.New(r, clock())
+	if load != nil && configDirectory != "" {
+		if err := e.EnableSnapshots(configDirectory, load); err != nil {
+			return err
+		}
+	}
+	return desktop.Run(engine.Core{Engine: e}, e.Frame(), o)
 }
 
 // Show and ShowInitial show the unchanged Party Land PF1 and PF2 frames.
