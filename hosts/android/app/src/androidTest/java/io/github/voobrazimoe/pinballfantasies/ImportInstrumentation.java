@@ -17,7 +17,8 @@ public final class ImportInstrumentation extends Instrumentation {
     private void testFirstRunShell() {
         runOnMainSync(() -> {
             android.view.View menu = new android.view.View(getTargetContext());
-            android.view.View touch = new android.view.View(getTargetContext());
+            ControlOverlay touch = new ControlOverlay(getTargetContext(),
+                    new Controls((kind,a,b) -> {}, (milliseconds,release) -> {}));
             FirstRunShell shell = new FirstRunShell(getTargetContext(), () -> {});
             shell.present(false,false,false,menu,touch);
             check(shell.getVisibility()==android.view.View.VISIBLE && shell.button.isEnabled());
@@ -29,8 +30,11 @@ public final class ImportInstrumentation extends Instrumentation {
             shell.present(true,false,false,menu,touch);
             check(shell.getVisibility()==android.view.View.GONE && menu.getVisibility()==android.view.View.VISIBLE
                     && touch.getVisibility()==android.view.View.VISIBLE);
+            check(!touch.controlsHidden());
             shell.present(true,false,true,menu,touch);
-            check(touch.getVisibility()==android.view.View.GONE);
+            // A keyboard or gamepad hides the menu and the touch controls; the overlay stays for the side colour.
+            check(menu.getVisibility()==android.view.View.GONE && touch.getVisibility()==android.view.View.VISIBLE
+                    && touch.controlsHidden());
             check(shell.demoButton==null);
             FirstRunShell choice = new FirstRunShell(getTargetContext(), () -> {}, () -> {});
             choice.present(false,false,false,menu,touch);

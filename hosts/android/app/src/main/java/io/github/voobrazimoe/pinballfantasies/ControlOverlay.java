@@ -30,6 +30,13 @@ final class ControlOverlay extends View {
         safeLeft=left; safeTop=top; safeRight=right; safeBottom=bottom;
         updateGeometry();
     }
+    private boolean controlsHidden;
+    /** A keyboard or gamepad is in use: no touch art or input, only the landscape side colour. */
+    void controlsHidden(boolean hidden) {
+        if (hidden==controlsHidden) return;
+        controlsHidden=hidden; invalidate();
+    }
+    boolean controlsHidden() { return controlsHidden; }
     /** Re-measures the touch rectangles after a zone size change. */
     void refresh() { if (getWidth()>0) updateGeometry(); else invalidate(); }
     private void updateGeometry() {
@@ -56,6 +63,7 @@ final class ControlOverlay extends View {
         int u=Vga.unit(d), s=PixelFont.scale(16*d);
         long now=SystemClock.uptimeMillis();
         paint.setStyle(Paint.Style.FILL);
+        if (controlsHidden) { drawSideFill(canvas); return; }
         if (state!=null && state.mode==SemanticUi.STARTUP) {
             String text=PixelFont.normalize("Tap to continue");
             if (!animated() || (now/BLINK_MS)%2==0) {
@@ -65,15 +73,7 @@ final class ControlOverlay extends View {
             }
             if (animated()) postInvalidateDelayed(BLINK_MS-now%BLINK_MS);
         }
-        if (sideFill()) {
-            // Muted table colour in the landscape side letterboxes, under everything else.
-            InteractionGeometry.Rect f=frameBounds();
-            if (f.width()>0) {
-                paint.setColor(TouchSettings.sideColour(state.table));
-                if (f.left>0) canvas.drawRect(0,0,f.left,getHeight(),paint);
-                if (f.right<getWidth()) canvas.drawRect(f.right,0,getWidth(),getHeight(),paint);
-            }
-        }
+        drawSideFill(canvas);
         if ((!controls.gameplay && !controls.preview) || controls.layout==null) return;
         for(int control:new int[]{Controls.LEFT,Controls.RIGHT}) {
             InteractionGeometry.Rect r=controls.region(control);
@@ -144,6 +144,15 @@ final class ControlOverlay extends View {
         Vga.bevel(canvas,paint,Math.round(springX-kw/2),Math.round(knob-kh/2),Math.round(springX+kw/2),Math.round(knob+kh/2),
                 u,Vga.FACE,Vga.LIGHT,Vga.SHADE,false);
     }
+    /** Muted table colour in the landscape side letterboxes, under everything else. */
+    private void drawSideFill(Canvas canvas) {
+        if (!sideFill()) return;
+        InteractionGeometry.Rect f=frameBounds();
+        if (f.width()<=0) return;
+        paint.setColor(TouchSettings.sideColour(state.table));
+        if (f.left>0) canvas.drawRect(0,0,f.left,getHeight(),paint);
+        if (f.right<getWidth()) canvas.drawRect(f.right,0,getWidth(),getHeight(),paint);
+    }
     private boolean sideFill() {
         if (!settings.sideFill || state==null || getWidth()<=getHeight() || state.table<1 || state.table>4) return false;
         switch(state.mode) {
@@ -153,7 +162,7 @@ final class ControlOverlay extends View {
         }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if (controls.keyboardMode) return false;
+        if (controls.keyboardMode || controlsHidden) return false;
         if (!controls.gameplay) {
             if (state!=null && state.mode==SemanticUi.STARTUP && event.getActionMasked()==MotionEvent.ACTION_UP)
                 controls.tap(57);

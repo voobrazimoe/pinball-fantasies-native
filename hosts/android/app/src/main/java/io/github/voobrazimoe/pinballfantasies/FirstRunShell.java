@@ -59,10 +59,12 @@ final class FirstRunShell extends FrameLayout {
         parent.addView(b,lp);
         return b;
     }
-    void present(boolean loaded, boolean busy, boolean keyboard, View menu, View touch) {
+    void present(boolean loaded, boolean busy, boolean keyboard, View menu, ControlOverlay touch) {
         setVisibility(loaded ? GONE : VISIBLE);
         menu.setVisibility(loaded && !keyboard ? VISIBLE : GONE);
-        touch.setVisibility(loaded && !keyboard ? VISIBLE : GONE);
+        // With a keyboard or gamepad the overlay stays up only for the side colour; its controls step aside.
+        touch.setVisibility(loaded ? VISIBLE : GONE);
+        touch.controlsHidden(keyboard);
         button.setEnabled(!busy && !loaded);
         button.setText(busy && !startingDemo ? "Importing…" : "Import DOS folder");
         if (demoButton != null) {
