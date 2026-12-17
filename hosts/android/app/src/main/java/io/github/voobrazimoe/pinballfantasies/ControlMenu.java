@@ -337,9 +337,9 @@ final class ControlMenu extends FrameLayout {
         stepper(content,"Opacity "+settings.opacity+"%","Fainter zones","Brighter zones",
                 ()->settings.opacity(-1),()->settings.opacity(1));
         if(getWidth()>getHeight()) {
-            VgaButton fill=button(row(content),settings.sideFill ? "Side colour on" : "Side colour off",
+            VgaButton fill=button(row(content),settings.sideFill ? "Side color on" : "Side color off",
                     ()->{ settings.sideFill=!settings.sideFill; changed(); });
-            fill.setContentDescription(settings.sideFill ? "Table colour beside the screen: on" : "Table colour beside the screen: off");
+            fill.setContentDescription(settings.sideFill ? "Table color beside the screen: on" : "Table color beside the screen: off");
         }
     }
     private void letters(LinearLayout content) {
