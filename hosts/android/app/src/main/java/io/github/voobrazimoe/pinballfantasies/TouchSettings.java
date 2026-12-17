@@ -24,10 +24,10 @@ final class TouchSettings {
     /** Muted, desaturated tones from each table's theme, clearly lighter than black; black outside a table. */
     static int sideColour(int table) {
         switch(table) {
-            case 1: return 0xff4b3a6e; // Party Land: dusk violet
-            case 2: return 0xff6a3030; // Speed Devils: brick red
-            case 3: return 0xff2c4a78; // Billion Dollar Gameshow: studio blue
-            case 4: return 0xff3e5a40; // Stones 'N Bones: moss
+            case 1: return 0xff3c3352; // Party Land: dusk violet
+            case 2: return 0xff523232; // Speed Devils: brick red
+            case 3: return 0xff2e3c56; // Billion Dollar Gameshow: studio blue
+            case 4: return 0xff364838; // Stones 'N Bones: moss
             default: return 0xff000000;
         }
     }

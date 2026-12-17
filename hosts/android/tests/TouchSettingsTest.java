@@ -19,7 +19,7 @@ public final class TouchSettingsTest {
             int c=TouchSettings.sideColour(t);
             int r=(c>>16)&0xff, g=(c>>8)&0xff, b=c&0xff;
             // Muted, yet visibly not black on a phone screen.
-            check((c>>>24)==0xff && Math.max(r,Math.max(g,b))>=0x5a && Math.max(r,Math.max(g,b))<0x80);
+            check((c>>>24)==0xff && Math.max(r,Math.max(g,b))>=0x50 && Math.max(r,Math.max(g,b))<0x68 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<0x30);
             for(int u=1;u<t;u++) check(TouchSettings.sideColour(u)!=c);
         }
         check(TouchSettings.sideColour(0)==0xff000000);
