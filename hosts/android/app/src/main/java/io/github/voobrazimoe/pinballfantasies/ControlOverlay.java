@@ -31,7 +31,7 @@ final class ControlOverlay extends View {
         updateGeometry();
     }
     private boolean controlsHidden;
-    /** A keyboard or gamepad is in use: no touch art or input, only the landscape side colour. */
+    /** A keyboard or gamepad is in use: no touch art or input. */
     void controlsHidden(boolean hidden) {
         if (hidden==controlsHidden) return;
         controlsHidden=hidden; invalidate();
@@ -63,7 +63,7 @@ final class ControlOverlay extends View {
         int u=Vga.unit(d), s=PixelFont.scale(16*d);
         long now=SystemClock.uptimeMillis();
         paint.setStyle(Paint.Style.FILL);
-        if (controlsHidden) { drawSideFill(canvas); return; }
+        if (controlsHidden) return;
         if (state!=null && state.mode==SemanticUi.STARTUP) {
             String text=PixelFont.normalize("Tap to continue");
             if (!animated() || (now/BLINK_MS)%2==0) {
@@ -73,7 +73,6 @@ final class ControlOverlay extends View {
             }
             if (animated()) postInvalidateDelayed(BLINK_MS-now%BLINK_MS);
         }
-        drawSideFill(canvas);
         if ((!controls.gameplay && !controls.preview) || controls.layout==null) return;
         for(int control:new int[]{Controls.LEFT,Controls.RIGHT}) {
             InteractionGeometry.Rect r=controls.region(control);
@@ -143,23 +142,6 @@ final class ControlOverlay extends View {
         float kw=36*d, kh=20*d;
         Vga.bevel(canvas,paint,Math.round(springX-kw/2),Math.round(knob-kh/2),Math.round(springX+kw/2),Math.round(knob+kh/2),
                 u,Vga.FACE,Vga.LIGHT,Vga.SHADE,false);
-    }
-    /** Muted table colour in the landscape side letterboxes, under everything else. */
-    private void drawSideFill(Canvas canvas) {
-        if (!sideFill()) return;
-        InteractionGeometry.Rect f=frameBounds();
-        if (f.width()<=0) return;
-        paint.setColor(TouchSettings.sideColour(state.table));
-        if (f.left>0) canvas.drawRect(0,0,f.left,getHeight(),paint);
-        if (f.right<getWidth()) canvas.drawRect(f.right,0,getWidth(),getHeight(),paint);
-    }
-    private boolean sideFill() {
-        if (!settings.sideFill || state==null || getWidth()<=getHeight() || state.table<1 || state.table>4) return false;
-        switch(state.mode) {
-            case SemanticUi.ATTRACT: case SemanticUi.PLAYING: case SemanticUi.PAUSED: case SemanticUi.QUESTION:
-            case SemanticUi.GAME_END: case SemanticUi.INITIALS: case SemanticUi.ENTRY_WAIT: return true;
-            default: return false;
-        }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (controls.keyboardMode || controlsHidden) return false;

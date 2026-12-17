@@ -356,7 +356,9 @@ public:
         }
 
         glViewport(0, 0, surfaceWidth, surfaceHeight);
-        glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+        // The letterbox is the cleared surface: black, or the table's side colour in landscape.
+        const uint32_t clear = androidClearColour();
+        glClearColor(float((clear>>16)&255)/255.0F, float((clear>>8)&255)/255.0F, float(clear&255)/255.0F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
         glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
         androidPublishViewport(viewportX,viewportY,viewportWidth,viewportHeight,surfaceWidth,surfaceHeight,frameWidth_,frameHeight_);

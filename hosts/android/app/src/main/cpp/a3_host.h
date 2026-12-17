@@ -36,5 +36,10 @@ bool androidEngineFrame(bool portrait, std::vector<uint8_t>& pixels, int& width,
                         int64_t* advancedTicks = nullptr, bool* changed = nullptr, int* crtProfile = nullptr,
                         bool gpuCRT = false);
 
+// Colour the renderer clears outside the viewport (0xAARRGGBB, alpha ignored);
+// set from the touch settings' side colour, black by default.
+void androidSetClearColour(uint32_t rgb);
+uint32_t androidClearColour();
+
 // Renderer publishes the exact GL viewport, with surface dimensions.
 void androidPublishViewport(int x,int y,int w,int h,int sw,int sh,int fw,int fh);

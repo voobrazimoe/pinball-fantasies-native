@@ -32,7 +32,7 @@ public final class ImportInstrumentation extends Instrumentation {
                     && touch.getVisibility()==android.view.View.VISIBLE);
             check(!touch.controlsHidden());
             shell.present(true,false,true,menu,touch);
-            // A keyboard or gamepad hides the menu and the touch controls; the overlay stays for the side colour.
+            // A keyboard or gamepad hides the menu and the touch controls; the overlay view stays up.
             check(menu.getVisibility()==android.view.View.GONE && touch.getVisibility()==android.view.View.VISIBLE
                     && touch.controlsHidden());
             check(shell.demoButton==null);

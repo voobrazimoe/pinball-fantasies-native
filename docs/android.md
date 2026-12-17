@@ -475,8 +475,10 @@ InteractionGeometry rectangles are drawn and hit-tested, and the nudge area and
 plunger corridor shrink or grow above the guards. Opacity (0-100% in 25% steps,
 50% = the original look, 0% hides the art but keeps the zones) scales only the
 zone wash, corner marks and L/R letters. In landscape the sheet also has Side
-colour on/off (off by default): a dark, muted per-table colour in the side
-letterboxes during table modes instead of black. All four values are saved in
+color on/off (off by default): a muted per-table colour in the side
+letterboxes during table modes instead of black. The renderer itself clears the
+surface outside the viewport to that colour (SettingsStore.nativeSideColour, read
+by the GL clear), so it does not depend on the touch overlay being shown. All four values are saved in
 the Activity preferences. Policy tests: hosts/android/tests/TouchSettingsTest.java.
 
 Deterministic tests cover 1080×2400, 2400×1080, 1920×1080 and 1080×1920, safe
