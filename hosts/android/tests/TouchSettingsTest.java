@@ -23,6 +23,20 @@ public final class TouchSettingsTest {
             for(int u=1;u<t;u++) check(TouchSettings.sideColour(u)!=c);
         }
         check(TouchSettings.sideColour(0)==0xff000000);
+        // The renderer's clear colour: only with the setting on, in landscape, in a table's modes.
+        TouchSettings fill=new TouchSettings();
+        SemanticUi ui=new SemanticUi();
+        ui.update(SemanticUi.ATTRACT,3,0);
+        check(fill.clearColour(ui,true)==0xff000000);
+        fill.sideFill=true;
+        check(fill.clearColour(ui,true)==TouchSettings.sideColour(3) && fill.clearColour(ui,false)==0xff000000);
+        for(int mode:new int[]{SemanticUi.PLAYING,SemanticUi.PAUSED,SemanticUi.QUESTION,SemanticUi.GAME_END,SemanticUi.INITIALS,SemanticUi.ENTRY_WAIT}) {
+            ui.update(mode,3,0); check(fill.clearColour(ui,true)==TouchSettings.sideColour(3));
+        }
+        for(int mode:new int[]{SemanticUi.STARTUP,SemanticUi.SELECTOR,SemanticUi.SELECTOR_TEXT,SemanticUi.OPTIONS}) {
+            ui.update(mode,3,0); check(fill.clearColour(ui,true)==0xff000000);
+        }
+        ui.update(SemanticUi.PLAYING,0,0); check(fill.clearColour(ui,true)==0xff000000);
         // One geometry serves drawing and hit-testing, and each preset changes it monotonically.
         float[][] displays={{1080,2400,0,172,1080,2055,3},{2400,1080,480,0,1440,1080,3},{1920,1080,240,0,1440,1080,2}};
         for(float[] v:displays) {

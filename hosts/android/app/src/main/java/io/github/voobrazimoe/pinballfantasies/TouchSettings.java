@@ -31,6 +31,15 @@ final class TouchSettings {
             default: return 0xff000000;
         }
     }
+    /** The renderer's clear colour: the table's side colour in landscape table modes when enabled, else black. */
+    int clearColour(SemanticUi state,boolean landscape) {
+        if (!sideFill || !landscape || state==null || state.table<1 || state.table>4) return 0xff000000;
+        switch(state.mode) {
+            case SemanticUi.ATTRACT: case SemanticUi.PLAYING: case SemanticUi.PAUSED: case SemanticUi.QUESTION:
+            case SemanticUi.GAME_END: case SemanticUi.INITIALS: case SemanticUi.ENTRY_WAIT: return sideColour(state.table);
+            default: return 0xff000000;
+        }
+    }
     /** Puts stored values back on the step grid and inside the ranges. */
     void sanitize() {
         zoneSize(zoneSize);

@@ -72,6 +72,7 @@ public final class PinballActivity extends GameActivity {
             long state=nativeState(session);
             menu.snapshot(state<0 ? -1 : (int)(state&255),
                     state<0 ? 0 : (int)((state>>8)&255), state<0 ? 0 : (int)((state>>16)&255));
+            SettingsStore.syncSide(menu.settings,menu.state,overlay.getWidth()>overlay.getHeight());
             uiHandler.postDelayed(this,100);
         }
     };

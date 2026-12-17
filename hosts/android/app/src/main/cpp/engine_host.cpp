@@ -5,6 +5,7 @@
 #include <jni.h>
 #include <time.h>
 #include <array>
+#include <atomic>
 #include <mutex>
 #include <string>
 
@@ -208,4 +209,13 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(nativeViewport)(JNIEnv* env,jclass,
 extern "C" JNIEXPORT void JNICALL
 Java_io_github_voobrazimoe_pinballfantasies_SettingsStore_nativeVolume(JNIEnv*, jclass, jint gain) {
     androidAudioBuffer().gain.store(std::clamp<int32_t>(gain, 0, 65536), std::memory_order_relaxed);
+}
+
+namespace { std::atomic<uint32_t> clearColour{0}; }
+void androidSetClearColour(uint32_t rgb) { clearColour.store(rgb & 0xffffffu, std::memory_order_relaxed); }
+uint32_t androidClearColour() { return clearColour.load(std::memory_order_relaxed); }
+// Side colour from the touch settings; the renderer reads it on its next clear.
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_voobrazimoe_pinballfantasies_SettingsStore_nativeSideColour(JNIEnv*, jclass, jint rgb) {
+    androidSetClearColour(static_cast<uint32_t>(rgb));
 }
