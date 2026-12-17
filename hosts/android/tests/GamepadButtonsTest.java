@@ -16,6 +16,10 @@ public final class GamepadButtonsTest {
             throw new AssertionError("Keyboard key classified as gamepad: "+key);
         if(GamepadButtons.trigger(-1)!=0 || GamepadButtons.trigger(2)!=32767
                 || GamepadButtons.trigger(.5f)!=16384) throw new AssertionError("trigger normalization");
+        if(!GamepadButtons.pressed(0,1) || GamepadButtons.pressed(0,0)
+                || !GamepadButtons.pressed(1,16000) || GamepadButtons.pressed(1,15999)
+                || GamepadButtons.pressed(2,1) || GamepadButtons.pressed(4,2))
+            throw new AssertionError("gamepad press detection for touch UI hiding");
         System.out.println("PASS: Android gamepad button identities and normalized triggers");
     }
 }

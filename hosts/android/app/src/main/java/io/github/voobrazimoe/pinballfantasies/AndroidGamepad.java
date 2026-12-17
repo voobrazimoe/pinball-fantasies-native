@@ -8,12 +8,16 @@ import android.view.MotionEvent;
 
 // Device identity and native event decoding only; modes/actions live in Go.
 final class AndroidGamepad implements InputManager.InputDeviceListener {
+    /** Last-input-wins hint for the touch UI: true on connect or a press, false on disconnect. */
+    interface Presence { void accept(boolean used); }
     private final InputManager manager;
     private final Controls.Sink sink;
+    private final Presence presence;
     private int active=-1;
     private int physical;
-    AndroidGamepad(Context context,Controls.Sink sink) {
-        this.sink=sink;
+    private boolean connected;
+    AndroidGamepad(Context context,Controls.Sink sink,Presence presence) {
+        this.sink=sink; this.presence=presence;
         manager=(InputManager)context.getSystemService(Context.INPUT_SERVICE);
         manager.registerInputDeviceListener(this,new android.os.Handler(context.getMainLooper()));
         refresh();
@@ -31,6 +35,7 @@ final class AndroidGamepad implements InputManager.InputDeviceListener {
         }
         if(kind==3) physical=0;
         sink.send(6+kind,a,b);
+        if(GamepadButtons.pressed(kind,b)) presence.accept(true);
     }
     void refresh() {
         if(active>=0 && qualifies(manager.getInputDevice(active))) return;
@@ -38,6 +43,9 @@ final class AndroidGamepad implements InputManager.InputDeviceListener {
         for(int id:manager.getInputDeviceIds()) if(qualifies(manager.getInputDevice(id))) {
             active=id;send(2,0,0);sendFamily();break;
         }
+        // Report connection edges only: a battery or config change on the same pad must not
+        // hide touch controls the player just brought back.
+        if(connected!=(active>=0)) {connected=active>=0; presence.accept(connected);}
     }
     void sendFamily() {
         InputDevice device=manager.getInputDevice(active);

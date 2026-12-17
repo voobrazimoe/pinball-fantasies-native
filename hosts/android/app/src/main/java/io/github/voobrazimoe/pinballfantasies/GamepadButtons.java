@@ -22,4 +22,8 @@ final class GamepadButtons {
     static int trigger(float value) {
         return Math.round(Math.max(0,Math.min(1,value))*32767);
     }
+    /** A deliberate press (button make or trigger past the on threshold), not axis noise or a release. */
+    static boolean pressed(int kind,int value) {
+        return kind==0 ? value!=0 : kind==1 && value>=16000;
+    }
 }
