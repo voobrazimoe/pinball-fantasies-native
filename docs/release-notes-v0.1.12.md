@@ -14,9 +14,6 @@
 - **Demo closing screen.** The bundled demo now always ends with its original
   closing screen, also for five-file demo installs that used to quit straight
   away on Esc.
-- **Shared engine for the trilogy.** The Windows, Linux and macOS hosts, the
-  module player, storage and import now live in a shared module, ready for
-  Pinball Dreams. Gameplay is unchanged.
 
 Every package includes the official 10-minute Party Land demo. To play all four
 tables, import your own DOS copy of Pinball Fantasies. Mac packages are ad-hoc
