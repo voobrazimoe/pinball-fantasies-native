@@ -8,23 +8,23 @@
 
 ## Быстрый старт
 
-Скачайте актуальный [релиз v0.1.11](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.11) для своей платформы:
+Скачайте актуальный [релиз v0.1.12](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) для своей платформы:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/PinballFantasies-android.apk)
-- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.11/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-android.apk)
+- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/SHA256SUMS.txt)
 
 > **Шар кажется тяжёлым?** В DOS-оригинале он такой же: там по умолчанию угол стола `HIGH`. Как и в оригинале, можно выбрать `ANGLE: LOW` в настройках F5 (или на странице игры в лаунчере), и шар станет легче.
 
-## Что нового в v0.1.11
+## Что нового в v0.1.12
 
-- **CRT на видеокарте.** Профили CRT на всех платформах считаются на GPU и больше не вызывают подёргиваний на мониторах с высокой частотой. Если GPU-вывода нет, пункт CRT скрыт и показывается обычная картинка.
-- **Меньше задержка управления.** Ввод читается, а кадр рисуется прямо перед следующим обновлением экрана, поэтому флипперы реагируют заметно быстрее.
-- **Плавный скролл на Маках с ProMotion и Adaptive Sync.** В полноэкранном режиме пункт **View → Match Game Refresh Rate (71 Hz)** переключает экран на частоту самой игры.
-- **Цифры на Маке.** Клавиши `1`–`8` работают как `F1`–`F8`.
+- **Android сохраняет партию.** Если Android закроет приложение в фоне, при следующем запуске партия вернётся на паузе.
+- **Настройки сенсорного управления на Android.** Размер зон (S, M, L), прозрачность, приглушённый цвет боковых полей для каждого стола в ландшафте и общая громкость.
+- **Геймпады на Android.** Пока используется геймпад, сенсорные кнопки скрыты; бамперы Xbox Series по Bluetooth работают как L1/R1.
+- **Три режима музыки.** `M` переключает: музыка и джинглы, джинглы и эффекты, только эффекты.
 
 ## Возможности
 
@@ -35,7 +35,7 @@
 - Профили CRT (`LOTTES`, `HYLLIAN`, `PI`), запоминаемый полноэкранный режим, вид всего стола.
 - До 8 игроков, как в оригинале.
 
-Подробнее в [описании релиза v0.1.11](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.11) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
+Подробнее в [описании релиза v0.1.12](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
 
 Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией или **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
 
@@ -54,7 +54,7 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Быстрый старт на Android
 
-Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.11 по ссылке выше:
+Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.12 по ссылке выше:
 
 1. Установите APK и откройте Pinball Fantasies (Android 8.1 или новее).
 2. Нажмите **Import DOS folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже либо нажмите **Play 10-minute demo**.
@@ -127,7 +127,7 @@ TABLE4.PRG TABLE4.MOD
 | Левые/правые `Shift`, `Ctrl`, `Alt` (`Option` на macOS) | Соответствующие левый/правый флипперы |
 | `Space` | Толчок стола; повторные толчки могут вызвать tilt |
 | `P` | Пауза |
-| `M` | Включить/выключить музыку |
+| `M` | Переключить режим музыки |
 | `S` | Переключить профиль CRT в игре или на паузе |
 | `Alt+Enter` (Windows/Linux) | Borderless fullscreen |
 | `Option+Return`, `Command+F` или View → Toggle Full Screen (macOS) | Нативный fullscreen |
