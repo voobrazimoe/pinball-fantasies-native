@@ -8,13 +8,31 @@ The project has one shared native game implementation with platform-specific hos
 
 | Feature | Fantasies owner | Shared code used by the hosts |
 | --- | --- | --- |
-| Keyboard and held controls | `internal/frontend/keys.go` dispatches DOS make codes by screen. `internal/engine/engine.go` queues make codes and merges flipper, nudge and plunger actions. | `trilogy/desktop` and the native hosts translate devices. `trilogy/gamepad` handles controller input. |
-| Screen transitions and timing | `frontend.Model.Update` orders close, focus loss, input and one screen tick. In `internal/frontend`, `selector.go` owns startup and selector timing, `options.go` owns the options screen, `table.go` owns attract and play, and `score_entry.go` owns game over and initials. `render.go` selects the frame. | `trilogy/hostabi.Core` is the boundary for input, time, frames and PCM. |
-| CRT | `internal/settings` holds the saved selection. `frontend.Model.DisplayCRT` checks host support. `engine.noticeCRT` shows a change. | `trilogy/crt` supplies profiles and shaders. The platform presenter applies the active profile. |
+| Keyboard and held controls | `internal/frontend/keys.go` names the DOS make codes and passes each one to the screen that is showing. `internal/engine/engine.go` queues make codes and merges flipper, nudge and plunger actions. | `trilogy/desktop` and the native hosts translate devices. `trilogy/gamepad` handles controller input. |
+| Screens | One file per screen in `internal/frontend`, listed below, with its keys, its tick and its frame. `frontend.Model.Update` orders close, focus loss, input and one screen tick. | `trilogy/hostabi.Core` is the boundary for input, time, frames and PCM. |
+| CRT | `internal/frontend/crt.go` owns the S key and checks host support. `internal/settings` holds the saved selection. `engine.noticeCRT` shows a change. | `trilogy/crt` supplies profiles and shaders. The platform presenter applies the active profile. |
 | Settings and scores | `internal/settings` reads and writes settings. `frontend/storage.go` handles settings save requests and write failures. `frontend/score_entry.go` inserts a score, and `frontend/scores.go` owns score storage. | `trilogy/settings` and `trilogy/storage` supply shared settings and file operations. Each host chooses the game’s data and state directories. |
-| Music and effects | `frontend/table.go` cycles the table music mode. `internal/audio` owns Fantasies tracker playback and effects. `internal/engine` displays the notice and delivers PCM. | `trilogy/music` defines the mode order and names. The host queues PCM to its audio device. |
+| Music and effects | `frontend/music.go` cycles the music mode with the M key. `internal/audio` owns Fantasies tracker playback and effects. `internal/engine` displays the notice and delivers PCM. | `trilogy/music` defines the mode order and names. The host queues PCM to its audio device. |
+| Loading game data | `frontend/load.go` reads an installation, detects its layout and binds the four tables. `frontend/demo.go` does the same for the 10-minute demo. | `trilogy/launch` offers the import when no data is found. |
+| Blinking lamps and table tasks | `internal/tablelogic` holds what the four tables share: `flash.go`, the task list, jingle clock and decimal scores. The rules stay in each table package. | |
 
 Paths prefixed with `frontend/` above are relative to `internal/`. Each game interprets its own screen state. A third game can implement `hostabi.Core` and reuse the presenters, settings and storage without adopting the Fantasies selector or table lifecycle.
+
+### Screens
+
+| File in `internal/frontend` | Screen |
+| --- | --- |
+| `startup.go` | Startup pictures and their fades |
+| `selector.go`, `sidebar.go` | Table pictures and the sidebar information |
+| `selector_text.go` | Text and high-score pages between the pictures |
+| `closing.go` | The demo launcher's exit text |
+| `options.go` | Options |
+| `attract.go`, `cheats.go` | A loaded table before a game, the original cheat words |
+| `play.go` | Starting players and the game in progress |
+| `pause.go` | Pause and the quit question |
+| `score_entry.go` | Game over and initials |
+
+`render.go` selects the screen's frame. `text.go` draws the INTRO font and `table_matrix.go` puts frontend text on a table's matrix display.
 
 ### Keyboard by screen
 

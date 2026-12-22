@@ -50,9 +50,6 @@ func TestPrivateLayoutsPlayLikeCanonical(t *testing.T) {
 func scriptedGame(t *testing.T, r *Runtime, table int) string {
 	t.Helper()
 	factory := r.Model.Factories[table]
-	if factory == nil && table == 0 {
-		factory = r.Model.Factory
-	}
 	s, err := factory(tablelogic.Decimal{})
 	if err != nil {
 		t.Fatal(err)

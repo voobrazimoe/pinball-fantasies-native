@@ -78,9 +78,9 @@ def native_policy(root=ROOT):
     game=(root/'internal/partyland/game.go').read_text()
     physics=(root/'internal/physics/ball.go').read_text()
     session=(root/'internal/partyland/session.go').read_text()
-    runtime=(root/'internal/frontend/runtime.go').read_text()
-    model=(root/'internal/frontend/model.go').read_text()
-    require('g := partyland.New(table, tableData)' in runtime and
+    runtime=(root/'internal/frontend/load.go').read_text()
+    model=(root/'internal/frontend/play.go').read_text()
+    require('return partyland.New(t, prg)' in runtime and
             's, e := m.tableFactory()(m.Scores[m.Selected-1][0].Digits)' in
             model.split('func (m *Model) startPlayers',1)[1].split('func ',1)[0], 'native fresh factory drift')
     require('func (g *Game) CarryLoadedTableState' not in '\n'.join(p.read_text() for p in (root/'internal/partyland').glob('*.go')),

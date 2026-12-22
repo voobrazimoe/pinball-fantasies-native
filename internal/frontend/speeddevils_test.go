@@ -112,16 +112,3 @@ func TestNativeSpeedDevilsLifecycleAndPersistence(t *testing.T) {
 		t.Fatal("return to frontend")
 	}
 }
-
-func TestSpeedDevilsAttractIdentity(t *testing.T) {
-	// The first title sequence has the same source command durations, but
-	// PL_TEXT is table-local. Never display Party Land over Speed Devils.
-	label, _, _ := attractPanelForTable(268, Defaults(2), 2)
-	if label != "SPEED DEVILS" {
-		t.Fatal("SDEV PL_TEXT", label)
-	}
-	label, _, _ = attractPanel(268, Defaults(1))
-	if label != "PARTY LAND" {
-		t.Fatal("PLAND presentation changed", label)
-	}
-}

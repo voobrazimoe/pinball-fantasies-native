@@ -2,9 +2,64 @@ package frontend
 
 import (
 	"image"
-	"pinballfantasies/internal/assets"
-	"pinballfantasies/internal/settings"
 )
+
+func (m *Model) openOptions() {
+	m.OptionsOrigin = m.Mode
+	m.optionEntry = m.Settings
+	m.Mode = Options
+	m.OptionRow = 0
+	m.OptionTick = 0
+	m.OptionsLeaving = false
+}
+
+// Options rows: BALLS..RESOLUTION, CRT where the host can show it, then
+// SAVE AND EXIT. Without CRT the menu is the original DOS one.
+func (m *Model) optionSaveRow() int {
+	if m.CRTAvailable {
+		return 6
+	}
+	return 5
+}
+
+func (m *Model) optionsKey(k Key) {
+	if m.OptionTick < 45 || m.OptionsLeaving {
+		return
+	}
+	rows := m.optionSaveRow() + 1
+	switch k {
+	case Up:
+		m.OptionRow = (m.OptionRow + rows - 1) % rows
+	case Down:
+		m.OptionRow = (m.OptionRow + 1) % rows
+	case Enter, Space:
+		if m.OptionRow != m.optionSaveRow() {
+			m.Settings.Cycle(m.OptionRow)
+			return
+		}
+		m.leaveOptions()
+	case Escape:
+		m.leaveOptions()
+	}
+}
+
+func (m *Model) leaveOptions() {
+	if m.Settings != m.optionEntry {
+		m.saveSettings()
+	}
+	m.OptionsLeaving = true
+	m.OptionTick = 0
+}
+
+func (m *Model) tickOptions() {
+	m.SidebarTick++
+	m.OptionTick++
+	if m.OptionsLeaving && m.OptionTick >= 40 {
+		m.Mode = Selector
+		m.Counter = 540
+		m.Reveal = 0
+	}
+}
 
 func (v *View) optionsFrame(m *Model) *image.RGBA {
 	// SHOWMENU fades the preceding page for five syncs before exposing text.
@@ -60,50 +115,4 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 		v.selectorTextFont(out, v.Art.Font, ">", 175, y, 63)
 	}
 	return out
-}
-
-func (v *View) optionsText(out *image.RGBA, font *assets.FrontendPicture, s string, x, y, level int, fading bool) {
-	if fading {
-		v.selectorTextFontFade(out, font, s, x, y, level, 40)
-		return
-	}
-	v.selectorTextFont(out, font, s, x, y, level)
-}
-
-// Options rows: BALLS..RESOLUTION, CRT where the host can show it, then
-// SAVE AND EXIT. Without CRT the menu is the original DOS one.
-func (m *Model) optionSaveRow() int {
-	if m.CRTAvailable {
-		return 6
-	}
-	return 5
-}
-
-// DisplayCRT is the profile the presenter should apply: the saved choice
-// where the host has a GPU shader for it, otherwise off. The saved choice
-// itself is kept for a later session on a capable host.
-func (m *Model) DisplayCRT() settings.CRTMode {
-	if !m.CRTAvailable {
-		return settings.CRTOff
-	}
-	return m.Settings.CRT
-}
-
-func (m *Model) openOptions() {
-	m.OptionsOrigin = m.Mode
-	m.optionEntry = m.Settings
-	m.Mode = Options
-	m.OptionRow = 0
-	m.OptionTick = 0
-	m.OptionsLeaving = false
-}
-
-func (m *Model) tickOptions() {
-	m.SidebarTick++
-	m.OptionTick++
-	if m.OptionsLeaving && m.OptionTick >= 40 {
-		m.Mode = Selector
-		m.Counter = 540
-		m.Reveal = 0
-	}
 }

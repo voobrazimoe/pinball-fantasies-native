@@ -58,62 +58,84 @@ type Session interface {
 }
 
 type Factory func(top tablelogic.Decimal) (Session, error)
+
+// Model is the frontend's whole state. Fields are grouped by the screen, or the
+// file, that owns them.
 type Model struct {
-	sessionSynced                    bool
-	sourceScoreStage                 int // 1: SPINTSEL/get/read/wait; 2: source completion tasks.
-	entrySetup                       bool
-	gameOverTimeline                 *presentation.Timeline
+	Mode    Mode
+	Tick    uint64
+	Counter int // the current screen's countdown, or attract's elapsed syncs
+	End     Reason
+	// Demo is the official 10-minute demo INTRO: Party Land only, its own
+	// two SHOWTEXT pages, one player started directly, and QUIT returning
+	// to INTRO.
+	Demo bool
+
+	// Settings and CRT (storage.go, crt.go).
+	Settings      settings.Config
+	SettingsStore *settings.Store
+	// CRTAvailable is set by a host that applies CRT profiles on the GPU.
+	CRTAvailable bool
+
+	// Startup pictures (startup.go).
+	Segment, SegmentTick int
+	IntroClock           uint64
+
+	// Selector pictures and text pages (selector.go, selector_text.go,
+	// sidebar.go).
+	Page, PreviousPage     int
+	Reveal                 int
+	SidebarTick            int
+	TextPage               int
+	TextTick, TextExitTick int
+	OptionsPending         bool // F5 on a text page waits for its fade
+
+	// ClosingText is the launcher's exit text shown after Esc in the
+	// selector, when supplied (closing.go).
+	ClosingText []string
+
+	// Options (options.go).
+	OptionsOrigin         Mode
+	OptionRow, OptionTick int
+	OptionsLeaving        bool
+	optionEntry           settings.Config
+
+	// The loaded table and its game (attract.go, play.go).
+	Selected         int
+	Factories        [4]Factory // nil: the table is not available
+	Session          Session
+	sessionSynced    bool // the session already advanced in this tick
+	selectionOpen    bool
+	selectionDelay   int
+	gameOverTimeline *presentation.Timeline
+
+	// Pause and the quit question (pause.go).
+	ReturnMode Mode
+	PauseDelay int
+
+	// MusicPicks counts M presses; MusicMode is the mode the last one picked
+	// (the engine shows its name). See music.go.
+	MusicPicks int
+	MusicMode  music.Mode
+
+	// Original cheats typed in attract (cheats.go).
 	cheatDecoder                     gameplay.CheatDecoder
 	cheatTimeline                    *presentation.CheatTimeline
 	cheatTiltDisabled, cheatFastBall bool
 	cheatBalls                       int
-	scoreQueue                       []tablelogic.Decimal
-	highscorePlayed                  bool
-	scorePlayer                      int
-	selectionOpen                    bool
-	selectionDelay                   int
-	OptionsPending                   bool
-	OptionsOrigin                    Mode
-	// CRTAvailable is set by a host that applies CRT profiles on the GPU.
-	CRTAvailable bool
-	// MusicPicks counts M presses; MusicMode is the mode the last one picked
-	// (the engine shows its name).
-	MusicPicks  int
-	MusicMode   music.Mode
-	optionEntry settings.Config
 
-	Settings                             settings.Config
-	SettingsStore                        *settings.Store
-	OptionRow, OptionTick                int
-	OptionsLeaving                       bool
-	Mode                                 Mode
-	Selected                             int
-	Page                                 int
-	Counter                              int
-	Tick                                 uint64
-	End                                  Reason
-	Scores                               [4]Scores
-	Session                              Session
-	Factories                            [4]Factory
-	Factory                              Factory
-	Store                                Store
-	Entry                                [3]byte
-	Entered, Rank                        int
-	Final                                tablelogic.Decimal
-	Segment, SegmentTick                 int
-	IntroClock                           uint64
-	TextPage                             int
-	Reveal                               int
-	SidebarTick                          int
-	TextTick, TextExitTick, PreviousPage int
-	ReturnMode                           Mode
-	PauseDelay                           int
-	// Demo is the official 10-minute demo INTRO: Party Land only, its own
-	// two SHOWTEXT pages, one player started directly, and QUIT returning
-	// to INTRO. ClosingText is the
-	// launcher's exit text shown after Esc in the selector, when supplied.
-	Demo        bool
-	ClosingText []string
+	// High scores and their entry (scores.go, score_entry.go).
+	Scores           [4]Scores
+	Store            Store
+	Final            tablelogic.Decimal
+	Rank             int
+	Entry            [3]byte
+	Entered          int
+	sourceScoreStage int // 1: SPINTSEL/get/read/wait; 2: source completion tasks.
+	entrySetup       bool
+	scoreQueue       []tablelogic.Decimal
+	scorePlayer      int
+	highscorePlayed  bool
 }
 
 func New(store Store, factory Factory) (*Model, error) {
@@ -125,7 +147,7 @@ func New(store Store, factory Factory) (*Model, error) {
 }
 
 func newWithDefaults(store Store, factory Factory, defaults [4]Scores) (*Model, error) {
-	m := &Model{Mode: Startup, Settings: settings.Defaults(), Selected: 1, Store: store, Factory: factory, Counter: 540, Rank: -1}
+	m := &Model{Mode: Startup, Settings: settings.Defaults(), Selected: 1, Store: store, Factories: [4]Factory{factory}, Counter: 540, Rank: -1}
 	for i := range m.Scores {
 		var e error
 		if store == nil {

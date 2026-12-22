@@ -54,7 +54,7 @@ func testDeluxeSharedRuntime(t *testing.T, d, a, b, profile string) {
 		if r.ProfileID != tc.id {
 			t.Fatal(r.ProfileID)
 		}
-		s, e := r.Model.Factory(tablelogic.Decimal{})
+		s, e := r.Model.Factories[0](tablelogic.Decimal{})
 		if e != nil {
 			t.Fatal(e)
 		}

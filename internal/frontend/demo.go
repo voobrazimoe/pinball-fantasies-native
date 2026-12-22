@@ -2,7 +2,6 @@ package frontend
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"pinballfantasies/internal/dosname"
 
@@ -12,7 +11,6 @@ import (
 	"pinballfantasies/internal/partyland"
 	"pinballfantasies/internal/physics"
 	"pinballfantasies/internal/settings"
-	"pinballfantasies/internal/tablelogic"
 )
 
 // DemoNamesRequired is the official 10-minute demo's runtime fingerprint.
@@ -26,84 +24,55 @@ const DemoProfileID = datalayout.PartyLandDemoProfile
 // AVAILABLE advertising cards, text pages and options. Party Land is the only
 // table; TABLE2-4 have no factory. High scores are volatile factory values.
 func loadDemo(dataDir string, configStore *settings.Store) (*Runtime, error) {
-	inputs := make(map[string][]byte)
-	for _, name := range DemoNamesRequired {
-		data, err := dosname.ReadFile(dataDir, name)
-		if err != nil {
-			return nil, err
-		}
-		inputs[name] = data
-	}
-	id, err := datalayout.DetectDemoInstallation(inputs["INTRO.PRG"], inputs["TABLE1.PRG"])
+	files, err := readFiles(dataDir, DemoNamesRequired)
 	if err != nil {
 		return nil, err
 	}
-	introData, err := datalayout.PreparePRGForProfile(id, "INTRO.PRG", inputs["INTRO.PRG"])
+	id, err := datalayout.DetectDemoInstallation(files["INTRO.PRG"], files["TABLE1.PRG"])
 	if err != nil {
 		return nil, err
 	}
-	art, err := assets.DecodeFrontend(introData)
+	records, err := datalayout.DemoRecords(files["TABLE1.PRG"])
 	if err != nil {
 		return nil, err
 	}
-	data, err := datalayout.PreparePRGForProfile(id, "TABLE1.PRG", inputs["TABLE1.PRG"])
+	if err := files.prepare(id); err != nil {
+		return nil, err
+	}
+	art, err := assets.DecodeFrontend(files["INTRO.PRG"])
 	if err != nil {
 		return nil, err
 	}
-	records, err := datalayout.DemoRecords(inputs["TABLE1.PRG"])
-	if err != nil {
-		return nil, err
-	}
+	data := files["TABLE1.PRG"]
 	table, err := physics.DecodePartyLand(data)
 	if err != nil {
 		return nil, err
 	}
-	module, err := audio.Decode(inputs["TABLE1.MOD"])
-	if err != nil {
-		return nil, fmt.Errorf("TABLE1.MOD: %w", err)
-	}
-	intro, err := audio.DecodeIntro(inputs["INTRO.MOD"])
-	if err != nil {
-		return nil, fmt.Errorf("INTRO.MOD: %w", err)
-	}
-	menu, err := audio.DecodeMenu(inputs["MOD2.MOD"])
-	if err != nil {
-		return nil, fmt.Errorf("MOD2.MOD: %w", err)
-	}
-	var config settings.Config
-	if configStore != nil {
-		config, err = configStore.Load()
-	} else {
-		config, err = (settings.Store{Directory: dataDir}).Load()
-	}
+	module, err := files.module("TABLE1.MOD", audio.Decode)
 	if err != nil {
 		return nil, err
 	}
-	var defaults [4]Scores
-	for i := range defaults {
-		defaults[i] = Defaults(i + 1)
-	}
-	initials, err := datalayout.FactoryInitials("TABLE1.PRG", data)
+	intro, menu, err := files.frontendMusic()
 	if err != nil {
 		return nil, err
 	}
-	for rank := range defaults[0] {
-		defaults[0][rank].Name = initials[rank]
+	config, err := loadSettings(dataDir, configStore)
+	if err != nil {
+		return nil, err
 	}
-	var model *Model
-	factory := func(top tablelogic.Decimal) (Session, error) {
-		// Every table entry is a fresh table lifetime: timer 0, not expired.
-		g := partyland.NewDemo(table, data, partyland.DemoInputs{PlayersText: records.PlayersText, ExpiryTexts: records.ExpiryTexts})
-		g.Configure(model.SessionConfig())
-		g.SetHighScore(top)
-		g.AttachAudio(module)
-		return g, nil
+	scores, err := files.factoryScores()
+	if err != nil {
+		return nil, err
 	}
 	// No HI load/save is proved for the demo: scores live for this run only.
-	model, err = newWithDefaults(nil, factory, defaults)
+	model, err := newWithDefaults(nil, nil, scores)
 	if err != nil {
 		return nil, err
 	}
+	model.Factories[0] = model.newTableFactory(module, func() loadedTable {
+		// Every table entry is a fresh table lifetime: timer 0, not expired.
+		return partyland.NewDemo(table, data, partyland.DemoInputs{PlayersText: records.PlayersText, ExpiryTexts: records.ExpiryTexts})
+	})
 	model.Demo = true
 	model.ClosingText, err = datalayout.DemoClosingMessage()
 	if err != nil {

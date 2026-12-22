@@ -51,7 +51,7 @@ func TestPossessedPowerPackRuntime(t *testing.T) {
 		if r.ProfileID != tc.profile {
 			t.Fatal(r.ProfileID)
 		}
-		session, err := r.Model.Factory(tablelogic.Decimal{})
+		session, err := r.Model.Factories[0](tablelogic.Decimal{})
 		if err != nil {
 			t.Fatal(err)
 		}

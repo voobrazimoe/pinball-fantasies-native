@@ -14,27 +14,15 @@ func (m *Model) originalCheat(program string) {
 	}
 	if session, ok := m.Session.(matrixOwner); ok {
 		d := session.MatrixDisplay()
+		names, scores := m.highScoreText()
 		if m.cheatTimeline == nil {
-			current := d.Attract(m.Counter, m.cheatNames(), m.cheatScores())
+			current := d.Attract(m.Counter, names, scores)
 			if m.gameOverTimeline != nil {
 				current = m.gameOverTimeline.Display()
 			}
 			d.CarryMemory(current)
 		}
-		m.cheatTimeline = d.StartCheat(program, m.cheatNames(), m.cheatScores())
+		m.cheatTimeline = d.StartCheat(program, names, scores)
 		m.gameOverTimeline = nil // Accepted replacement owns the sole matrix program.
 	}
-}
-
-func (m *Model) cheatNames() (names [4]string) {
-	for i, score := range m.Scores[m.Selected-1] {
-		names[i] = string(score.Name[:])
-	}
-	return
-}
-func (m *Model) cheatScores() (scores [4]string) {
-	for i, score := range m.Scores[m.Selected-1] {
-		scores[i] = score.Digits.String()
-	}
-	return
 }

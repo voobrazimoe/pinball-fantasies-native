@@ -78,9 +78,6 @@ func loadCompatible(t *testing.T, dir string) *Runtime {
 		t.Fatal(err)
 	}
 	for i, factory := range r.Model.Factories {
-		if i == 0 && factory == nil {
-			factory = r.Model.Factory
-		}
 		if factory == nil {
 			t.Fatalf("table %d missing factory", i+1)
 		}
@@ -255,7 +252,7 @@ func TestHostsShareRuntimeBoundary(t *testing.T) {
 	for _, tc := range []struct{ path, call string }{
 		{"../../cmd/pinballfantasies/main.go", "frontend.LoadConfigured("},
 		{"../../internal/engine/engine.go", "frontend.LoadConfigured("},
-		{"../../internal/frontend/runtime.go", "datalayout.PreparePRGForProfile("},
+		{"../../internal/frontend/load.go", "datalayout.PreparePRGForProfile("},
 		{"../../cmd/pfengine/main.go", "engine.Load("},
 	} {
 		b, err := os.ReadFile(tc.path)
