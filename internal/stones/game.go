@@ -67,7 +67,7 @@ var programs = func() content {
 	return c
 }()
 
-type flash struct{ lamp, counter, speed uint8 }
+type flash = tablelogic.Flash
 type Game struct {
 	Session                                                                                                           hotseat.Session[PlayerState]
 	areas                                                                                                             map[string][]areaRecord
@@ -171,41 +171,13 @@ func (g *Game) lamp(n int, on bool) {
 	g.applyLamp(&g.palette, n, on)
 	g.emit("LampChanged", fmt.Sprint(n), 0)
 }
-func (g *Game) endFlash(n int) {
-	for i, f := range g.flashes {
-		if int(f.lamp) == n {
-			g.flashes[i] = flash{}
-			return
-		}
-	}
-}
-func (g *Game) flash(n, s int) {
+func (g *Game) endFlash(n int) { tablelogic.EndFlash(g.flashes[:], n) }
+func (g *Game) flash(n, speed int) {
 	g.endFlash(n)
-	for i := range g.flashes {
-		if g.flashes[i].lamp == 0 {
-			g.flashes[i] = flash{uint8(n), 0, uint8(s)}
-			return
-		}
-	}
+	tablelogic.StartFlash(g.flashes[:], n, speed, 0)
 }
-func (g *Game) off(n int) { g.endFlash(n); g.light(n, false) }
-func (g *Game) flashTick() {
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if f.lamp == 0 {
-			continue
-		}
-		if f.counter == f.speed*2 {
-			f.counter = 0
-		}
-		if f.counter == 0 {
-			g.lamp(int(f.lamp), true)
-		} else if f.counter == f.speed {
-			g.lamp(int(f.lamp), false)
-		}
-		f.counter++
-	}
-}
+func (g *Game) off(n int)  { g.endFlash(n); g.light(n, false) }
+func (g *Game) flashTick() { tablelogic.TickFlashes(g.flashes[:], g.lamp) }
 func (g *Game) gate(name string, open bool) {
 	for _, c := range programs.Gates {
 		if c.Name == name {
@@ -315,11 +287,8 @@ func (g *Game) beatHighScore() bool {
 
 func (g *Game) synced(n, s int, c uint8) {
 	g.flash(n, s)
-	for i := range g.flashes {
-		if int(g.flashes[i].lamp) == n {
-			g.flashes[i].counter = c
-			return
-		}
+	if f := tablelogic.FindFlash(g.flashes[:], n); f != nil {
+		f.Counter = c
 	}
 }
 

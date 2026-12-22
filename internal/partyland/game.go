@@ -31,7 +31,7 @@ type Event struct {
 	Value       uint64
 	Object      int
 }
-type flash struct{ number, counter, speed uint8 }
+type flash = tablelogic.Flash
 type lampContent struct {
 	start int
 	rgb   []byte
@@ -215,21 +215,9 @@ func (g *Game) flash(n, speed int, sync uint8, invert bool) {
 	if invert {
 		sync = (sync + uint8(speed)) % uint8(2*speed)
 	}
-	for i := range g.flashes {
-		if g.flashes[i].number == 0 {
-			g.flashes[i] = flash{uint8(n), sync, uint8(speed)}
-			return
-		}
-	}
+	tablelogic.StartFlash(g.flashes[:], n, speed, sync)
 }
-func (g *Game) endFlash(n int) {
-	for i, f := range g.flashes {
-		if int(f.number) == n {
-			g.flashes[i] = flash{}
-			return
-		}
-	}
-}
+func (g *Game) endFlash(n int)     { tablelogic.EndFlash(g.flashes[:], n) }
 func (g *Game) off(n int)          { g.endFlash(n); g.light(n, false) }
 func (g *Game) task(f func() bool) { tablelogic.Add(g.tasks[:], g.taskIDs[:], &g.nextTaskID, f) }
 func (g *Game) runTasks()          { tablelogic.Run(g.tasks[:], g.taskIDs[:]) }
@@ -332,23 +320,7 @@ func (g *Game) consume(e physics.Event) {
 		g.drain()
 	}
 }
-func (g *Game) flashTick() {
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if f.number == 0 {
-			continue
-		}
-		if f.counter == 2*f.speed {
-			f.counter = 0
-		}
-		if f.counter == 0 {
-			g.lamp(int(f.number), true)
-		} else if f.counter == f.speed {
-			g.lamp(int(f.number), false)
-		}
-		f.counter++
-	}
-}
+func (g *Game) flashTick() { tablelogic.TickFlashes(g.flashes[:], g.lamp) }
 func (g *Game) beforeTargets() {
 	g.updateCounters()
 	g.demoElectronics()

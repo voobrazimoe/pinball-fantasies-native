@@ -106,7 +106,7 @@ type Game struct {
 	clock, matchLast                                                      uint16
 	totalBalls                                                            uint8
 }
-type flash struct{ lamp, counter, speed uint8 }
+type flash = tablelogic.Flash
 
 func New(t *physics.Table, data []byte) *Game {
 	g := &Game{Physics: physics.New(t), Display: presentation.New(3, data), BallNumber: 1, Multiplier: 1, ScreenForce: -1, inChute: true, totalBalls: 3, waits: map[string]uint16{}}
@@ -175,52 +175,20 @@ func (g *Game) lamp(n int, on bool) {
 }
 func (g *Game) flash(n, speed int) {
 	g.endFlash(n)
-	for i := range g.flashes {
-		if g.flashes[i].lamp == 0 {
-			g.flashes[i] = flash{uint8(n), 0, uint8(speed)}
-			return
-		}
-	}
+	tablelogic.StartFlash(g.flashes[:], n, speed, 0)
 }
-func (g *Game) endFlash(n int) {
-	for i, f := range g.flashes {
-		if int(f.lamp) == n {
-			g.flashes[i] = flash{}
-			return
-		}
-	}
-}
-func (g *Game) off(n int) { g.endFlash(n); g.light(n, false) }
+func (g *Game) endFlash(n int) { tablelogic.EndFlash(g.flashes[:], n) }
+func (g *Game) off(n int)      { g.endFlash(n); g.light(n, false) }
 func (g *Game) synced(n int, inverted bool) {
 	g.flash(n, 10)
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if int(f.lamp) == n {
-			f.counter = g.syncFlasher
-			if inverted {
-				f.counter = (f.counter + 10) % 20
-			}
-			return
+	if f := tablelogic.FindFlash(g.flashes[:], n); f != nil {
+		f.Counter = g.syncFlasher
+		if inverted {
+			f.Counter = (f.Counter + 10) % 20
 		}
 	}
 }
-func (g *Game) flashTick() {
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if f.lamp == 0 {
-			continue
-		}
-		if f.counter == 2*f.speed {
-			f.counter = 0
-		}
-		if f.counter == 0 {
-			g.lamp(int(f.lamp), true)
-		} else if f.counter == f.speed {
-			g.lamp(int(f.lamp), false)
-		}
-		f.counter++
-	}
-}
+func (g *Game) flashTick() { tablelogic.TickFlashes(g.flashes[:], g.lamp) }
 func (g *Game) gate(n int, open bool) {
 	c := programs.Gates[n-1]
 	b := g.Display.StridedRecord(c.ClosedRef)

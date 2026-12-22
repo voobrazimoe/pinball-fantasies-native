@@ -40,7 +40,7 @@ func (r rectangle) contains(x, y int16) bool {
 	return uint16(x) >= uint16(r.x1) && uint16(x) <= uint16(r.x2) && uint16(y) >= uint16(r.y1) && uint16(y) <= uint16(r.y2)
 }
 
-type flash struct{ number, counter, speed uint8 }
+type flash = tablelogic.Flash
 type lamp struct {
 	start int
 	rgb   []byte
@@ -191,52 +191,20 @@ func boolNumber(v bool) uint64 {
 }
 func (g *Game) flash(n, speed int) {
 	g.endFlash(n)
-	for i := range g.flashes {
-		if g.flashes[i].number == 0 {
-			g.flashes[i] = flash{uint8(n), 0, uint8(speed)}
-			return
-		}
-	}
+	tablelogic.StartFlash(g.flashes[:], n, speed, 0)
 }
 func (g *Game) syncFlash(n int, invert bool) {
 	g.flash(n, 15)
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if int(f.number) == n {
-			f.counter = g.posSync
-			if invert {
-				f.counter = (f.counter + 15) % 30
-			}
-			return
+	if f := tablelogic.FindFlash(g.flashes[:], n); f != nil {
+		f.Counter = g.posSync
+		if invert {
+			f.Counter = (f.Counter + 15) % 30
 		}
 	}
 }
-func (g *Game) endFlash(n int) {
-	for i, f := range g.flashes {
-		if int(f.number) == n {
-			g.flashes[i] = flash{}
-			return
-		}
-	}
-}
-func (g *Game) off(n int) { g.endFlash(n); g.light(n, false) }
-func (g *Game) flashTick() {
-	for i := range g.flashes {
-		f := &g.flashes[i]
-		if f.number == 0 {
-			continue
-		}
-		if f.counter == 2*f.speed {
-			f.counter = 0
-		}
-		if f.counter == 0 {
-			g.lamp(int(f.number), true)
-		} else if f.counter == f.speed {
-			g.lamp(int(f.number), false)
-		}
-		f.counter++
-	}
-}
+func (g *Game) endFlash(n int)     { tablelogic.EndFlash(g.flashes[:], n) }
+func (g *Game) off(n int)          { g.endFlash(n); g.light(n, false) }
+func (g *Game) flashTick()         { tablelogic.TickFlashes(g.flashes[:], g.lamp) }
 func (g *Game) task(f func() bool) { tablelogic.Add(g.tasks[:], g.ids[:], &g.nextID, f) }
 func (g *Game) runTasks()          { tablelogic.Run(g.tasks[:], g.ids[:]) }
 func (g *Game) wait(site string, n uint16, f func()) {

@@ -1,6 +1,9 @@
 package stones
 
-import "fmt"
+import (
+	"fmt"
+	"pinballfantasies/internal/tablelogic"
+)
 
 var stoneBone = []int{20, 21, 22, 23, 26, 27, 28, 29, 30}
 var ghostLamps = []int{32, 34, 35, 37, 36, 31, 33, 38}
@@ -203,15 +206,8 @@ func (g *Game) rip(n int) {
 		g.ripRollDisabled = false
 	})
 }
-func (g *Game) openTower() { g.towerOpen = true; g.flash(7, 20); g.gate("GATE3", true) }
-func (g *Game) enabled(n int) bool {
-	for _, f := range g.flashes {
-		if int(f.lamp) == n {
-			return true
-		}
-	}
-	return false
-}
+func (g *Game) openTower()         { g.towerOpen = true; g.flash(7, 20); g.gate("GATE3", true) }
+func (g *Game) enabled(n int) bool { return tablelogic.FindFlash(g.flashes[:], n) != nil }
 func (g *Game) updateTower() {
 	for n := 8; n <= 14; n++ {
 		if g.enabled(n) {
