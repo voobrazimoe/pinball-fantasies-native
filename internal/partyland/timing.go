@@ -61,15 +61,6 @@ var timing = func() timingContent {
 	return v
 }()
 
-type silentJingle struct {
-	Position, ReturnPosition, Priority, LastPriority, JumpCount uint8
-	ReadyAnim, ReadyLogic                                       bool
-	Active                                                      bool
-	entry                                                       uint8
-	elapsed                                                     uint32 // 1/3550 second: 50 units per video sync, 71 per tracker tick.
-	cue                                                         uint32
-}
-
 // matrixConsumer is an isolated extension owned by a source-program adapter.
 // Ordinary table programs leave it nil.
 type matrixConsumer interface {
@@ -104,60 +95,6 @@ func (g *Game) waitAt(site string, n uint16, f func()) {
 	})
 }
 
-// Background orders are 0..5 (spring and every main-music segment).
-// Muting also applies to saved returns from jingles and rule-script overrides.
-func (g *Game) muteMusicReturn() {
-	if g.MusicOff && g.Audio.ReturnPosition <= 5 {
-		g.Audio.ReturnPosition = 62
-	}
-}
-
-// MOD control-flow remains the gameplay clock; optional sample rendering consumes
-// the same rational interval without consulting a device.
-// PF5 static SDR evidence establishes B-row entry, but exact game-relative phase
-// remains unknown; the PF4.5 convention is retained. Deterministic
-// callbacks run before electronics at the first 71 Hz boundary after the cue.
-func (g *Game) audioTick() {
-	g.muteMusicReturn()
-	if g.Playback != nil {
-		g.AudioPCM = g.Playback.Sync()
-	}
-	a := g.musicClock()
-	a.Sync(timing.Cues, func(kind string, value uint64) {
-		label := "JINGLE_HANDLER"
-		if kind == "AudioComplete" {
-			label = "JINGLEREADY"
-		}
-		g.emit(kind, label, value)
-	})
-	g.storeMusicClock(a)
-}
-func (g *Game) musicClock() tablelogic.MusicClock {
-	a := g.Audio
-	return tablelogic.MusicClock{Position: a.Position, ReturnPosition: a.ReturnPosition, Priority: a.Priority, LastPriority: a.LastPriority, JumpCount: a.JumpCount, Entry: a.entry, ReadyAnim: a.ReadyAnim, ReadyLogic: a.ReadyLogic, Active: a.Active, Elapsed: a.elapsed, Cue: a.cue}
-}
-func (g *Game) storeMusicClock(a tablelogic.MusicClock) {
-	g.Audio = silentJingle{Position: a.Position, ReturnPosition: a.ReturnPosition, Priority: a.Priority, LastPriority: a.LastPriority, JumpCount: a.JumpCount, entry: a.Entry, ReadyAnim: a.ReadyAnim, ReadyLogic: a.ReadyLogic, Active: a.Active, elapsed: a.Elapsed, cue: a.Cue}
-}
-func (g *Game) playJingle(label string) bool {
-	spec := g.Display.Jingle(label)
-	if g.MusicOff && (strings.ToUpper(label) == "S_MAIN" || strings.ToUpper(label) == "S_SPRING") {
-		spec.Position = 62
-	}
-	a := g.musicClock()
-	accepted := a.Play(spec, 62, timing.Cues)
-	g.storeMusicClock(a)
-	if !accepted {
-		g.emit("AudioRejected", label, uint64(spec.Priority))
-		return false
-	}
-	g.muteMusicReturn()
-	if g.Playback != nil {
-		g.Playback.Force(int(spec.Position))
-	}
-	g.emit("Music", label, uint64(spec.Position))
-	return true
-}
 func (g *Game) effectTiming(label string) bool {
 	key := label
 	if key == "MULTIBONUS" {
@@ -177,7 +114,7 @@ func (g *Game) effectTiming(label string) bool {
 			accepted = g.playJingle(spec.Jingle)
 		}
 	} else {
-		accepted = spec.Priority >= g.Audio.Priority
+		accepted = spec.Priority >= g.Music.Priority
 	}
 	return accepted && !g.inhibitEffect && !g.special() && spec.Matrix != "0"
 }
@@ -299,11 +236,11 @@ func (g *Game) matrixDispatch() {
 			}
 			g.ModeTime = g.Display.CountdownRemaining()
 		case "_JINGLE":
-			g.Audio.Priority = 0
-			g.Audio.JumpCount = 1
+			g.Music.Priority = 0
+			g.Music.JumpCount = 1
 			g.playJingle(arg(0))
 		case "_LASTJINGLE":
-			g.Audio.ReturnPosition = uint8(c.Num(0))
+			g.Music.ReturnPosition = uint8(c.Num(0))
 		case "_RULLGARDIN_UPP":
 			m.remaining = uint16(16 - c.Num(1))
 		case "_RULLGARDIN_NED":
@@ -487,7 +424,7 @@ func (g *Game) matrixTick() {
 	case "_SCROLL":
 		done = g.Display.StepScroll(&m.textLeft)
 	case "_WAITJINGLE", "_WAITJINGLE2":
-		done = g.Display.JingleDone(g.Audio.ReadyAnim, m.op == "_WAITJINGLE2")
+		done = g.Display.JingleDone(g.Music.ReadyAnim, m.op == "_WAITJINGLE2")
 	case "_COUNTDOWN", "_COUNTDOWN2":
 		done = g.Display.StepCountdown(g.Display.Argument(2), false, func(seconds int) {
 			if seconds == 2 || seconds == 0 {
@@ -499,9 +436,9 @@ func (g *Game) matrixTick() {
 	case "_KNACKET":
 		if g.matchTimer == 0 {
 			g.matchStart()
-			g.Audio.JumpCount = 1
+			g.Music.JumpCount = 1
 			g.music("S_ENDFIG")
-			g.Audio.ReturnPosition = 62
+			g.Music.ReturnPosition = 62
 			g.matchTimer = 11
 			return
 		}
@@ -523,11 +460,11 @@ func (g *Game) matrixTick() {
 			g.emit("Match", "_CHECK_XXBALLS", uint64(next))
 			if g.anyMatch(uint8(next)) {
 				g.matchWin(uint8(g.matchLast))
-				g.Audio.Priority = 0
+				g.Music.Priority = 0
 				g.music("S_KNACKET")
-				g.Audio.JumpCount = 1
-				g.Audio.Priority = 0
-				g.Audio.ReturnPosition = 55
+				g.Music.JumpCount = 1
+				g.Music.Priority = 0
+				g.Music.ReturnPosition = 55
 			}
 		}
 	case "_FLORPA":
@@ -584,7 +521,7 @@ func (g *Game) waitForAudioDrop(minimum, maximum uint16) {
 			if g.dropMinimum != 0 {
 				g.dropMinimum--
 			}
-			if g.dropReady || g.special() || g.Audio.ReadyLogic {
+			if g.dropReady || g.special() || g.Music.ReadyLogic {
 				g.dropReady = true
 				release = g.special() || g.dropMinimum == 0
 			}
@@ -592,7 +529,7 @@ func (g *Game) waitForAudioDrop(minimum, maximum uint16) {
 		if !release {
 			return false
 		}
-		g.Audio.ReadyLogic = false
+		g.Music.ReadyLogic = false
 		g.dropMinimum = 65535
 		g.dropMaximum = 10
 		g.emit("TaskReady", "START_DROP_WHEN_READY", 0)

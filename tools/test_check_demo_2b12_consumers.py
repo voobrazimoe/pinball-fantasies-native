@@ -31,7 +31,7 @@ class Demo2B12Consumers(unittest.TestCase):
                 with self.assertRaises((ValueError,AssertionError)):check(self.a,bytes(b))
     def test_no_fallback(self):
         root=Path(__file__).resolve().parents[1]
-        s=(root/'internal/partyland/demo_info.go').read_text()
+        s=(root/'internal/partyland/research_demo_info.go').read_text()
         for forbidden in ('g.Sync(', 'g.startMatrix(', 'g.beginMatrix(', 'g.checkHighScore(', 'StartCheat(', 'ReadFile(', '.HI', 'highScore =', 'SetBall(', 'SpringValid =', 'expired = false'):
             self.assertNotIn(forbidden,s)
         self.assertIn('g.matrixDispatch()',s)

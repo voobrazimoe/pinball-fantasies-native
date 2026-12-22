@@ -96,7 +96,7 @@ type demoCore struct {
 	fjantText                      bool
 	scoredDueMatrix                matrixState
 	scoredDueExpiry                bool
-	scoredDueAudio                 silentJingle
+	scoredDueAudio                 tablelogic.MusicClock
 	scoredNewBall                  bool
 	scoredDrainOperands            bool
 	drainText                      []byte
@@ -380,9 +380,7 @@ func (d *demoCore) electronicsPrefix() error {
 	if d.counter == 35998 {
 		d.expired, d.holdStill = true, true
 		d.cueRequests++
-		a := d.game.musicClock()
-		a.Play(tablelogic.JingleSpec{Position: 13, Repeat: 0, Priority: 255}, 62, timing.Cues)
-		d.game.storeMusicClock(a)
+		d.game.Music.Play(tablelogic.JingleSpec{Position: 13, Repeat: 0, Priority: 255}, 62, timing.Cues)
 		if err := d.install(demoExpiryProgram()); err != nil {
 			return err
 		}

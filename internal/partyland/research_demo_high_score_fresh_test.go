@@ -102,8 +102,8 @@ func demoFreshScored(t *testing.T, continuation bool, info ...bool) {
 		if g.Physics.Ball != refBall || ((!continuation || n < 35877) && (!reflect.DeepEqual(g.Physics.Flippers, reference.Physics.Flippers) || g.Physics.SpringPosition != reference.Physics.SpringPosition || g.Physics.ScreenOffset != reference.Physics.ScreenOffset || g.Physics.Raster != reference.Physics.Raster || g.Physics.ScreenSpeed != reference.Physics.ScreenSpeed || g.Physics.ScreenPosition != reference.Physics.ScreenPosition)) {
 			t.Fatalf("reference trajectory mismatch %d ball=%+v reference=%+v", n, g.Physics.Ball, refBall)
 		}
-		if d.counter != uint16(n) || g.Random != reference.Random || g.clock != reference.clock || g.Score != reference.Score || g.Bonus != reference.Bonus || g.ScoreChanged != reference.ScoreChanged || g.SkillTime != reference.SkillTime || g.InhibitReverseTime != reference.InhibitReverseTime || g.lastArea != reference.lastArea || g.lastCheck != reference.lastCheck || g.Lights != reference.Lights || g.touchDisabled != reference.touchDisabled || g.Arcade != reference.Arcade || g.Lamps != reference.Lamps || g.flashes != reference.flashes || g.Audio != reference.Audio || !reflect.DeepEqual(g.waitCounters, reference.waitCounters) {
-			t.Fatalf("electronics mismatch %d clock=%d/%d random=%d/%d score=%s/%s waits=%v/%v audio=%+v/%+v area=%s/%s check=%s/%s flags=%v/%v", n, g.clock, reference.clock, g.Random, reference.Random, g.Score.String(), reference.Score.String(), g.waitCounters, reference.waitCounters, g.Audio, reference.Audio, g.lastArea, reference.lastArea, g.lastCheck, reference.lastCheck, []bool{g.touchDisabled, g.Arcade}, []bool{reference.touchDisabled, reference.Arcade})
+		if d.counter != uint16(n) || g.Random != reference.Random || g.clock != reference.clock || g.Score != reference.Score || g.Bonus != reference.Bonus || g.ScoreChanged != reference.ScoreChanged || g.SkillTime != reference.SkillTime || g.InhibitReverseTime != reference.InhibitReverseTime || g.lastArea != reference.lastArea || g.lastCheck != reference.lastCheck || g.Lights != reference.Lights || g.touchDisabled != reference.touchDisabled || g.Arcade != reference.Arcade || g.Lamps != reference.Lamps || g.flashes != reference.flashes || g.Music != reference.Music || !reflect.DeepEqual(g.waitCounters, reference.waitCounters) {
+			t.Fatalf("electronics mismatch %d clock=%d/%d random=%d/%d score=%s/%s waits=%v/%v audio=%+v/%+v area=%s/%s check=%s/%s flags=%v/%v", n, g.clock, reference.clock, g.Random, reference.Random, g.Score.String(), reference.Score.String(), g.waitCounters, reference.waitCounters, g.Music, reference.Music, g.lastArea, reference.lastArea, g.lastCheck, reference.lastCheck, []bool{g.touchDisabled, g.Arcade}, []bool{reference.touchDisabled, reference.Arcade})
 		}
 		if g.matrix.active != reference.matrix.active || demoReferenceMatrixOp(g.matrix.op) != reference.matrix.op || g.matrix.remaining != reference.matrix.remaining || g.matrix.frame != reference.matrix.frame || g.matrix.frameTime != reference.matrix.frameTime || g.matrix.loops != reference.matrix.loops || g.alreadyBeaten != reference.alreadyBeaten || g.inChute != reference.inChute || g.Happy != reference.Happy || g.Mega != reference.Mega || g.inhibitEffect != reference.inhibitEffect || ((!continuation || n < 35877) && g.Physics.AllowFlip != reference.Physics.AllowFlip) || g.PukeForbidden != reference.PukeForbidden {
 			t.Fatalf("matrix/flags mismatch %d candidate=%+v reference=%+v flags=%v/%v", n, g.matrix, reference.matrix, []bool{g.alreadyBeaten, g.inChute, g.Happy, g.Mega, g.inhibitEffect, g.Physics.AllowFlip, g.PukeForbidden}, []bool{reference.alreadyBeaten, reference.inChute, reference.Happy, reference.Mega, reference.inhibitEffect, reference.Physics.AllowFlip, reference.PukeForbidden})
@@ -168,7 +168,7 @@ func demoFreshScored(t *testing.T, continuation bool, info ...bool) {
 		for n := 35999; n <= limit; n++ {
 			beforeSyncs := g.Physics.Syncs
 			oldMatrix, oldDots, oldWaits := g.matrix, g.Display.Dots, fmt.Sprint(g.waitCounters)
-			expectedMusic := g.musicClock()
+			expectedMusic := g.Music
 			expectedMusic.Sync(timing.Cues, func(string, uint64) {})
 			if showInfo && n == 36725 && (d.infoCount != 720 || !g.Physics.SpringValid || !d.expired || g.matrix.active) {
 				t.Fatal("actual SHOW_HI_ETC entry")
@@ -186,7 +186,7 @@ func demoFreshScored(t *testing.T, continuation bool, info ...bool) {
 			if g.Physics.Syncs != uint64(n) || d.counter != uint16(n) || d.drains != 1 || g.Random != uint8((35876+n-35998)%256) || g.clock != uint16((uint64(n)*1030)%65536) || g.Score != Number(50030) || g.Bonus != Number(0) {
 				t.Fatal("post equality completed calculation", n)
 			}
-			if showInfo && n == 36725 && (d.infoCount != 721 || !d.expired || d.infoStarts != 0 || !reflect.DeepEqual(oldMatrix, g.matrix) || oldDots != g.Display.Dots || expectedMusic != g.musicClock() || oldWaits != fmt.Sprint(g.waitCounters)) {
+			if showInfo && n == 36725 && (d.infoCount != 721 || !d.expired || d.infoStarts != 0 || !reflect.DeepEqual(oldMatrix, g.matrix) || oldDots != g.Display.Dots || expectedMusic != g.Music || oldWaits != fmt.Sprint(g.waitCounters)) {
 				t.Fatal("spring guard source writes")
 			}
 			if showInfo && (n == 36725 || (d.infoStarts > 0 && !g.matrix.active && n < 39000)) {

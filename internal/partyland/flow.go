@@ -9,19 +9,19 @@ func (g *Game) drain() {
 	g.Mega = false
 	g.ModeTime = 0
 	if !g.ScoreChanged {
-		g.Audio.Priority = 0
+		g.Music.Priority = 0
 		g.beginMatrix("PARTY_ONTS")
 		g.music("S_SPRING")
 		g.musicOK = true
 		g.waitAt("PARTY_ON_TASK1", 30, g.newBall)
 		return
 	}
-	g.Audio.Priority = 0
+	g.Music.Priority = 0
 	if !g.demoScoredDrain() {
 		g.effect("LOSTBALL", 0, 0)
 	}
-	g.Audio.Priority = 0
-	g.Audio.ReturnPosition = 62
+	g.Music.Priority = 0
+	g.Music.ReturnPosition = 62
 	g.waitAt("SOUNDRINNER", 5, func() { g.sound("SRINNER") })
 }
 func (g *Game) changeBall() bool {
@@ -61,7 +61,7 @@ func (g *Game) newBall() {
 	if !g.musicOK {
 		g.music("S_SPRING")
 	}
-	g.Audio.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 	g.ScreenForce = -1
 	g.Physics.TargetRaster = -1
 	g.playerText()

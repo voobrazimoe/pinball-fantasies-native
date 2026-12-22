@@ -21,6 +21,6 @@ class Demo2B11Consumers(unittest.TestCase):
                 with self.assertRaises((ValueError,AssertionError)):check(self.a,bytes(b))
     def test_no_fallback(self):
         root=Path(__file__).resolve().parents[1]
-        s=(root/'internal/partyland/demo_scored_drain.go').read_text()
+        s=(root/'internal/partyland/research_demo_scored_drain.go').read_text()
         s=s.split('func (d *demoConnected) scoredDrain()',1)[1].split('func TestDemo',1)[0]
         for forbidden in ('g.drain(', 'g.changeBall(', 'g.newBall(', 'g.advancePlayer(', 'g.startMatrix(', 'g.beginMatrix(', 'g.effect(', 'g.bonus(', 'g.beatHighScore('):self.assertNotIn(forbidden,s)

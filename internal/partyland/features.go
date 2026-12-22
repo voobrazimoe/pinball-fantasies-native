@@ -93,7 +93,7 @@ func (g *Game) startHappy() {
 		g.flash(35, 14, g.trainSync, false)
 	}
 	g.JackpotTimed = true
-	g.Audio.ReturnPosition = 43
+	g.Music.ReturnPosition = 43
 	g.modeIntro = true
 	g.Happy = true
 	g.ModeTime = 0
@@ -105,7 +105,7 @@ func (g *Game) startMega() {
 		g.flash(35, 14, g.trainSync, false)
 	}
 	g.JackpotTimed = true
-	g.Audio.ReturnPosition = 25
+	g.Music.ReturnPosition = 25
 	g.modeIntro = true
 	g.Mega = true
 	g.ModeTime = 0
@@ -143,7 +143,7 @@ func (g *Game) modeTick() {
 		g.off(37)
 		g.effect("EOMEGALAUGH", 0, 5000000)
 	}
-	g.Audio.ReturnPosition = 1
+	g.Music.ReturnPosition = 1
 	g.off(35)
 	g.JackpotTimed = false
 	if g.JackpotNormal {

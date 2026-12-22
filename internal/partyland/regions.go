@@ -91,7 +91,7 @@ func (g *Game) trigger(label string) {
 			g.Session.SelectionOpen = false // CLOSE1 writes ADDPLAYERS=FALSE.
 			g.partyFlash = false
 			g.music("S_MAIN")
-			g.Audio.ReturnPosition = 1
+			g.Music.ReturnPosition = 1
 			g.beginMatrix("PARTY_OFFTS")
 		}
 	case "BYGEL10":

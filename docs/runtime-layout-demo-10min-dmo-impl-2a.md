@@ -79,7 +79,7 @@ arbitrary existing void callbacks fallible.
 
 ## Real execution tests
 
-New tests are in `internal/partyland/demo_gate_test.go`:
+New tests are in `internal/partyland/research_demo_gate_test.go`:
 
 - `TestDemoNativeGateBeforeTargets`: constructs actual canonical-backed native
   Games, starts at their real initial ball state without teleportation or HOLD,

@@ -30,12 +30,12 @@ the preserved DMO-IMPL-1 test, not by a newly registered runtime loader.
   extraction. Ordinary `checkAreas` retains first-match, tilt, unsigned coordinate,
   lastCheck, trigger and lastArea behavior and order. Candidate selects without
   running the callback or writing area bookkeeping.
-- `internal/partyland/demo_core_test.go`: split the existing semantic calculation
+- `internal/partyland/research_demo_core_test.go`: split the existing semantic calculation
   into sticky `electronicsPrefix` and `taskMatrixSuffix`, with the old harness
   composition/trace retained. Record typed task IDs and owned matrix installation.
   A due task with an unsupported replacement entry rejects before its WAIT reset.
   Add a distinct diagnostic phase field.
-- `internal/partyland/demo_connected_test.go`: isolated fixed-policy candidate,
+- `internal/partyland/research_demo_connected_test.go`: isolated fixed-policy candidate,
   fallible drain handoff and seven connected execution tests, including negative
   subtests. Calls neither Party Land Game.Sync nor any canonical callback.
 - This report. Production `ball.go` and `game.go` changes from 1/2A were retained

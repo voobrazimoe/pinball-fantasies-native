@@ -28,8 +28,8 @@ func TestDemoUnscoredDrain(t *testing.T) {
 			d := demoDraining(t)
 			d.expired, d.hiRes, d.specialMode = expired, hiRes, true
 			d.game.Happy, d.game.Mega, d.game.inhibitEffect = true, true, true
-			d.game.Audio.Priority = 255 // direct source clear must admit priority1
-			d.game.Audio.Position = 7
+			d.game.Music.Priority = 255 // direct source clear must admit priority1
+			d.game.Music.Position = 7
 			beforeEvents := len(d.game.Events)
 			score, bonus, ball := d.game.Score, d.game.Bonus, d.game.BallNumber
 			demoOK(t, d.sync(physics.Inputs{}, true))
@@ -121,7 +121,7 @@ func TestDemoDrainScoredAndGuardRejection(t *testing.T) {
 				demoOK(t, d.queue(demoTask{Site: "release", Action: demoReleaseSourceHold}))
 			}
 			beforeEvents := append([]Event(nil), d.game.Events...)
-			beforeScore, beforeBonus, beforeAudio := d.game.Score, d.game.Bonus, d.game.Audio
+			beforeScore, beforeBonus, beforeAudio := d.game.Score, d.game.Bonus, d.game.Music
 			err := d.sync(physics.Inputs{}, kind == "matrix")
 			if kind == "matrix" {
 				demoOK(t, err)
@@ -142,7 +142,7 @@ func TestDemoDrainScoredAndGuardRejection(t *testing.T) {
 				t.Fatal("canonical continuation")
 			}
 			if kind == "scored" || kind == "scored-expired" {
-				if d.failure.Consumer != "scored drain" || !d.game.ScoreChanged || d.counter != 35997 || d.game.Random != 0 || d.game.matrix.active || d.game.Audio != beforeAudio || !reflect.DeepEqual(d.game.Events, beforeEvents) || d.game.tasks[0] != nil || d.snapshots[1].Expired != d.oldExpired {
+				if d.failure.Consumer != "scored drain" || !d.game.ScoreChanged || d.counter != 35997 || d.game.Random != 0 || d.game.matrix.active || d.game.Music != beforeAudio || !reflect.DeepEqual(d.game.Events, beforeEvents) || d.game.tasks[0] != nil || d.snapshots[1].Expired != d.oldExpired {
 					t.Fatal("scored effects before refusal")
 				}
 			}

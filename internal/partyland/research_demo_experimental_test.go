@@ -36,7 +36,7 @@ func TestExperimentalHostConsumesCandidateWithoutExtraTicks(t *testing.T) {
 			t.Fatal("semantic/playback mismatch", n, e1, e2)
 		}
 		a, b := live.core, silent.core
-		if a.calls != b.calls || a.counter != b.counter || a.game.Physics.Ball != b.game.Physics.Ball || a.game.Score != b.game.Score || a.game.Audio != b.game.Audio || a.game.clock != b.game.clock || !reflect.DeepEqual(a.game.waitCounters, b.game.waitCounters) {
+		if a.calls != b.calls || a.counter != b.counter || a.game.Physics.Ball != b.game.Physics.Ball || a.game.Score != b.game.Score || a.game.Music != b.game.Music || a.game.clock != b.game.clock || !reflect.DeepEqual(a.game.waitCounters, b.game.waitCounters) {
 			t.Fatal("extra tick or playback changed semantics", n)
 		}
 		if e1 != nil {

@@ -468,7 +468,7 @@ func TestNativeGameOverAndRestart(t *testing.T) {
 		}
 	}
 	if r.Model.Mode != GameEnd {
-		t.Fatalf("native did not hand off: mode %v ball %d phase %v audio %+v events %+v", r.Model.Mode, g.BallNumber, g.Phase, g.Audio, g.Events)
+		t.Fatalf("native did not hand off: mode %v ball %d phase %v audio %+v events %+v", r.Model.Mode, g.BallNumber, g.Phase, g.Music, g.Events)
 	}
 	for i := 0; i < 5; i++ {
 		if e := r.Update(Input{}); e != nil {

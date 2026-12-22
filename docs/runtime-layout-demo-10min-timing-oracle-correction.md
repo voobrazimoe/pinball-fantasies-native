@@ -47,7 +47,7 @@ error; this is not a general rule for arbitrary interrupted continuations.
   FF extents, linked cadence anchors and bounded glyph-body validation.
 - `tools/dmo0_post_collision_reference.go.txt`: FF-inclusive owned timing buffers;
   passive phase/admitted-visit observers in isolated research code.
-- `internal/partyland/demo_timing_oracle_test.go`: independent SI+20 execution
+- `internal/partyland/research_demo_timing_oracle_test.go`: independent SI+20 execution
   over actual private buffers, compared with candidate at every calculation,
   including every command boundary and restart36173. It calls neither StepScroll
   nor ScrollCompletes to decide completion.

@@ -226,7 +226,7 @@ func (g *Game) arcade() {
 	g.Arcade = false
 	g.off(7)
 	g.off(55)
-	g.savedJingle = g.Audio.ReturnPosition
+	g.savedJingle = g.Music.ReturnPosition
 	g.Display.SetJingleCountdown(25) // PLAND GROPB sets DECCOR before EFFECT MYSTERY.
 	g.effect("MYSTERY", 0, 0)
 	g.Physics.SetBall(15, 47, 0, 0, false)
@@ -237,17 +237,17 @@ func (g *Game) arcade() {
 		return
 	}
 	g.spinReady = false
-	g.Audio.ReturnPosition = 62
-	g.Audio.Priority = 1
-	g.Audio.ReadyLogic = false
-	g.Audio.ReadyAnim = false
+	g.Music.ReturnPosition = 62
+	g.Music.Priority = 1
+	g.Music.ReadyLogic = false
+	g.Music.ReadyAnim = false
 	g.task(func() bool {
 		if !g.special() && !g.spinReady {
 			return false
 		}
-		g.Audio.ReturnPosition = g.savedJingle
-		g.Audio.JumpCount = 1
-		g.Audio.Priority = 0
+		g.Music.ReturnPosition = g.savedJingle
+		g.Music.JumpCount = 1
+		g.Music.Priority = 0
 		g.spin()
 		g.emit("TaskReady", "WAIT_FOR_SPIN_TASK", 0)
 		return true

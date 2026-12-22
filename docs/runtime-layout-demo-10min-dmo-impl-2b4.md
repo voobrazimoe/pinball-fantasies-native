@@ -16,7 +16,7 @@ Structural checkpoints deliberately prepare state; they are not input-only proof
 
 ## Implementation and admission
 
-`internal/partyland/demo_core_test.go` retains the shared scheduler, allocator,
+`internal/partyland/research_demo_core_test.go` retains the shared scheduler, allocator,
 identity-safe task removal and compare-before-increment wait. PARTY_ON_TASK1
 uses its existing DS:36c9 site, limit30: installation before electronics receives
 age1 in that calculation, reaches age30 after 30 visits and fires on visit31.
@@ -29,7 +29,7 @@ MATRIX_BLINKOR, are not rolled back.
 
 On success, the wait helper resets DS:36c9, the body writes PARTYFLASH=true,
 and `newBallHandoff` executes the explicit typed reset in
-`internal/partyland/demo_new_ball_test.go`. It calls neither canonical
+`internal/partyland/research_demo_new_ball_test.go`. It calls neither canonical
 `Game.newBall` nor canonical `resetBall`. Necessary shared leaf consumers are
 LoadPlayerState, palette/lamp writes, duck mask restoration, flash allocation,
 SetBall, ResetTilt and the existing first-free task allocator. No second scan,

@@ -5,6 +5,7 @@ package partyland
 import (
 	"pinballfantasies/internal/audio"
 	"pinballfantasies/internal/physics"
+	"pinballfantasies/internal/tablelogic"
 )
 
 type demoChildFire struct {
@@ -12,7 +13,7 @@ type demoChildFire struct {
 	Counter             uint16
 	Ball                physics.Ball
 	SourceHold, InChute bool
-	Audio               silentJingle
+	Audio               tablelogic.MusicClock
 }
 
 // Complete consumer admission precedes the shared WAITSYNCS reset. The silent
@@ -60,5 +61,5 @@ func (d *demoCore) executeChild(site string) {
 		g.Physics.TargetRaster = -1
 		g.Phase = Playing
 	}
-	d.childFires = append(d.childFires, demoChildFire{site, d.counter, g.Physics.Ball, d.holdStill, g.inChute, g.Audio})
+	d.childFires = append(d.childFires, demoChildFire{site, d.counter, g.Physics.Ball, d.holdStill, g.inChute, g.Music})
 }

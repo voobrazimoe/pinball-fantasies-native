@@ -66,12 +66,10 @@ func (d *demoConnected) scoredDrain() error {
 		}
 	}
 	g.Physics.TargetRaster = d.screenForce2
-	g.Audio.Priority = 0
-	a := g.musicClock()
+	g.Music.Priority = 0
 	accepted := true
 	if !g.inhibitEffect {
-		accepted = a.Play(tablelogic.JingleSpec{Position: 6, Repeat: 1, Priority: 255}, 62, timing.Cues)
-		g.storeMusicClock(a)
+		accepted = g.Music.Play(tablelogic.JingleSpec{Position: 6, Repeat: 1, Priority: 255}, 62, timing.Cues)
 		g.emit("Music", "S_LOSTBALL", 6)
 	}
 	d.infoCount = 0
@@ -91,8 +89,8 @@ func (d *demoConnected) scoredDrain() error {
 			return err
 		}
 	}
-	g.Audio.Priority = 0
-	g.Audio.ReturnPosition = 62
+	g.Music.Priority = 0
+	g.Music.ReturnPosition = 62
 	if err := d.queue(demoTask{Site: "SOUNDRINNER", Delay: 5, Action: demoScoredWait}); err != nil {
 		return err
 	}
@@ -150,16 +148,14 @@ func (d *demoCore) executeScoredTask(site string) {
 		g.sound("SRINNER")
 	} else {
 		d.scoredDueMatrix = g.matrix
-		d.scoredDueAudio = g.Audio
+		d.scoredDueAudio = g.Music
 		d.scoredDueExpiry = len(g.Display.Content.Commands) > 1 && g.Display.Content.Commands[1].Op == "_SCROLL" && g.Display.Content.Commands[1].Args[0] == "DEMO_EXPIRY_TEXT1"
 
 		d.scoredNewBall = true
 		d.newBallHandoff()
 		d.scoredNewBall = false
 		if !g.musicOK {
-			a := g.musicClock()
-			accepted := a.Play(tablelogic.JingleSpec{Position: 0, Repeat: 0, Priority: 1}, 62, timing.Cues)
-			g.storeMusicClock(a)
+			accepted := g.Music.Play(tablelogic.JingleSpec{Position: 0, Repeat: 0, Priority: 1}, 62, timing.Cues)
 			if accepted {
 				g.emit("Music", "S_SPRING", 0)
 			} else {
@@ -167,9 +163,9 @@ func (d *demoCore) executeScoredTask(site string) {
 			}
 			g.musicOK = false
 		}
-		g.Audio.ReturnPosition = 0
+		g.Music.ReturnPosition = 0
 	}
-	d.drainFires = append(d.drainFires, demoChildFire{site, d.counter, g.Physics.Ball, d.holdStill, g.inChute, g.Audio})
+	d.drainFires = append(d.drainFires, demoChildFire{site, d.counter, g.Physics.Ball, d.holdStill, g.inChute, g.Music})
 }
 func (d *demoCore) dispatchScored(c matrixCommand) bool {
 	if c.Op != "_DEMO_ZERO_BONUS" && c.Op != "_DEMO_KOLLA_XXBALL" && c.Op != "_DEMOVER_CHANGE_PLAYER" {

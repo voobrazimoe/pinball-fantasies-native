@@ -17,7 +17,7 @@ Without verified presentation input, the candidate fails closed at PARTYONN.
 
 ## Interfaces and changed files
 
-- `internal/partyland/demo_core_test.go`: `loadPartyPresentation(demo,
+- `internal/partyland/research_demo_core_test.go`: `loadPartyPresentation(demo,
   canonical []byte) error`, per-command admission, persistent PARTYRUT lookahead,
   bounds checking and shared flash phases. The private adapter verifies the
   existing pinned installation identity before calling this loader. It checks
@@ -25,16 +25,16 @@ Without verified presentation input, the candidate fails closed at PARTYONN.
   and all 42 font13 glyphs, then owns a copy of the actual demo text. The existing
   canonical-backed Display supplies the byte-identical glyph consumer. No
   guessed text, replacement glyphs or demo decoder/profile is introduced.
-- `internal/partyland/demo_connected_test.go`: trailing zero metadata, updated
+- `internal/partyland/research_demo_connected_test.go`: trailing zero metadata, updated
   program contract and sticky-loader checks.
-- `internal/partyland/demo_core_checks_test.go`: bounded linked handler, operand,
+- `internal/partyland/research_demo_core_checks_test.go`: bounded linked handler, operand,
   store, player-encoding and PARTYRUT checks in the existing private input test.
   No graph, reachability or trajectory search is called.
-- `internal/partyland/demo_drain_test.go`: accepted 2B2 rejection expectations
+- `internal/partyland/research_demo_drain_test.go`: accepted 2B2 rejection expectations
   move from FLASHON to unverified PARTYONN; nested rejection uses a malformed
   FLASHON operand. Shared lamp ticking permits only LampChanged suffix events
   after the initial CLEAR4 event in the preserved drain test.
-- `internal/partyland/demo_party_matrix_test.go`: new connected structural
+- `internal/partyland/research_demo_party_matrix_test.go`: new connected structural
   tests, private adapter and read-only flash-word observations via reflection.
 - This report.
 

@@ -91,8 +91,8 @@ func assertDemoEquality(t *testing.T, d *demoConnected) {
 	if d.counter != 35998 || d.calls != 35998 || g.Physics.Syncs != 35998 || !d.expired || !d.holdStill || d.loosing || g.Physics.Ball.Lost || g.Physics.Ball.Hold || !g.inChute || g.ScoreChanged || g.Score != Number(50030) || g.Bonus != Number(0) || g.partyFlash || d.visaKeys || d.cueRequests != 1 || d.handoffs != 1 || d.drains != 1 || g.matrix.next != 1 || g.matrix.op != "_CLEAR4" || g.matrix.remaining != 4 || len(d.drainFires) != 2 || d.drainFires[0].Site != "SOUNDRINNER" || d.drainFires[0].Counter != 35882 || d.drainFires[1].Counter != 35998 {
 		t.Fatalf("collision state d=%+v ball=%+v matrix=%+v fires=%v", d, g.Physics.Ball, g.matrix, d.drainFires)
 	}
-	if !d.scoredDueExpiry || d.scoredDueMatrix.op != "_CLEAR4" || d.scoredDueMatrix.next != 1 || d.scoredDueMatrix.remaining != 5 || d.scoredDueAudio.Position != 13 || d.scoredDueAudio.Priority != 255 || g.Audio.Position != 13 || g.Audio.Priority != 255 || g.Audio.JumpCount != 0 || g.Audio.ReturnPosition != 0 {
-		t.Fatal("expiry admission before due reset, spring request rejected by priority", d.scoredDueMatrix, d.scoredDueAudio, g.Audio)
+	if !d.scoredDueExpiry || d.scoredDueMatrix.op != "_CLEAR4" || d.scoredDueMatrix.next != 1 || d.scoredDueMatrix.remaining != 5 || d.scoredDueAudio.Position != 13 || d.scoredDueAudio.Priority != 255 || g.Music.Position != 13 || g.Music.Priority != 255 || g.Music.JumpCount != 0 || g.Music.ReturnPosition != 0 {
+		t.Fatal("expiry admission before due reset, spring request rejected by priority", d.scoredDueMatrix, d.scoredDueAudio, g.Music)
 	}
 	if g.waitCounters["SOUNDNEWBALL"] != 0 || g.waitCounters["SETBALL"] != 1 || g.waitCounters["SOUNDBRICKUPP"] != 1 || g.waitCounters["NEW_BALL_TASK"] != 0 {
 		t.Fatal("same calculation scan", g.waitCounters)

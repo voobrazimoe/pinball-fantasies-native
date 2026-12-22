@@ -66,8 +66,8 @@ func TestPartyLandLastJingleResolved(t *testing.T) {
 		}
 		g.matrix = matrixState{active: true, next: i}
 		g.matrixDispatch()
-		if g.Audio.ReturnPosition != 62 {
-			t.Fatalf("music return position %d, want 62", g.Audio.ReturnPosition)
+		if g.Music.ReturnPosition != 62 {
+			t.Fatalf("music return position %d, want 62", g.Music.ReturnPosition)
 		}
 		break
 	}

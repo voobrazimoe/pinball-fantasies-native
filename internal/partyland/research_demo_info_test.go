@@ -45,7 +45,7 @@ func TestDemoInfoCompleteStructural(t *testing.T) {
 	g := d.game
 	d.expired = true
 	d.counter = 36725
-	audio, waits, ids := g.Audio, fmt.Sprint(g.waitCounters), g.taskIDs
+	audio, waits, ids := g.Music, fmt.Sprint(g.waitCounters), g.taskIDs
 	demoOK(t, d.gameplayIdle())
 	if d.infoStarts != 1 || d.infoCount != 1 || !d.fjantText || d.dotReady || g.matrix.next != 2 || g.matrix.op != "_CLEAR4" || g.matrix.remaining != 5 {
 		t.Fatal("entry/same visit dispatch", g.matrix)
@@ -99,7 +99,7 @@ func TestDemoInfoCompleteStructural(t *testing.T) {
 		if before != g.Display.Dots {
 			painted[program[pc].Op] = true
 		}
-		if !d.expired || d.counter != 36725 || d.infoCount != 1 || g.Score != Number(50030) || g.Bonus != Number(0) || g.Audio != audio || fmt.Sprint(g.waitCounters) != waits || g.taskIDs != ids {
+		if !d.expired || d.counter != 36725 || d.infoCount != 1 || g.Score != Number(50030) || g.Bonus != Number(0) || g.Music != audio || fmt.Sprint(g.waitCounters) != waits || g.taskIDs != ids {
 			t.Fatal("unrelated state mutation")
 		}
 	}

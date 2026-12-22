@@ -56,7 +56,7 @@ func TestPF5AudioGameplayCoupling(t *testing.T) {
 				if name == "ForcedReturn" && i == 546 {
 					silent.music("SJINGLE22")
 					native.music("SJINGLE22")
-					if native.Audio.ReturnPosition != 2 {
+					if native.Music.ReturnPosition != 2 {
 						t.Fatal("saved current order")
 					}
 				}
@@ -69,11 +69,11 @@ func TestPF5AudioGameplayCoupling(t *testing.T) {
 				if e := native.Sync(in); e != nil {
 					t.Fatal(e)
 				}
-				if !reflect.DeepEqual(silent.Events, native.Events) || silent.Audio != native.Audio || silent.Score != native.Score || silent.Phase != native.Phase || silent.BallNumber != native.BallNumber || !reflect.DeepEqual(silent.matrix, native.matrix) {
+				if !reflect.DeepEqual(silent.Events, native.Events) || silent.Music != native.Music || silent.Score != native.Score || silent.Phase != native.Phase || silent.BallNumber != native.BallNumber || !reflect.DeepEqual(silent.matrix, native.matrix) {
 					t.Fatalf("native playback changed gameplay at sync%d", i)
 				}
-				if native.Audio.Active && native.Playback.Order != int(native.Audio.Position) {
-					t.Fatalf("audible order%d differs from semantic order%d at sync%d", native.Playback.Order, native.Audio.Position, i)
+				if native.Music.Active && native.Playback.Order != int(native.Music.Position) {
+					t.Fatalf("audible order%d differs from semantic order%d at sync%d", native.Playback.Order, native.Music.Position, i)
 				}
 				if i%11 == 0 {
 					rendered = append(rendered, native.AudioPCM...)
@@ -90,22 +90,22 @@ func TestPF5PriorityAndReadyState(t *testing.T) {
 	quiet(g)
 	g.AttachAudio(audioModule(t))
 	g.music("SJINGLE4")
-	if g.Audio.ReadyAnim || g.Audio.ReadyLogic {
+	if g.Music.ReadyAnim || g.Music.ReadyLogic {
 		t.Fatal("accepted jingle didn't clear readiness")
 	}
 	before := g.Playback.Order
 	g.music("SJINGLE22")
-	if g.Playback.Order != before || g.Audio.JumpCount != 1 {
+	if g.Playback.Order != before || g.Music.JumpCount != 1 {
 		t.Fatal("rejected priority or ASM swap semantics")
 	}
 	ticks(t, g, 500)
-	if !g.Audio.ReadyAnim || !g.Audio.ReadyLogic || g.Audio.Priority != g.Audio.LastPriority {
+	if !g.Music.ReadyAnim || !g.Music.ReadyLogic || g.Music.Priority != g.Music.LastPriority {
 		t.Fatal("completion restore")
 	}
 	g.sound("SBUMPER1")
-	state := g.Audio
+	state := g.Music
 	ticks(t, g, 1)
-	if g.Audio.ReadyAnim != state.ReadyAnim || g.Audio.ReadyLogic != state.ReadyLogic {
+	if g.Music.ReadyAnim != state.ReadyAnim || g.Music.ReadyLogic != state.ReadyLogic {
 		t.Fatal("PCM fabricated readiness")
 	}
 }
@@ -146,19 +146,19 @@ func TestMusicOffSurvivesJingleReturns(t *testing.T) {
 		g.runTasks()
 		for _, label := range []string{"SJINGLE3", "SJINGLE22", "SJINGLE7"} {
 			g.Cue(label)
-			if g.Audio.ReturnPosition != 62 {
-				t.Fatal("muted jingle saved background return", label, g.Audio)
+			if g.Music.ReturnPosition != 62 {
+				t.Fatal("muted jingle saved background return", label, g.Music)
 			}
 			completed := false
 			for tick := 0; tick < 5000; tick++ {
 				g.audioTick()
-				if g.Audio.JumpCount == 0 {
+				if g.Music.JumpCount == 0 {
 					completed = true
 					break
 				}
 			}
-			if !completed || !g.MusicOff || g.Audio.Position != 62 || (native && g.Playback.Order != 62) {
-				t.Fatal("jingle reenabled music", label, g.Audio)
+			if !completed || !g.MusicOff || g.Music.Position != 62 || (native && g.Playback.Order != 62) {
+				t.Fatal("jingle reenabled music", label, g.Music)
 			}
 			g.audioTick()
 			if native && !bytes.Equal(g.AudioPCM, make([]byte, len(g.AudioPCM))) {
@@ -167,20 +167,28 @@ func TestMusicOffSurvivesJingleReturns(t *testing.T) {
 		}
 		// Rule scripts can overwrite the saved return after accepting a jingle.
 		g.Cue("SJINGLE3")
-		before := g.Audio.Position
-		g.Audio.ReturnPosition = 3
+		before := g.Music.Position
+		g.Music.ReturnPosition = 3
 		g.audioTick()
-		if g.Audio.ReturnPosition != 62 || g.Audio.Position != before {
+		if g.Music.ReturnPosition != 62 || g.Music.Position != before {
 			t.Fatal("muted return override interrupted jingle")
 		}
 		g.ToggleMusic()
-		if g.MusicOff || g.Audio.ReturnPosition != 0 {
+		if g.MusicOff || g.Music.ReturnPosition != 0 {
 			t.Fatal("M did not reenable spring music")
 		}
 		g.ToggleMusic()
 		g.runTasks()
-		if g.Audio.Position != before || g.Audio.ReturnPosition != 62 {
+		if g.Music.Position != before || g.Music.ReturnPosition != 62 {
 			t.Fatal("M interrupted active jingle")
 		}
+	}
+}
+
+func TestDemoFadeLowersPCM(t *testing.T) {
+	g := &Game{timed: &timedDemo{fade: true, volume: 128}}
+	g.AudioPCM = []byte{0x00, 0x10}
+	if got := g.PCM(); got[0] != 0x00 || got[1] != 0x08 {
+		t.Fatalf("half volume PCM = %x", got)
 	}
 }

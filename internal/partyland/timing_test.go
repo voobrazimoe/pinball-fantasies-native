@@ -144,7 +144,7 @@ func TestPF45PriorityAndCompletionOrdering(t *testing.T) {
 	var at57 []string
 	for i := 1; i <= 57; i++ {
 		ticks(t, g, 1)
-		if i < 57 && g.Audio.ReadyLogic {
+		if i < 57 && g.Music.ReadyLogic {
 			t.Fatalf("early completion at%d", i)
 		}
 		if i == 57 {
@@ -158,7 +158,7 @@ func TestPF45PriorityAndCompletionOrdering(t *testing.T) {
 	if !reflect.DeepEqual(at57, []string{"AudioComplete:JINGLEREADY", "TaskReady:START_DROP_WHEN_READY"}) {
 		t.Fatal(at57)
 	}
-	if g.Audio.ReadyLogic || g.dropMinimum != 65535 {
+	if g.Music.ReadyLogic || g.dropMinimum != 65535 {
 		t.Fatal("release consumes logic flag")
 	}
 	// Equal priority replaces; lower priority still adds score and sets EOTS.
@@ -168,11 +168,11 @@ func TestPF45PriorityAndCompletionOrdering(t *testing.T) {
 	g.effectEnded = false
 	before := g.Score.Uint64()
 	g.effect("DSCORE", 250000, 10030)
-	if !g.effectEnded || g.Score.Uint64() != before+250000 || g.matrix.op != "_CLEAR4" || g.Audio.Position != 47 {
+	if !g.effectEnded || g.Score.Uint64() != before+250000 || g.matrix.op != "_CLEAR4" || g.Music.Position != 47 {
 		t.Fatal("priority rejection changed arithmetic or preempted matrix")
 	}
 	g.effect("MILLION5", 5000000, 10000)
-	if g.Audio.Position != 47 || g.Audio.elapsed != 0 {
+	if g.Music.Position != 47 || g.Music.Elapsed != 0 {
 		t.Fatal("equal priority must restart")
 	}
 
@@ -189,15 +189,15 @@ func TestPF45ReadyLatchAndUpperBound(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			g := newTestGame(t)
 			quiet(g)
-			g.Audio.ReadyLogic = false
+			g.Music.ReadyLogic = false
 			g.waitForAudioDrop(45, 70)
 			var release uint64
 			for i := uint64(1); i <= 70; i++ {
 				if i == tc.ready {
-					g.Audio.ReadyLogic = true
+					g.Music.ReadyLogic = true
 				}
 				if tc.ready > 0 && i == tc.ready+1 {
-					g.Audio.ReadyLogic = false
+					g.Music.ReadyLogic = false
 				} // later jingle clears flag.
 				ticks(t, g, 1)
 				for _, e := range g.Events {
@@ -225,7 +225,7 @@ func TestPF45MatrixPreemptionWakesSharedEOTS(t *testing.T) {
 	}
 	g.effect("DSCORE", 250000, 10030) // lower priority or post-jingle timing can allow;
 	// Explicit source priority255 proves suppression sets the shared EOTS latch.
-	g.Audio.Priority = 255
+	g.Music.Priority = 255
 	g.effect("BYGELSETB", 10040, 1000)
 	if !g.effectEnded {
 		t.Fatal("DOEFFECT suppression must set EOTS")
@@ -290,7 +290,7 @@ func TestPF45JingleJumpCountAcrossPatterns(t *testing.T) {
 	b := f.Cues["32"].TrackerTicks
 	c := f.Cues["33"].TrackerTicks
 	want := []uint64{uint64(a*71+49) / 50, uint64((a+b)*71+49) / 50, uint64((a+b+c)*71+49) / 50}
-	if !reflect.DeepEqual(cues, want) || !reflect.DeepEqual(positions, []uint64{24, 32, 33}) || !g.Audio.ReadyAnim {
+	if !reflect.DeepEqual(cues, want) || !reflect.DeepEqual(positions, []uint64{24, 32, 33}) || !g.Music.ReadyAnim {
 		t.Fatalf("cues=%v positions=%v want=%v", cues, positions, want)
 	}
 }
@@ -339,7 +339,7 @@ func TestPF45LongScriptStateAndFrames(t *testing.T) {
 		if err := b.Sync(in); err != nil {
 			t.Fatal(err)
 		}
-		if a.Audio != b.Audio || a.Tick != b.Tick || a.ModeTime != b.ModeTime || a.Score != b.Score || a.Bonus != b.Bonus || a.Phase != b.Phase || a.Lamps != b.Lamps || !reflect.DeepEqual(a.waitCounters, b.waitCounters) || !reflect.DeepEqual(a.Events, b.Events) || !reflect.DeepEqual(a.matrix, b.matrix) {
+		if a.Music != b.Music || a.Tick != b.Tick || a.ModeTime != b.ModeTime || a.Score != b.Score || a.Bonus != b.Bonus || a.Phase != b.Phase || a.Lamps != b.Lamps || !reflect.DeepEqual(a.waitCounters, b.waitCounters) || !reflect.DeepEqual(a.Events, b.Events) || !reflect.DeepEqual(a.matrix, b.matrix) {
 			t.Fatalf("state diverged at%d", i)
 		}
 		if i%137 == 0 {
@@ -465,17 +465,17 @@ func TestPF45RejectedJingleStillSwapsRepeat(t *testing.T) {
 	g := newTestGame(t)
 	quiet(g)
 	g.music("SJINGLE4")
-	if g.Audio.JumpCount != 3 {
+	if g.Music.JumpCount != 3 {
 		t.Fatal("jackpot repeat")
 	}
 	if g.playJingle("S_MYSTERY") {
 		t.Fatal("lower priority accepted")
 	}
-	if g.Audio.Position != 24 || g.Audio.JumpCount != 1 {
+	if g.Music.Position != 24 || g.Music.JumpCount != 1 {
 		t.Fatal("ASM repeat-swap quirk was cleaned up")
 	}
 	ticks(t, g, 392)
-	if !g.Audio.ReadyAnim || g.Audio.Priority != 1 {
+	if !g.Music.ReadyAnim || g.Music.Priority != 1 {
 		t.Fatal("callback must restore GAME_MUSIC priority")
 	}
 }
@@ -533,8 +533,8 @@ func TestPF45SkillMatrixInhibitsLaterEffectsOnly(t *testing.T) {
 			} else {
 				g.cyclone()
 			}
-			if g.inhibitEffect || !g.effectEnded || g.Audio.Position != 56 || (label == "tunnel" && g.Score.Uint64() != 2250000) || (label == "cyclone" && g.Score.Uint64() != 1350000) {
-				t.Fatalf("inhibition/award: flag%v eots%v pos%d score%s", g.inhibitEffect, g.effectEnded, g.Audio.Position, g.Score)
+			if g.inhibitEffect || !g.effectEnded || g.Music.Position != 56 || (label == "tunnel" && g.Score.Uint64() != 2250000) || (label == "cyclone" && g.Score.Uint64() != 1350000) {
+				t.Fatalf("inhibition/award: flag%v eots%v pos%d score%s", g.inhibitEffect, g.effectEnded, g.Music.Position, g.Score)
 			}
 			var starts []string
 			for _, e := range g.Events {
@@ -562,19 +562,19 @@ func TestPF45SilentOrderCursorAndReturnPosition(t *testing.T) {
 	// Original main orders1..5 each span64 rows*6 tracker ticks. Order2 starts
 	// at ceil(384*71/50)=546 syncs, before the eventual B01 callback.
 	ticks(t, g, 545)
-	if g.Audio.Position != 1 {
+	if g.Music.Position != 1 {
 		t.Fatal("early pattern transition")
 	}
 	ticks(t, g, 1)
-	if g.Audio.Position != 2 {
+	if g.Music.Position != 2 {
 		t.Fatal("module order cursor did not advance")
 	}
 	g.music("SJINGLE22")
-	if g.Audio.ReturnPosition != 2 {
+	if g.Music.ReturnPosition != 2 {
 		t.Fatal("force position lost old current order")
 	}
 	ticks(t, g, 57)
-	if g.Audio.Position != 2 || !g.Audio.ReadyLogic {
+	if g.Music.Position != 2 || !g.Music.ReadyLogic {
 		t.Fatal("jingle did not return to saved order")
 	}
 }

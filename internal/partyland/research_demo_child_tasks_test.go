@@ -5,6 +5,7 @@ package partyland
 import (
 	"pinballfantasies/internal/audio"
 	"pinballfantasies/internal/physics"
+	"pinballfantasies/internal/tablelogic"
 	"reflect"
 	"testing"
 )
@@ -162,18 +163,18 @@ func TestDemoChildSoundIgnoresJinglePriority(t *testing.T) {
 				delay = 50
 				label = "SNEWBALL"
 			}
-			d.game.Audio = silentJingle{Position: 13, Priority: priority, JumpCount: 7, ReturnPosition: 2, Active: true, entry: 13, cue: timing.Cues["13"].TrackerTicks * 71}
-			before := d.game.musicClock()
+			d.game.Music = tablelogic.MusicClock{Position: 13, Priority: priority, JumpCount: 7, ReturnPosition: 2, Active: true, Entry: 13, Cue: timing.Cues["13"].TrackerTicks * 71}
+			before := d.game.Music
 			demoOK(t, d.queue(demoTask{Site: site, Delay: delay, Action: demoChildWait}))
 			demoOK(t, d.queue(demoTask{Site: "survivor", Delay: 200}))
 			d.game.waitCounters[site] = delay
 			d.game.runTasks()
-			if d.failure != nil || d.game.tasks[0] != nil || d.game.tasks[1] == nil || d.game.waitCounters[site] != 0 || d.game.musicClock() != before || len(d.childFires) != 1 || d.game.Events[len(d.game.Events)-1].Label != label {
+			if d.failure != nil || d.game.tasks[0] != nil || d.game.tasks[1] == nil || d.game.waitCounters[site] != 0 || d.game.Music != before || len(d.childFires) != 1 || d.game.Events[len(d.game.Events)-1].Label != label {
 				t.Fatal("sound/priority/suicide")
 			}
 			before.Sync(timing.Cues, func(string, uint64) {})
 			d.game.audioTick()
-			if d.game.musicClock() != before {
+			if d.game.Music != before {
 				t.Fatal("MusicClock continuation")
 			}
 		}

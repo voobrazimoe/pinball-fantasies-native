@@ -9,6 +9,7 @@ import (
 	"pinballfantasies/internal/physics"
 	"pinballfantasies/internal/presentation"
 	"pinballfantasies/internal/tablelogic"
+	"pinballfantasies/internal/tablemusic"
 )
 
 // Preserve the PF4 public types while sharing original ADDSCOREBCD semantics.
@@ -38,9 +39,8 @@ type lampContent struct {
 }
 
 type Game struct {
+	tablemusic.State
 	Session     hotseat.Session[PlayerState]
-	MusicOff    bool
-	musicMuted  bool // M: effects only
 	Display     *presentation.Display
 	lampPalette [768]byte
 
@@ -55,9 +55,6 @@ type Game struct {
 	matchRemaining, matchTimer                                                     uint16
 	matchLast                                                                      uint16
 	Tick                                                                           uint64
-	Audio                                                                          silentJingle
-	Playback                                                                       *audio.Player
-	AudioPCM                                                                       []byte
 	matrix                                                                         matrixState
 	waitCounters                                                                   map[string]uint16
 	scrollPhase                                                                    uint8
@@ -108,10 +105,10 @@ func New(table *physics.Table, data []byte) *Game {
 	g := &Game{matrixTimeLeft: true, ScreenForce: -1, Physics: physics.New(table), totalBalls: 3, scrollPhase: 8}
 	g.Display = presentation.New(1, data)
 	g.Physics.SpringGraphics = g.Display.SpringGraphics()
-	g.Audio.LastPriority = 1
-	g.Audio.Priority = 1
-	g.Audio.ReadyAnim = true
-	g.Audio.ReadyLogic = true
+	g.Music.LastPriority = 1
+	g.Music.Priority = 1
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
 	// Original external content, statically located in layout-validated TABLE1.PRG.
 	g.font13 = append([]byte(nil), data[0x1ff40:0x1ff40+36*13]...)
 	g.font5 = append([]byte(nil), data[0x20450:0x20450+36*5]...)
@@ -156,13 +153,6 @@ func New(table *physics.Table, data []byte) *Game {
 func (g *Game) emit(kind, label string, value uint64) {
 	g.Events = append(g.Events, Event{Tick: g.Tick, Kind: kind, Label: label, Value: value})
 }
-func (g *Game) sound(label string) {
-	g.emit("Sound", label, 0)
-	if g.Playback != nil {
-		audio.Sound(g.Playback, label)
-	}
-}
-func (g *Game) music(label string) { g.playJingle(label) }
 func (g *Game) score(label string, n uint64) {
 	g.Score.AddNumber(n)
 	g.ScoreChanged = true
@@ -380,8 +370,8 @@ func (g *Game) resetBall() {
 	if !g.partyFlash {
 		g.matrix = matrixState{}
 	}
-	g.Audio.ReadyAnim = true
-	g.Audio.ReadyLogic = true
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
 	g.inhibitEffect = false
 	g.effectEnded = true
 	g.modeIntro = false
@@ -469,33 +459,5 @@ func (g *Game) SetOriginalBallSetting(setting byte) {
 	}
 }
 
-// AttachAudio adds deterministic native playback without changing semantic state.
-// The renderer's Bxx target passes through the already established handler state.
-func (g *Game) AttachAudio(m *audio.Module) {
-	g.Playback = audio.New(m)
-	g.Playback.MusicOff = g.musicMuted
-	if g.Audio.Active {
-		g.Playback.Force(int(g.Audio.Position))
-	}
-	g.Playback.Jump = func(next int) int {
-		if g.Audio.JumpCount == 1 {
-			return int(g.Audio.ReturnPosition)
-		}
-		return next
-	}
-}
-
 // PlungerValid exposes the one canonical source spring gate to host adapters.
 func (g *Game) PlungerValid() bool { return g.Physics.SpringValid }
-
-// MuteMusic silences every note of the music module, jingles too (the M
-// key's "effects only"); the game's effects still play.
-func (g *Game) MuteMusic(on bool) {
-	g.musicMuted = on
-	if g.Playback != nil {
-		g.Playback.MusicOff = on
-	}
-}
-
-// MusicMuted tells whether MuteMusic is on.
-func (g *Game) MusicMuted() bool { return g.musicMuted }

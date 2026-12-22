@@ -105,8 +105,8 @@ func (d *demoCore) newBallHandoff() {
 			_ = d.install(demoScoredPlayerProgram())
 		}
 	}
-	g.Audio.ReadyAnim = true
-	g.Audio.ReadyLogic = true
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
 	g.inhibitEffect = false
 	g.effectEnded = true
 	g.modeIntro = false
@@ -168,7 +168,7 @@ func (d *demoCore) newBallHandoff() {
 	g.Physics.SetBall(282, 530, 0, 0, false)
 	g.Physics.TargetRaster = -1
 	d.screenForce2 = -1
-	g.Audio.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 	g.ScoreChanged = false
 	g.Phase = NewBall
 	d.handoffs++

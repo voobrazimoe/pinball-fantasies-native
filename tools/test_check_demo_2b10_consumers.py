@@ -38,7 +38,7 @@ class Demo2B10Consumers(unittest.TestCase):
         with patch('builtins.open', checked_open), patch('io.open', checked_open):
             self.assertTrue(check(self.a, self.b))
         root = Path(__file__).resolve().parents[1]
-        consumer = (root/'internal/partyland/demo_high_score.go').read_text()
+        consumer = (root/'internal/partyland/research_demo_high_score.go').read_text()
         body = consumer.split('func (d *demoCore) checkHighScorePreflight()',1)[1].split('func TestDemo',1)[0]
         for forbidden in ('g.checkHighScore(', 'g.beatHighScore(', 'g.matrixTick(', 'ReadFile(', 'WriteFile('):
             self.assertNotIn(forbidden, body)

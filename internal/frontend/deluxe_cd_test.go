@@ -64,8 +64,8 @@ func testDeluxeSharedRuntime(t *testing.T, d, a, b, profile string) {
 			t.Fatal(spec)
 		}
 		g.Cue("S_EMPTY")
-		if g.Audio.Priority != tc.priority || g.Audio.Position != 62 || g.Audio.JumpCount != 0 {
-			t.Fatal(g.Audio)
+		if g.Music.Priority != tc.priority || g.Music.Position != 62 || g.Music.JumpCount != 0 {
+			t.Fatal(g.Music)
 		}
 		clock := tablelogic.MusicClock{Priority: 1}
 		if clock.Play(spec, 62, nil) != (tc.priority == 1) {

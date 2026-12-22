@@ -48,7 +48,7 @@ func TestDemoScoredDrainStructural(t *testing.T) {
 			case "inhibited":
 				g.inhibitEffect = true
 			case "priority":
-				g.Audio.Priority = 255
+				g.Music.Priority = 255
 			case "missing-text":
 				g.Display.Content.Texts["DEMO_DRAIN_TEXT"] = nil
 			case "full":
@@ -68,18 +68,18 @@ func TestDemoScoredDrainStructural(t *testing.T) {
 			case "holdbonus":
 				g.HoldBonus = true
 			}
-			before := g.Audio
+			before := g.Music
 			err := d.looseBall()
 			early := mode == "expired" || mode == "missing-text"
 			if early {
-				if err == nil || g.Audio != before || g.matrix.active || !g.ScoreChanged || g.Score != Number(50030) {
+				if err == nil || g.Music != before || g.matrix.active || !g.ScoreChanged || g.Score != Number(50030) {
 					t.Fatal("pre-effect refusal", err)
 				}
 				assertConnectedSticky(t, d, err)
 				return
 			}
 			if mode == "full" {
-				if err == nil || !g.matrix.active || g.matrix.remaining != 5 || g.Audio.Position != 6 {
+				if err == nil || !g.matrix.active || g.matrix.remaining != 5 || g.Music.Position != 6 {
 					t.Fatal("retain admitted effect before allocator refusal", err)
 				}
 				assertConnectedSticky(t, d, err)
@@ -87,7 +87,7 @@ func TestDemoScoredDrainStructural(t *testing.T) {
 			}
 			demoOK(t, err)
 			if mode == "inhibited" || mode == "inhibited-nonzero" {
-				if g.matrix.active || g.Audio.Position != before.Position || g.tasks[0] == nil {
+				if g.matrix.active || g.Music.Position != before.Position || g.tasks[0] == nil {
 					t.Fatal("effect guard")
 				}
 				if mode == "inhibited-nonzero" && g.Bonus != Number(1234) {
@@ -95,8 +95,8 @@ func TestDemoScoredDrainStructural(t *testing.T) {
 				}
 				return
 			}
-			if !g.matrix.active || g.matrix.op != "_CLEAR4" || g.matrix.remaining != 5 || g.Audio.Position != 6 || g.Audio.Priority != 0 || g.Audio.ReturnPosition != 62 || g.Audio.JumpCount != 1 {
-				t.Fatal("LOSTBALL real effect", g.Audio, g.matrix)
+			if !g.matrix.active || g.matrix.op != "_CLEAR4" || g.matrix.remaining != 5 || g.Music.Position != 6 || g.Music.Priority != 0 || g.Music.ReturnPosition != 62 || g.Music.JumpCount != 1 {
+				t.Fatal("LOSTBALL real effect", g.Music, g.matrix)
 			}
 			for i := 0; i < 91 && d.failure == nil; i++ {
 				err = d.electronics(true)
@@ -197,11 +197,11 @@ func TestDemoScoredTailCannotDispatchCanonical(t *testing.T) {
 func TestDemoScoredDirectEntryAdmission(t *testing.T) {
 	d := connected(newTestGame(t))
 	d.loadScoredDrainOperands(t)
-	before := d.game.Audio
+	before := d.game.Music
 	score := d.game.Score
 	matrix := d.game.matrix
 	err := d.scoredDrain()
-	if err == nil || d.game.Audio != before || d.game.Score != score || !reflect.DeepEqual(d.game.matrix, matrix) {
+	if err == nil || d.game.Music != before || d.game.Score != score || !reflect.DeepEqual(d.game.matrix, matrix) {
 		t.Fatal("direct scored entry bypass", err)
 	}
 	assertConnectedSticky(t, d, err)

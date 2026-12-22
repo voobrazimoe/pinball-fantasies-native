@@ -52,7 +52,7 @@ func TestDemoFreshGameplayBoundary(t *testing.T) {
 		}
 		if err := d.sync(demoFixedInput(n), true); err != nil {
 			t.Logf("boundary %v ball=%+v score=%s bonus=%s tasks=%v waits=%v matrix=%+v last=%s/%s", err, g.Physics.Ball, g.Score.String(), g.Bonus.String(), g.taskIDs, g.waitCounters, g.matrix, g.lastCheck, g.lastArea)
-			t.Logf("boundary counters skill=%d reverse=%d clock=%d random=%d springValid=%t touchDisabled=%t arcade=%t audio=%+v lamps=%v flashes=%v", g.SkillTime, g.InhibitReverseTime, g.clock, g.Random, g.Physics.SpringValid, g.touchDisabled, g.Arcade, g.Audio, g.Lamps, g.flashes)
+			t.Logf("boundary counters skill=%d reverse=%d clock=%d random=%d springValid=%t touchDisabled=%t arcade=%t audio=%+v lamps=%v flashes=%v", g.SkillTime, g.InhibitReverseTime, g.clock, g.Random, g.Physics.SpringValid, g.touchDisabled, g.Arcade, g.Music, g.Lamps, g.flashes)
 			if g.touchDisabled || g.Arcade || g.Physics.Ball.HitX != 132 || g.Physics.Ball.HitY != 199 || g.ScoreChanged {
 				t.Fatal("TOUCHER effects before refusal")
 			}
@@ -114,7 +114,7 @@ func TestDemoBygelStructural(t *testing.T) {
 			positions := map[string][2]int16{"BYGEL1": {0, 450}, "BYGEL2": {280, 450}, "BYGEL9": {200, 15}, "BYGEL11": {90, 15}, "CLOSE1": {280, 300}}
 			p := positions[label]
 			g.Physics.SetBall(p[0], p[1], 0, 0, false)
-			g.Audio.Priority = 255
+			g.Music.Priority = 255
 			g.Bonus = Number(1234)
 			if label == "BYGEL11" {
 				g.lastArea = "BYGEL9"
@@ -130,7 +130,7 @@ func TestDemoBygelStructural(t *testing.T) {
 				t.Fatal("bookkeeping or bonus")
 			}
 			if label == "BYGEL1" || label == "BYGEL2" {
-				if g.Score.Uint64() != 50030 || !g.ScoreChanged || len(g.Events) != 3 || g.Events[1].Label != "SBYGEL1" || g.Events[2].Kind != "ScoreAwarded" || g.Audio.Priority != 255 {
+				if g.Score.Uint64() != 50030 || !g.ScoreChanged || len(g.Events) != 3 || g.Events[1].Label != "SBYGEL1" || g.Events[2].Kind != "ScoreAwarded" || g.Music.Priority != 255 {
 					t.Fatal("score/sound independent of jingle priority", g.Events)
 				}
 			} else if g.ScoreChanged || g.Score.Uint64() != 0 {
@@ -139,7 +139,7 @@ func TestDemoBygelStructural(t *testing.T) {
 			if label == "BYGEL11" && g.InhibitReverseTime != 0 {
 				t.Fatal("inhibited reverse exit")
 			}
-			if label == "CLOSE1" && (g.inChute || d.visaKeys || g.partyFlash || g.Audio.Priority != 255 || g.Audio.JumpCount != 0 || g.Audio.ReturnPosition != 1 || !g.matrix.active) {
+			if label == "CLOSE1" && (g.inChute || d.visaKeys || g.partyFlash || g.Music.Priority != 255 || g.Music.JumpCount != 0 || g.Music.ReturnPosition != 1 || !g.matrix.active) {
 				t.Fatal("priority rejection must still replace matrix")
 			}
 			before := len(g.Events)
@@ -246,12 +246,12 @@ func TestDemoBygelMatrixFreeEffect(t *testing.T) {
 			d.loadGameplayOperands(t)
 			g := d.game
 			g.Physics.SetBall(25, 435, 0, 0, false)
-			g.Audio.Priority = priority
+			g.Music.Priority = priority
 			g.inhibitEffect = inhibit
 			g.Multiplier = 8
-			audio, matrix := g.Audio, g.matrix
+			audio, matrix := g.Music, g.matrix
 			demoOK(t, d.gameplayArea())
-			if g.Score.Uint64() != 10040 || g.Bonus.Uint64() != 1000 || !g.ScoreChanged || g.effectAccepted || !g.effectEnded || g.Audio != audio || !reflect.DeepEqual(matrix, g.matrix) {
+			if g.Score.Uint64() != 10040 || g.Bonus.Uint64() != 1000 || !g.ScoreChanged || g.effectAccepted || !g.effectEnded || g.Music != audio || !reflect.DeepEqual(matrix, g.matrix) {
 				t.Fatal("matrix-free DOEFFECT priority/arithmetic")
 			}
 			if g.Events[len(g.Events)-1].Label != "SBYGEL2" {

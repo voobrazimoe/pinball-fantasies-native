@@ -266,11 +266,11 @@ func TestDemoExpiryPriorityAndRestartAllStages(t *testing.T) {
 				demoOK(t, d.calculation(false, true))
 			}
 			// Direct DO_MATRIX does not gain a synthetic priority guard from expiry.
-			d.game.Audio.Priority = 255
+			d.game.Music.Priority = 255
 			d.game.inhibitEffect = true
 			old := d.game.matrix
 			demoOK(t, d.install(demoExpiryProgram()))
-			if d.game.matrix.next != 1 || d.game.matrix.remaining != 5 || d.game.matrix.op != "_CLEAR4" || old.next == 1 || d.game.Audio.Priority != 255 || d.game.inhibitEffect != true {
+			if d.game.matrix.next != 1 || d.game.matrix.remaining != 5 || d.game.matrix.op != "_CLEAR4" || old.next == 1 || d.game.Music.Priority != 255 || d.game.inhibitEffect != true {
 				t.Fatal("direct replacement priority/cursor")
 			}
 			for d.terminal == nil {

@@ -50,7 +50,7 @@ func (g *Game) tiltControl(in physics.Inputs) {
 	}
 	if tilted {
 		g.music("S_TILT")
-		g.Audio.ReturnPosition = 62
+		g.Music.ReturnPosition = 62
 		g.effectEnded = true
 		g.flashes = [15]flash{}
 		for i := 1; i < len(g.Lights); i++ {
@@ -68,23 +68,3 @@ func (g *Game) springControl(in physics.Inputs) {
 	})
 }
 func (g *Game) presentationTick() { g.matrixTick() }
-
-// MUSIC_TOGGLE mutates only the source main/spring entries; jingles remain active.
-func (g *Game) ToggleMusic() {
-	g.MusicOff = !g.MusicOff
-	if g.MusicOff {
-		background := g.Audio.Position <= 5
-		g.Audio.ReturnPosition = 62
-		if background {
-			g.task(func() bool { g.Cue("S_EMPTY"); return true })
-		}
-		return
-	}
-	g.Audio.ReturnPosition = 1
-	if g.inChute {
-		g.Audio.ReturnPosition = 0
-	}
-	if g.Audio.JumpCount < 1 {
-		g.Audio.JumpCount = 1
-	}
-}

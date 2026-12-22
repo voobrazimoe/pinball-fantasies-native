@@ -35,7 +35,7 @@ func TestDownSpringChargeReleaseAndSpaceTilt(t *testing.T) {
 	for _, held := range []bool{true, false, true, false, true} {
 		g.gameplayControl(physics.Inputs{Tilt: held})
 	}
-	if !g.Physics.Tilted || g.Physics.AllowFlip || g.matrix.op != "_EOSNURR" || g.Audio.ReturnPosition != 62 {
+	if !g.Physics.Tilted || g.Physics.AllowFlip || g.matrix.op != "_EOSNURR" || g.Music.ReturnPosition != 62 {
 		t.Fatal("tilt state/matrix/audio")
 	}
 	for _, v := range g.Lights {
@@ -63,15 +63,15 @@ func TestMusicToggleKeepsJinglePriority(t *testing.T) {
 	g := newTestGame(t)
 	g.ToggleMusic()
 	g.runTasks()
-	if !g.MusicOff || g.Audio.Position != 62 {
+	if !g.MusicOff || g.Music.Position != 62 {
 		t.Fatal("music off")
 	}
 	g.music("S_TILT")
-	if g.Audio.Position != g.Display.Jingle("S_TILT").Position {
+	if g.Music.Position != g.Display.Jingle("S_TILT").Position {
 		t.Fatal("tilt jingle is still audible while music is off")
 	}
 	g.ToggleMusic()
-	if g.MusicOff || g.Audio.ReturnPosition != 0 || g.Audio.JumpCount < 1 {
+	if g.MusicOff || g.Music.ReturnPosition != 0 || g.Music.JumpCount < 1 {
 		t.Fatal("music return")
 	}
 }

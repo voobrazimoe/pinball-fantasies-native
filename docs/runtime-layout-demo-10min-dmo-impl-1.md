@@ -14,10 +14,10 @@ README download, release/version change, commit, push, tag or research replay.
 - `internal/partyland/game.go`: extracts the existing UPDATE_COUNTERS prefix
   into unexported `(*Game).updateCounters()`. `beforeTargets` still runs that
   exact prefix followed by `checkAreas`, in the same order. No physics edit.
-- `internal/partyland/demo_core_test.go`: isolated table-lifetime state,
+- `internal/partyland/research_demo_core_test.go`: isolated table-lifetime state,
   staged admitted-calculation entry, typed expiry stream, guarded task/matrix
   integration and sticky diagnostic failure.
-- `internal/partyland/demo_core_checks_test.go`: unit/integration checks,
+- `internal/partyland/research_demo_core_checks_test.go`: unit/integration checks,
   including an opt-in pinned-private-input candidate entry.
 - This report. Pre-existing research edits/untracked files are outside this change.
 

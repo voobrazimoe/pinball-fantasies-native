@@ -27,9 +27,9 @@ func TestDemoToucherStructural(t *testing.T) {
 		d.loadToucherOperands(t)
 		g := d.game
 		g.Arcade = arcade
-		audio, score, bonus := g.Audio, g.Score, g.Bonus
+		audio, score, bonus := g.Music, g.Score, g.Bonus
 		demoOK(t, d.consumeTarget(0))
-		if !g.touchDisabled || !g.Arcade || g.tasks[0] == nil || g.waitCounters["ENABLETOUCHER"] != 0 || g.Audio != audio || g.Score != score || g.Bonus != bonus || g.ScoreChanged || g.Events[len(g.Events)-1].Label != "S_TOUCH2" {
+		if !g.touchDisabled || !g.Arcade || g.tasks[0] == nil || g.waitCounters["ENABLETOUCHER"] != 0 || g.Music != audio || g.Score != score || g.Bonus != bonus || g.ScoreChanged || g.Events[len(g.Events)-1].Label != "S_TOUCH2" {
 			t.Fatal("TOUCHER effects")
 		}
 		if !arcade && (g.flashes[2] != (flash{7, 0, 12}) || g.flashes[3] != (flash{55, 0, 12})) {

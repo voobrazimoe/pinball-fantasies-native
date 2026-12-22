@@ -16,20 +16,20 @@ interactive support, a registered profile, or whole-DOS equivalence.
 
 ## Changed files and interfaces
 
-- `internal/partyland/demo_connected_test.go`: fallible demo drain consumer,
+- `internal/partyland/research_demo_connected_test.go`: fallible demo drain consumer,
   typed PARTY_ONTS metadata, isolated LOOSING/SPECIALMODE/HI_RES/SCREENFORCE2
   projection, and boundary snapshots. Connected execution resumes pending
   lost-ball calculations without counting another drain. Sticky rejection also
   covers direct drain calls. Existing sticky tests now exercise direct prefix,
   suffix, matrix, physics, allocation and installation calls after failure.
-- `internal/partyland/demo_core_test.go`: typed PARTY_ON_TASK1 wait action with
+- `internal/partyland/research_demo_core_test.go`: typed PARTY_ON_TASK1 wait action with
   exact site/limit validation and pre-body rejection. Uses the existing shared
   allocator, scheduler and wait; does not introduce another scheduler.
-- `internal/partyland/demo_core_checks_test.go`: private pinned input check now
+- `internal/partyland/research_demo_core_checks_test.go`: private pinned input check now
   checks reviewed linked drain store operands, producer operands, source spring
   tuple, SCORECHANGED guard and PARTY_ONTS entry/operands. No source search,
   reachability search or new DMO0 audit is performed.
-- `internal/partyland/demo_drain_test.go`: new structural linked-calculation,
+- `internal/partyland/research_demo_drain_test.go`: new structural linked-calculation,
   ordering, cursor, task, guard, rejection and continuation tests; preserved
   structural post-drain timer assertion separated from gameplay execution.
 - This report.

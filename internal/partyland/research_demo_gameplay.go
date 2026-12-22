@@ -86,15 +86,13 @@ func (d *demoConnected) gameplayArea() error {
 		if g.lastArea == "BYGEL12" {
 			d.addPlayers = false
 			g.Session.SelectionOpen = false
-			a := g.musicClock()
-			accepted := a.Play(tablelogic.JingleSpec{Position: 1, Priority: 1}, 62, timing.Cues)
-			g.storeMusicClock(a)
+			accepted := g.Music.Play(tablelogic.JingleSpec{Position: 1, Priority: 1}, 62, timing.Cues)
 			if accepted {
 				g.emit("Music", "S_MAIN", 1)
 			} else {
 				g.emit("AudioRejected", "S_MAIN", 1)
 			}
-			g.Audio.ReturnPosition = 1
+			g.Music.ReturnPosition = 1
 			if err := d.install(demoPartyOffProgram()); err != nil {
 				return err
 			}

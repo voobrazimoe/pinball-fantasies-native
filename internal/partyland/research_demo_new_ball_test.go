@@ -163,10 +163,10 @@ func TestDemoNewBallChildBoundaries(t *testing.T) {
 		} else {
 			d.game.waitCounters[child.Site] = child.Delay
 		}
-		d.game.Audio.Active = false // freeze prior clock for this isolated refusal snapshot
-		b, m, a, ids, events := d.game.Physics.Ball, d.game.matrix, d.game.Audio, d.game.taskIDs, len(d.game.Events)
+		d.game.Music.Active = false // freeze prior clock for this isolated refusal snapshot
+		b, m, a, ids, events := d.game.Physics.Ball, d.game.matrix, d.game.Music, d.game.taskIDs, len(d.game.Events)
 		err := d.sync(physics.Inputs{}, false)
-		if err == nil || d.failure.Producer != child.Site || d.game.waitCounters[child.Site] != child.Delay || d.game.Physics.Ball != b || !reflect.DeepEqual(m, d.game.matrix) || a != d.game.Audio || ids != d.game.taskIDs || len(d.game.Events) != events || d.handoffs != 1 {
+		if err == nil || d.failure.Producer != child.Site || d.game.waitCounters[child.Site] != child.Delay || d.game.Physics.Ball != b || !reflect.DeepEqual(m, d.game.matrix) || a != d.game.Music || ids != d.game.taskIDs || len(d.game.Events) != events || d.handoffs != 1 {
 			t.Fatal("child effects before rejection", child.Site, err)
 		}
 		assertConnectedSticky(t, d, err)

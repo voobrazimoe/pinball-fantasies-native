@@ -86,8 +86,8 @@ func LoadExperimentalDemo(demoDir, canonicalDir string) (*ExperimentalDemo, erro
 	g.Physics.BeforeLate = nil
 	p := audio.New(module)
 	p.Jump = func(next int) int {
-		if g.Audio.JumpCount == 1 {
-			return int(g.Audio.ReturnPosition)
+		if g.Music.JumpCount == 1 {
+			return int(g.Music.ReturnPosition)
 		}
 		return next
 	}

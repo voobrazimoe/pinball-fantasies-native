@@ -65,7 +65,7 @@ func TestDemoEqualityOrderAndBudget(t *testing.T) {
 	if d.game.tasks[0] == nil || d.game.waitCounters["pending"] != 1 {
 		t.Fatal("expiry purged tasks")
 	}
-	if d.game.Audio.Position != 13 || d.game.Audio.Priority != 255 || d.game.Audio.JumpCount != 0 {
+	if d.game.Music.Position != 13 || d.game.Music.Priority != 255 || d.game.Music.JumpCount != 0 {
 		t.Fatal("S_GAMEOVER2")
 	}
 	want := []string{"early/drain-observed", "UPDATE_COUNTERS", "timer", "electronics-empty", "KEYTASK-empty", "DO_TASKS", "matrix-budget", "late-physics-empty"}

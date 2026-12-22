@@ -30,7 +30,7 @@ type demoDrainSnapshot struct {
 	Matrix                                                                                    matrixState
 	Slots                                                                                     [50]uint64
 	Wait                                                                                      uint16
-	Audio                                                                                     silentJingle
+	Audio                                                                                     tablelogic.MusicClock
 }
 
 func (d *demoConnected) snapshot(boundary string) {
@@ -38,7 +38,7 @@ func (d *demoConnected) snapshot(boundary string) {
 	s := demoDrainSnapshot{Boundary: boundary, Counter: d.counter, Expired: d.expired, Hold: d.holdStill,
 		Lost: g.Physics.Ball.Lost, Loosing: d.loosing, ScoreChanged: g.ScoreChanged, PartyFlash: g.partyFlash,
 		InhibitEffect: g.inhibitEffect, Special: d.specialMode, AllowFlip: g.Physics.AllowFlip, PukeForbidden: g.PukeForbidden,
-		Ball: g.Physics.Ball, Matrix: g.matrix, Wait: g.waitCounters["PARTY_ON_TASK1"], Audio: g.Audio}
+		Ball: g.Physics.Ball, Matrix: g.matrix, Wait: g.waitCounters["PARTY_ON_TASK1"], Audio: g.Music}
 	for i, task := range g.tasks {
 		if task != nil {
 			s.Slots[i] = g.taskIDs[i]
@@ -77,15 +77,13 @@ func (d *demoConnected) looseBall() error {
 		return d.rejectEdge("LOOSE_BALL", "scored drain", "selected scored branch unimplemented before expired/LOSTBALL consumer")
 	}
 
-	g.Audio.Priority = 0
+	g.Music.Priority = 0
 	if err := d.install(demoPartyProgram()); err != nil {
 		return err
 	}
-	a := g.musicClock()
-	if !a.Play(tablelogic.JingleSpec{Position: 0, Repeat: 0, Priority: 1}, 62, timing.Cues) {
+	if !g.Music.Play(tablelogic.JingleSpec{Position: 0, Repeat: 0, Priority: 1}, 62, timing.Cues) {
 		return d.rejectEdge("PARTY_ON", "S_SPRING", "priority clear must admit source spring request")
 	}
-	g.storeMusicClock(a)
 	g.musicOK = true
 	if err := d.queue(demoTask{Site: "PARTY_ON_TASK1", Delay: 30, Action: demoPartyOnWait}); err != nil {
 		return err
