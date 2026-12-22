@@ -179,7 +179,7 @@ func TestNativeWaveOutSmoke(t *testing.T) {
 		if e := a.Queue(pcm); e != nil {
 			t.Fatal(e)
 		}
-		if len(a.blocks) > 32 {
+		if len(a.blocks) > waveBlocks+waveBlocks/4 {
 			t.Fatal("unbounded queue")
 		}
 		time.Sleep(10 * time.Millisecond)

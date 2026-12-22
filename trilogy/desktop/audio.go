@@ -8,7 +8,7 @@ package desktop
 #include <SDL.h>
 static SDL_AudioDeviceID pf_audio_open(void) {
  SDL_AudioSpec want={0}, have={0};
- want.freq=48000; want.format=AUDIO_S16LSB; want.channels=2; want.samples=1024;
+ want.freq=48000; want.format=AUDIO_S16LSB; want.channels=2; want.samples=512;
  return SDL_OpenAudioDevice(NULL,0,&want,&have,0);
 }
 */
@@ -16,6 +16,7 @@ import "C"
 import (
 	"fmt"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/diagnostics"
+	"time"
 	"unsafe"
 )
 
@@ -25,6 +26,7 @@ type AudioDevice struct {
 	EmptyQueues             uint64
 	LifecycleClears, Starts uint64
 	started                 bool
+	level                   audioLevel
 }
 
 func OpenAudio() (*AudioDevice, error) {
@@ -48,7 +50,8 @@ func (a *AudioDevice) Close() {
 }
 
 // Queue copies the rendered bytes. A slow host may discard output; it never
-// changes the renderer or game clock. Cap queued latency at a quarter second.
+// changes the renderer or game clock. audioLevel keeps the queue short; a quarter
+// second is the last resort.
 func (a *AudioDevice) Queue(pcm []byte) error {
 	if len(pcm) == 0 {
 		return nil
@@ -60,11 +63,14 @@ func (a *AudioDevice) Queue(pcm []byte) error {
 	if queued > rate*bytesPerFrame/4 {
 		C.SDL_ClearQueuedAudio(a.id)
 		a.Dropped++
+		a.level.restart()
+	} else if a.started {
+		pcm = a.level.fit(pcm, int(queued)/bytesPerFrame, time.Now())
 	}
 	if C.SDL_QueueAudio(a.id, unsafe.Pointer(&pcm[0]), C.Uint32(len(pcm))) != 0 {
 		return fmt.Errorf("SDL queue audio: %s", C.GoString(C.SDL_GetError()))
 	}
-	if !a.started && C.SDL_GetQueuedAudioSize(a.id) >= 2048*bytesPerFrame {
+	if !a.started && C.SDL_GetQueuedAudioSize(a.id) >= audioPreroll*bytesPerFrame {
 		C.SDL_PauseAudioDevice(a.id, 0)
 		a.started = true
 		a.Starts++
@@ -79,6 +85,7 @@ func (a *AudioDevice) Suspend(paused bool) {
 	C.SDL_PauseAudioDevice(a.id, 1)
 	C.SDL_ClearQueuedAudio(a.id)
 	a.started = false
+	a.level.restart()
 }
 
 func (a *AudioDevice) QueuedBytes() int { return int(C.SDL_GetQueuedAudioSize(a.id)) }

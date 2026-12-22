@@ -23,6 +23,11 @@ func mm(name string, args ...uintptr) error {
 	return nil
 }
 
+const (
+	waveBlock  = rate / 250 // frames, 4 ms
+	waveBlocks = 128        // bound of outstanding headers
+)
+
 type waveFormat struct {
 	Tag, Channels      uint16
 	Rate, Average      uint32
@@ -41,6 +46,7 @@ type AudioDevice struct {
 	Dropped, EmptyQueues, LifecycleClears, Starts uint64
 	ResetCalls                                    uint64
 	started                                       bool
+	level                                         audioLevel
 	err                                           error
 }
 
@@ -98,6 +104,34 @@ func (a *AudioDevice) reset() error {
 		return fmt.Errorf("waveOut reset retained %d buffers", len(a.blocks))
 	}
 	a.started = false
+	a.level.restart()
+	return nil
+}
+
+// write hands one block to the device.
+func (a *AudioDevice) write(pcm []byte) error {
+	size := unsafe.Sizeof(waveHeader{})
+	p, _, e := cachedProc(kernel32, "LocalAlloc").Call(0x40, size+uintptr(len(pcm)))
+	if p == 0 {
+		return apiError("audio LocalAlloc", e)
+	}
+	h := header(p)
+	h.Data = p + size
+	h.Length = uint32(len(pcm))
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(h.Data)), len(pcm)), pcm)
+	if e := mm("waveOutPrepareHeader", a.id, p, size); e != nil {
+		cachedProc(kernel32, "LocalFree").Call(p)
+		return e
+	}
+	if e := mm("waveOutWrite", a.id, p, size); e != nil {
+		if ue := mm("waveOutUnprepareHeader", a.id, p, size); ue != nil {
+			a.blocks = append(a.blocks, p)
+			return fmt.Errorf("%v; %w", e, ue)
+		}
+		cachedProc(kernel32, "LocalFree").Call(p)
+		return e
+	}
+	a.blocks = append(a.blocks, p)
 	return nil
 }
 func (a *AudioDevice) Queue(pcm []byte) error {
@@ -130,7 +164,7 @@ func (a *AudioDevice) Queue(pcm []byte) error {
 		}
 	}
 	// Bound bytes and header count. Slow hosts lose output only, never simulation ticks.
-	if queued+len(pcm) > rate*bytesPerFrame/4 || len(a.blocks) >= 32 {
+	if queued+len(pcm) > rate*bytesPerFrame/4 || len(a.blocks) >= waveBlocks {
 		if e := a.reset(); e != nil {
 			return e
 		}
@@ -140,29 +174,18 @@ func (a *AudioDevice) Queue(pcm []byte) error {
 	if len(pcm) > rate*bytesPerFrame/4 {
 		return fmt.Errorf("waveOut PCM batch exceeds queue bound")
 	}
-	size := unsafe.Sizeof(waveHeader{})
-	p, _, e := cachedProc(kernel32, "LocalAlloc").Call(0x40, size+uintptr(len(pcm)))
-	if p == 0 {
-		return apiError("audio LocalAlloc", e)
+	if a.started {
+		pcm = a.level.fit(pcm, queued/bytesPerFrame, time.Now())
 	}
-	h := header(p)
-	h.Data = p + size
-	h.Length = uint32(len(pcm))
-	copy(unsafe.Slice((*byte)(unsafe.Pointer(h.Data)), len(pcm)), pcm)
-	if e := mm("waveOutPrepareHeader", a.id, p, size); e != nil {
-		cachedProc(kernel32, "LocalFree").Call(p)
-		return e
-	}
-	if e := mm("waveOutWrite", a.id, p, size); e != nil {
-		if ue := mm("waveOutUnprepareHeader", a.id, p, size); ue != nil {
-			a.blocks = append(a.blocks, p)
-			return fmt.Errorf("%v; %w", e, ue)
+	// Short blocks: a block counts as queued until all of it has played.
+	for rest := pcm; len(rest) > 0; {
+		n := min(len(rest), waveBlock*bytesPerFrame)
+		if e := a.write(rest[:n]); e != nil {
+			return e
 		}
-		cachedProc(kernel32, "LocalFree").Call(p)
-		return e
+		rest = rest[n:]
 	}
-	a.blocks = append(a.blocks, p)
-	if !a.started && queued+len(pcm) >= 2048*bytesPerFrame {
+	if !a.started && queued+len(pcm) >= audioPreroll*bytesPerFrame {
 		if e := mm("waveOutRestart", a.id); e != nil {
 			return e
 		}
