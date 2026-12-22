@@ -1,6 +1,7 @@
 .tools/
 .cache/
 bin/
+/pinballfantasies
 *.png
 *.deb
 
