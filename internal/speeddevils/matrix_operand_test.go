@@ -51,8 +51,8 @@ func TestSpeedDevilsFlashAndJingleResolved(t *testing.T) {
 			}
 			g.matrix = matrix{active: true, next: i}
 			g.matrixDispatch()
-			if g.music.ReturnPosition != 55 {
-				t.Fatalf("music return position %d, want 55", g.music.ReturnPosition)
+			if g.Music.ReturnPosition != 55 {
+				t.Fatalf("music return position %d, want 55", g.Music.ReturnPosition)
 			}
 			return
 		}

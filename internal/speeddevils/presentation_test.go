@@ -22,7 +22,7 @@ func TestSourceSpringTiltAndNextBall(t *testing.T) {
 	for _, held := range []bool{true, false, true, false, true} {
 		g.gameplayControl(physics.Inputs{Tilt: held})
 	}
-	if !g.Physics.Tilted || g.Physics.AllowFlip || g.music.ReturnPosition != 62 {
+	if !g.Physics.Tilted || g.Physics.AllowFlip || g.Music.ReturnPosition != 62 {
 		t.Fatal("SDEV source tilt/lastjingle")
 	}
 	for i := 0; i < 8; i++ {

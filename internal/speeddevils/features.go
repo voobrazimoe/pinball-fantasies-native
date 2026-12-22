@@ -202,7 +202,7 @@ func (g *Game) jumpLane() {
 		g.score("JACKPOT", g.Jackpot.Uint64())
 		g.Jackpot = number(5_000_000)
 		if g.Turbo {
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			g.inhibitCountdown = true
 			g.Special = false
 			g.effect("JACKPOT")
@@ -347,7 +347,7 @@ func (g *Game) startOffRoad() {
 		})
 		return
 	}
-	g.music.Priority = 0
+	g.Music.Priority = 0
 	g.playJingle("SJINGLE22")
 	g.Special, g.OffRoad = true, true
 	g.beginMatrix("OFFROADTS")
@@ -382,7 +382,7 @@ func (g *Game) pitstop() {
 			return
 		}
 		g.inhibitCountdown = true
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		old := g.Special
 		g.Special = false
 		g.effect("SUPERJACK")

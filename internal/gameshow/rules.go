@@ -108,7 +108,7 @@ func (g *Game) area(label string) {
 			g.inChute = false
 			g.Session.SelectionOpen = false // CLOSE1 writes ADDPLAYERS=FALSE.
 			g.Cue("S_MAIN")
-			g.music.ReturnPosition = 1
+			g.Music.ReturnPosition = 1
 			g.beginMatrix("PARTY_OFFTS")
 		}
 	case "BYGEL28":
@@ -289,7 +289,7 @@ func (g *Game) clockwise() {
 			index++
 		}
 		g.Multiplier = values[index+1]
-		if g.music.Priority <= g.Display.Jingle("SJINGLE2").Priority {
+		if g.Music.Priority <= g.Display.Jingle("SJINGLE2").Priority {
 			g.beginMatrix("_BONUSX" + strconv.Itoa(int(g.Multiplier)) + "TS")
 			g.playJingle("SJINGLE2")
 		}
@@ -400,10 +400,10 @@ func (g *Game) cashCapture() {
 		g.light(6, true)
 		g.synced(27, false)
 		g.effect("SHOOTTHEBALL")
-		g.music.ReturnPosition = 0
+		g.Music.ReturnPosition = 0
 		g.Physics.SetBall(304, 535, 10, 0, false)
 		g.Physics.Ball.Hold = false
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.gate(1, true)
 		g.BillionEnabled = true
 		return
@@ -523,7 +523,7 @@ func (g *Game) winPrize() {
 	g.endFlash(prizeLamps[i])
 	g.light(prizeLamps[i], true)
 	g.Prizes[i] = 2
-	g.music.Priority = 0
+	g.Music.Priority = 0
 	g.effect("YOUWIN" + prizeNames[i])
 	if i == 2 {
 		g.off(17)

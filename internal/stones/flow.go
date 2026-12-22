@@ -83,7 +83,7 @@ func (g *Game) drain() {
 	g.Physics.AllowFlip = false
 	g.Special = false
 	g.off(38)
-	g.music.Priority = 0
+	g.Music.Priority = 0
 	g.effect("LOSTBALL")
 	g.wait("SOUNDRINNER", 5, func() { g.sound("SRINNER") })
 	g.emit("BallLost", "LOOSE_BALL", 0)
@@ -125,7 +125,7 @@ func (g *Game) newBall() {
 	g.Physics.SpringValid = true
 	g.Phase = NewBall
 	g.Cue("S_SPRING")
-	g.music.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 	if !g.partyFlash {
 		g.matrix = matrix{}
 		g.Display.Begin("_FLASHOFF", nil)

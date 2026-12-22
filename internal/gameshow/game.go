@@ -4,12 +4,12 @@ package gameshow
 import (
 	"encoding/json"
 	"fmt"
-	"pinballfantasies/internal/audio"
 	"pinballfantasies/internal/gameplay"
 	"pinballfantasies/internal/hotseat"
 	"pinballfantasies/internal/physics"
 	"pinballfantasies/internal/presentation"
 	"pinballfantasies/internal/tablelogic"
+	"pinballfantasies/internal/tablemusic"
 	"strings"
 )
 
@@ -65,11 +65,10 @@ var programs = func() content {
 }()
 
 type Game struct {
+	tablemusic.State
 	Session                                                               hotseat.Session[PlayerState]
 	Physics                                                               *physics.Game
 	Display                                                               *presentation.Display
-	Playback                                                              *audio.Player
-	AudioPCM                                                              []byte
 	Score, Bonus, Jackpot, CashPot, CashPot5, MoneyTotal, RaisingMillions Decimal
 	BallNumber, Multiplier                                                uint8
 	Phase                                                                 Phase
@@ -81,15 +80,12 @@ type Game struct {
 	Skills                                                                uint16
 	ModeTime                                                              uint16
 	ScreenForce                                                           int16
-	MusicOff                                                              bool
-	musicMuted                                                            bool // M: effects only
 	tasks                                                                 [20]func() bool
 	ids                                                                   [20]uint64
 	nextID                                                                uint64
 	waits                                                                 map[string]uint16
 	flashes                                                               [30]flash
 	palette                                                               [768]byte
-	music                                                                 tablelogic.MusicClock
 	matrix                                                                matrix
 	timers                                                                [11]uint16 // SJP, JP, MB, TV, BOAT, TRIP, CAR, CASH5, LOOP, HOUSE, PLANE
 	syncFlasher                                                           uint8
@@ -111,8 +107,8 @@ type flash = tablelogic.Flash
 func New(t *physics.Table, data []byte) *Game {
 	g := &Game{Physics: physics.New(t), Display: presentation.New(3, data), BallNumber: 1, Multiplier: 1, ScreenForce: -1, inChute: true, totalBalls: 3, waits: map[string]uint16{}}
 	g.Physics.SpringGraphics = g.Display.SpringGraphics()
-	g.music.ReadyAnim = true
-	g.music.ReadyLogic = true
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
 	g.Jackpot = number(10_000_000)
 	g.resetTable()
 	g.Physics.OnEvent = g.consume
@@ -132,7 +128,7 @@ func (g *Game) effect(label string) {
 	if !ok {
 		panic("unknown SHOW effect " + label)
 	}
-	accepted := s.Priority >= g.music.Priority
+	accepted := s.Priority >= g.Music.Priority
 	if s.Jingle != "0" {
 		if !g.Special || label == "LOSTBALL" {
 			accepted = g.playJingle(s.Jingle)
@@ -255,7 +251,7 @@ func (g *Game) afterTargets(in physics.Inputs) {
 	}
 	if tilt {
 		g.playJingle("S_TILT")
-		g.music.ReturnPosition = 55
+		g.Music.ReturnPosition = 55
 		g.flashes = [30]flash{}
 		for n := 1; n <= 38; n++ {
 			g.light(n, false)
@@ -279,7 +275,6 @@ func (g *Game) SetOriginalBallSetting(v byte) {
 }
 func (g *Game) SetHighScore(v Decimal)  { g.top = &v }
 func (g *Game) Result() (Decimal, bool) { return g.Score, g.Phase == GameOver }
-func (g *Game) PCM() []byte             { return g.AudioPCM }
 func (g *Game) InChute() bool           { return g.inChute }
 func (g *Game) AttractCue() string      { return "S_NOHIGH" }
 func (g *Game) PresentationAudioSync()  { g.audioTick() }

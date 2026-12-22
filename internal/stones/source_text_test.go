@@ -34,8 +34,8 @@ func TestStonesBonusSourceWrite(t *testing.T) {
 				found = true
 				break
 			}
-			g.music.ReadyAnim = true
-			g.music.ReadyLogic = true
+			g.Music.ReadyAnim = true
+			g.Music.ReadyLogic = true
 			g.matrixTick()
 		}
 		if !found {

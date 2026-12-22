@@ -387,7 +387,7 @@ func (g *Game) updateCounters() {
 			g.TowerHunt = false
 			g.TowerStage = 0
 			g.playJingle("SJINGLE16")
-			g.music.ReturnPosition = 1
+			g.Music.ReturnPosition = 1
 		}
 	}
 }

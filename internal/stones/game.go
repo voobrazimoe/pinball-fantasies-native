@@ -4,12 +4,12 @@ package stones
 import (
 	"encoding/json"
 	"fmt"
-	"pinballfantasies/internal/audio"
 	"pinballfantasies/internal/gameplay"
 	"pinballfantasies/internal/hotseat"
 	"pinballfantasies/internal/physics"
 	"pinballfantasies/internal/presentation"
 	"pinballfantasies/internal/tablelogic"
+	"pinballfantasies/internal/tablemusic"
 	"strings"
 )
 
@@ -69,12 +69,11 @@ var programs = func() content {
 
 type flash = tablelogic.Flash
 type Game struct {
+	tablemusic.State
 	Session                                                                                                           hotseat.Session[PlayerState]
 	areas                                                                                                             map[string][]areaRecord
 	Physics                                                                                                           *physics.Game
 	Display                                                                                                           *presentation.Display
-	Playback                                                                                                          *audio.Player
-	AudioPCM                                                                                                          []byte
 	Score, Bonus, Jackpot, TowerValue, VaultValue, WellValue, SkillScore, SulpScore, GhostTotal, GrimTotal, heldBonus Decimal
 	BallNumber, Multiplier, ExtraBalls, GhostCounter, SkillKey                                                        uint8
 	Phase                                                                                                             Phase
@@ -86,15 +85,12 @@ type Game struct {
 	Screams, NextJump                                                                                                 uint16
 	ModeTime                                                                                                          uint16
 	ScreenForce                                                                                                       int16
-	MusicOff                                                                                                          bool
-	musicMuted                                                                                                        bool // M: effects only
 	tasks                                                                                                             [20]func() bool
 	ids                                                                                                               [20]uint64
 	nextID                                                                                                            uint64
 	waits                                                                                                             map[string]uint16
 	flashes                                                                                                           [64]flash
 	palette                                                                                                           [768]byte
-	music                                                                                                             tablelogic.MusicClock
 	matrix                                                                                                            matrix
 	timers                                                                                                            [6]uint16 // left ramp, multi demon, SULP, MB, combo, tower hunt
 	previous                                                                                                          physics.Inputs
@@ -121,8 +117,8 @@ func New(t *physics.Table, data []byte) *Game {
 	g.areas = decodeAreas(data, programs.AreaRefs, programs.AreaHandlers)
 	g.Display.UseSourceMatrixOff()
 	g.Physics.SpringGraphics = g.Display.SpringGraphics()
-	g.music.ReadyAnim = true
-	g.music.ReadyLogic = true
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
 	g.resetBall()
 	g.Physics.OnEvent = g.consume
 	g.Physics.BeforeTargets = func() { g.updateCounters(); g.checkAreas() }
@@ -130,7 +126,7 @@ func New(t *physics.Table, data []byte) *Game {
 	g.Physics.BeforeLate = func() { g.matrixTick(); g.matrixPalette(false) }
 	g.Physics.ScrollForce = func() int16 { return g.ScreenForce }
 	g.Cue("S_SPRING1")
-	g.music.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 	g.Session.Initialize(1, g.SavePlayerState())
 	return g
 }
@@ -144,7 +140,7 @@ func (g *Game) effectCore(l string, force bool) bool {
 	if !ok {
 		panic("unknown STONES effect " + l)
 	}
-	accepted := s.Priority >= g.music.Priority
+	accepted := s.Priority >= g.Music.Priority
 	if s.Jingle != "0" && (!g.Special && !g.inhEff || force || l == "LOSTBALL") {
 		accepted = g.playJingle(s.Jingle)
 	}
@@ -227,7 +223,7 @@ func (g *Game) afterTargets(in physics.Inputs) {
 	}
 	if tilt {
 		g.playJingle("S_TILT")
-		g.music.ReturnPosition = 52
+		g.Music.ReturnPosition = 52
 		g.flashes = [64]flash{}
 		for n := 1; n <= 44; n++ {
 			g.light(n, false)
@@ -273,7 +269,6 @@ func (g *Game) SetOriginalBallSetting(v byte) {
 }
 func (g *Game) SetHighScore(v Decimal)  { g.top = &v }
 func (g *Game) Result() (Decimal, bool) { return g.Score, g.Phase == GameOver }
-func (g *Game) PCM() []byte             { return g.AudioPCM }
 func (g *Game) InChute() bool           { return g.inChute }
 func (g *Game) AttractCue() string      { return "S_NOHIGH" }
 func (g *Game) PresentationAudioSync()  { g.audioTick() }

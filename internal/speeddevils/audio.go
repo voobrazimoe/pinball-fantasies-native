@@ -2,58 +2,27 @@ package speeddevils
 
 import (
 	"pinballfantasies/internal/audio"
-	"pinballfantasies/internal/tablelogic"
+	"pinballfantasies/internal/tablemusic"
 	"strings"
 )
 
-type music = tablelogic.MusicClock
+var tune = tablemusic.Tune{Empty: 55, Main: 2, LastBackground: 9, Background: []string{"S_MAIN", "S_SPRING"}, Cues: programs.Cues}
 
-func (g *Game) AttachAudio(m *audio.Module) {
-	g.Playback = audio.New(m)
-	g.Playback.MusicOff = g.musicMuted
-	if g.music.Active {
-		g.Playback.Force(int(g.music.Position))
-	}
-	g.Playback.Jump = func(next int) int {
-		if g.music.JumpCount == 1 {
-			return int(g.music.ReturnPosition)
-		}
-		return next
-	}
-}
-func (g *Game) Cue(label string) { g.music.Priority = 0; g.playJingle(label) }
+func (g *Game) Cue(label string) { g.Music.Priority = 0; g.playJingle(label) }
 func (g *Game) playJingle(label string) bool {
 	label = strings.ToUpper(label)
-	s := g.Display.Jingle(label)
-	if g.MusicOff && (label == "S_MAIN" || label == "S_SPRING") {
-		s.Position = 55
-	}
-	accepted := g.music.Play(s, 55, programs.Cues)
+	spec := g.Display.Jingle(label)
+	position, accepted := g.PlayJingle(&tune, label, spec)
 	if !accepted {
-		g.emit("AudioRejected", label, uint64(s.Priority))
+		g.emit("AudioRejected", label, uint64(spec.Priority))
 		return false
 	}
-	g.muteMusicReturn()
-	if g.Playback != nil {
-		g.Playback.Force(int(s.Position))
-	}
-	g.emit("Music", label, uint64(s.Position))
+	g.emit("Music", label, uint64(position))
 	return true
 }
 
-// Background orders are 0..9 (spring and every main-music segment).
-// Muting also applies to saved returns from jingles and rule-script overrides.
-func (g *Game) muteMusicReturn() {
-	if g.MusicOff && g.music.ReturnPosition <= 9 {
-		g.music.ReturnPosition = 55
-	}
-}
 func (g *Game) audioTick() {
-	g.muteMusicReturn()
-	if g.Playback != nil {
-		g.AudioPCM = g.Playback.Sync()
-	}
-	g.music.Sync(programs.Cues, func(kind string, value uint64) {
+	g.SyncMusic(&tune, func(kind string, value uint64) {
 		label := "JINGLE_HANDLER"
 		if kind == "AudioComplete" {
 			label = "JINGLEREADY"
@@ -87,14 +56,9 @@ func (g *Game) sound(label string) {
 	}
 }
 
-// MuteMusic silences every note of the music module, jingles too (the M
-// key's "effects only"); the game's effects still play.
-func (g *Game) MuteMusic(on bool) {
-	g.musicMuted = on
-	if g.Playback != nil {
-		g.Playback.MusicOff = on
+// MUSIC_TOGGLE mutates only the source main/spring entries; jingles remain active.
+func (g *Game) ToggleMusic() {
+	if g.SwitchMusic(&tune, g.inChute) {
+		g.task(func() bool { g.Cue("S_EMPTY"); return true })
 	}
 }
-
-// MusicMuted tells whether MuteMusic is on.
-func (g *Game) MusicMuted() bool { return g.musicMuted }

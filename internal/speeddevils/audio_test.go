@@ -31,11 +31,11 @@ func TestNativeAudioAndCueClock(t *testing.T) {
 				native.Events = nil
 				silent.audioTick()
 				native.audioTick()
-				if !reflect.DeepEqual(silent.Events, native.Events) || silent.music != native.music {
+				if !reflect.DeepEqual(silent.Events, native.Events) || silent.Music != native.Music {
 					t.Fatal("PCM affects semantic clock", i)
 				}
-				if native.Playback.Order != int(native.music.Position) {
-					t.Fatalf("cue order at sync %d: PCM %d logic %d", i, native.Playback.Order, native.music.Position)
+				if native.Playback.Order != int(native.Music.Position) {
+					t.Fatalf("cue order at sync %d: PCM %d logic %d", i, native.Playback.Order, native.Music.Position)
 				}
 				if !bytes.Equal(native.AudioPCM, make([]byte, len(native.AudioPCM))) {
 					audible = true
@@ -68,19 +68,19 @@ func TestMusicOffSurvivesJingleReturns(t *testing.T) {
 		g.runTasks()
 		for _, label := range []string{"SJINGLE3", "SJINGLE2", "SJINGLE8"} {
 			g.Cue(label)
-			if g.music.ReturnPosition != 55 {
-				t.Fatal("muted jingle saved background return", label, g.music)
+			if g.Music.ReturnPosition != 55 {
+				t.Fatal("muted jingle saved background return", label, g.Music)
 			}
 			completed := false
 			for tick := 0; tick < 5000; tick++ {
 				g.audioTick()
-				if g.music.JumpCount == 0 {
+				if g.Music.JumpCount == 0 {
 					completed = true
 					break
 				}
 			}
-			if !completed || !g.MusicOff || g.music.Position != 55 || (native && g.Playback.Order != 55) {
-				t.Fatal("jingle reenabled music", label, g.music)
+			if !completed || !g.MusicOff || g.Music.Position != 55 || (native && g.Playback.Order != 55) {
+				t.Fatal("jingle reenabled music", label, g.Music)
 			}
 			g.audioTick()
 			if native && !bytes.Equal(g.AudioPCM, make([]byte, len(g.AudioPCM))) {
@@ -88,19 +88,19 @@ func TestMusicOffSurvivesJingleReturns(t *testing.T) {
 			}
 		}
 		g.Cue("SJINGLE3")
-		before := g.music.Position
-		g.music.ReturnPosition = 7
+		before := g.Music.Position
+		g.Music.ReturnPosition = 7
 		g.audioTick()
-		if g.music.ReturnPosition != 55 || g.music.Position != before {
+		if g.Music.ReturnPosition != 55 || g.Music.Position != before {
 			t.Fatal("muted return override interrupted jingle")
 		}
 		g.ToggleMusic()
-		if g.MusicOff || g.music.ReturnPosition != 0 {
+		if g.MusicOff || g.Music.ReturnPosition != 0 {
 			t.Fatal("M did not reenable spring music")
 		}
 		g.ToggleMusic()
 		g.runTasks()
-		if g.music.Position != before || g.music.ReturnPosition != 55 {
+		if g.Music.Position != before || g.Music.ReturnPosition != 55 {
 			t.Fatal("M interrupted active jingle")
 		}
 	}

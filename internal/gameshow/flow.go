@@ -51,9 +51,9 @@ func (g *Game) drain() {
 	g.Physics.Ball.Hold = true
 	g.Physics.AllowFlip = false
 	g.Special = false
-	g.music.Priority = 0
+	g.Music.Priority = 0
 	g.effect("LOSTBALL")
-	g.music.ReturnPosition = 55
+	g.Music.ReturnPosition = 55
 	g.wait("SOUNDRINNER", 5, func() { g.sound("SRINNER") })
 	g.emit("BallLost", "LOOSE_BALL", 0)
 }
@@ -99,7 +99,7 @@ func (g *Game) newBall() {
 	g.Physics.SpringValid = true
 	g.Phase = NewBall
 	g.Cue("S_SPRING")
-	g.music.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 	g.wait("SOUNDNEWBALL", 50, func() { g.sound("SNEWBALL") })
 	g.wait("SETBALL", 80, func() { g.Physics.SetBall(299, 530, 10, 0, false); g.Physics.Ball.Hold = false; g.Phase = Playing })
 	g.wait("SOUNDBRICKUPP", 5, func() { g.sound("SBRICKUPP") })

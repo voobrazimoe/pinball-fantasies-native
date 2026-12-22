@@ -102,7 +102,7 @@ func TestDOSJinglePollAndReplacement(t *testing.T) {
 				continue
 			}
 			g := game(t)
-			g.music.ReadyAnim = false
+			g.Music.ReadyAnim = false
 			g.matrix = matrix{active: true, next: index}
 			g.matrixDispatch()
 			for sync := 0; sync < 7; sync++ {
@@ -111,7 +111,7 @@ func TestDOSJinglePollAndReplacement(t *testing.T) {
 					t.Fatal("jingle wait bypassed ready flag", op)
 				}
 			}
-			g.music.ReadyAnim = true
+			g.Music.ReadyAnim = true
 			g.matrixTick()
 			if g.matrix.next == index+1 {
 				t.Fatal("jingle ready did not dispatch on polling sync", op)
@@ -158,7 +158,7 @@ func TestEveryRejectedSourceEffectPreservesDisplay(t *testing.T) {
 		g.Display.Flash()
 		before := *g.Display
 		matrixBefore := g.matrix
-		g.music.Priority = 255
+		g.Music.Priority = 255
 		g.effect(label)
 		if !reflect.DeepEqual(before, *g.Display) || !reflect.DeepEqual(matrixBefore, g.matrix) {
 			t.Fatal(label, "rejected effect mutated display ownership")
@@ -304,10 +304,10 @@ func TestSilentPCMIsNotDOSNoSoundCapability(t *testing.T) {
 		if g.Display.NoSound || g.Display.JingleDone(false, true) {
 			t.Fatal("silence or music setting selected INT66 bit3")
 		}
-		for tick := 0; tick < 10000 && !g.music.ReadyAnim; tick++ {
+		for tick := 0; tick < 10000 && !g.Music.ReadyAnim; tick++ {
 			g.audioTick()
 		}
-		if !g.music.ReadyAnim || g.Display.NoSound || !g.Display.JingleDone(g.music.ReadyAnim, true) {
+		if !g.Music.ReadyAnim || g.Display.NoSound || !g.Display.JingleDone(g.Music.ReadyAnim, true) {
 			t.Fatal("virtual jingle did not finish with silent PCM", musicOff)
 		}
 	}

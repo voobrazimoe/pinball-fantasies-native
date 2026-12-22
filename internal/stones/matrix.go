@@ -103,13 +103,13 @@ func (g *Game) matrixDispatch() {
 		case "_JINGLE":
 			g.Cue(arg(0))
 		case "_LASTJINGLE":
-			g.music.ReturnPosition = uint8(num(0))
+			g.Music.ReturnPosition = uint8(num(0))
 		case "_WAITJINGLE", "_WAITJINGLE2":
 		case "_TURNONSPECIALMODE":
 			g.Special = true
 		case "_TURNOFFSPECIALMODE":
 			g.Special = false
-			g.music.Priority = 0
+			g.Music.Priority = 0
 		case "_TURNONOFFROADMODE":
 			g.GhostHunt = true
 		case "_TURNOFFOFFROADMODE":
@@ -294,7 +294,7 @@ func (g *Game) matrixTick() {
 	case "_SCROLL":
 		done = g.Display.StepScroll(&m.textLeft)
 	case "_WAITJINGLE", "_WAITJINGLE2":
-		done = g.Display.JingleDone(g.music.ReadyAnim, m.op == "_WAITJINGLE2")
+		done = g.Display.JingleDone(g.Music.ReadyAnim, m.op == "_WAITJINGLE2")
 	case "_PARTYON":
 		done = false
 	case "_WAIT_GAME_ON":
@@ -313,10 +313,10 @@ func (g *Game) matrixTick() {
 				return
 			}
 			g.Cue("SJINGLE20")
-			g.music.ReturnPosition = 3
+			g.Music.ReturnPosition = 3
 			g.Grim, g.GhostHunt = false, false
-			g.music.Priority = 0
-			g.music.JumpCount = 1
+			g.Music.Priority = 0
+			g.Music.JumpCount = 1
 		})
 		g.ModeTime = g.Display.CountdownRemaining()
 	case "_KNACKET":
@@ -324,7 +324,7 @@ func (g *Game) matrixTick() {
 			m.matchLast = int(g.clock % 10)
 			g.matchStart()
 			g.Cue("S_ENDFIG")
-			g.music.ReturnPosition = 52
+			g.Music.ReturnPosition = 52
 			m.matchTimer = matchTimes[0]
 			return
 		}
@@ -342,9 +342,9 @@ func (g *Game) matrixTick() {
 		if done && g.anyMatch(uint8(m.matchLast)) {
 			g.matchWin(uint8(m.matchLast))
 			g.Cue("S_KNACKET")
-			g.music.ReturnPosition = 52
-			g.music.JumpCount = 1
-			g.music.Priority = 0
+			g.Music.ReturnPosition = 52
+			g.Music.JumpCount = 1
+			g.Music.Priority = 0
 		}
 	case "_FLORPA":
 		m.countTimer++

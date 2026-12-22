@@ -23,7 +23,7 @@ func TestStonesMatrixMultiplierStates(t *testing.T) {
 			g.Multiplier = pre
 			g.bonusPointer = uint8(39 + i)
 			g.flash(24, 16)
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			g.captureWell()
 			want := []uint8{2, 4, 6, 8, 10}[i]
 			if g.Multiplier != want {
@@ -39,7 +39,7 @@ func TestStonesMatrixGhostStates(t *testing.T) {
 		t.Run(fmt.Sprint(i), func(t *testing.T) {
 			g := game(t)
 			g.GhostCounter = i
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			for j := 0; j < 9; j++ {
 				g.touch(j)
 			}
@@ -47,7 +47,7 @@ func TestStonesMatrixGhostStates(t *testing.T) {
 			g = game(t)
 			g.GhostCounter = i
 			g.ghostFlashing = true
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			g.captureVault()
 			started(t, g, programs.Effects[ghostEffects[i]].Matrix)
 			if g.GhostCounter != (i+1)%8 {
@@ -62,7 +62,7 @@ func TestStonesMatrixTowerStates(t *testing.T) {
 		g := game(t)
 		g.TowerHunt = true
 		g.TowerStage = stage
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.captureTower()
 		started(t, g, fmt.Sprintf("TOWER%dTS", stage))
 		if g.TowerStage != (stage+1)%4 {
@@ -89,7 +89,7 @@ func TestStonesMatrixTowerStates(t *testing.T) {
 	}{{8, "EXTRABALL"}, {9, "JACKPOT"}, {10, "SUPERJACK"}, {11, "TMILLION"}, {12, "TMILLION5"}, {13, "HOLDBONUS"}, {14, "DOUBLEBONUS"}} {
 		t.Run(q.effect, func(t *testing.T) {
 			g := game(t)
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			g.synced(q.lamp, 18, g.syncTower)
 			g.captureTower()
 			started(t, g, programs.Effects[q.effect].Matrix)
@@ -101,7 +101,7 @@ func TestStonesMatrixAwardsAndCaptures(t *testing.T) {
 	for _, effect := range []string{"MILLION", "MILLION5", "MILLION10", "MILLION20", "BATMAN", "REDDEVIL", "MUMMYHEAD", "GHOSTHUNT", "GRIMR", "MULTIDEMONS", "HOLDBONUS", "DOUBLEBONUS"} {
 		t.Run(effect, func(t *testing.T) {
 			g := game(t)
-			g.music.Priority = 0
+			g.Music.Priority = 0
 			if !g.effect(effect) {
 				t.Fatal("effect rejected", effect)
 			}
@@ -110,7 +110,7 @@ func TestStonesMatrixAwardsAndCaptures(t *testing.T) {
 	}
 	for locks := 0; locks <= 2; locks++ {
 		g := game(t)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.flash(18, 18)
 		g.Lights[15] = locks > 0
 		g.Lights[25] = locks > 1
@@ -119,7 +119,7 @@ func TestStonesMatrixAwardsAndCaptures(t *testing.T) {
 	}
 	for _, capture := range []string{"TOWER", "WELL", "VAULT"} {
 		g := game(t)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		switch capture {
 		case "TOWER":
 			g.captureTower()
@@ -202,7 +202,7 @@ func TestStonesMatrixBeatenBonusMatchGameOver(t *testing.T) {
 		g = game(t)
 		g.Multiplier = mult
 		g.Bonus = number(1000)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.drain()
 		started(t, g, "BALL_LOSTTS")
 		for n := 0; n < 5000 && g.Phase == BallLost; n++ {
@@ -221,7 +221,7 @@ func TestStonesMatrixScreamAndDeferredGhostStates(t *testing.T) {
 		g := game(t)
 		g.Screams = pre
 		g.NextJump = 30
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.scream()
 		label := "JUMP_AT_TS"
 		if pre > 10 {
@@ -234,7 +234,7 @@ func TestStonesMatrixScreamAndDeferredGhostStates(t *testing.T) {
 		g.GhostCounter = idx
 		g.ghostFlashing = true
 		g.Special = true
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.captureVault()
 		g.runTasks()
 		g.Special = false

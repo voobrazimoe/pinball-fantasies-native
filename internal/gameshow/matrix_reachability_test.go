@@ -61,7 +61,7 @@ func TestGameshowBonusMultiplierFamily(t *testing.T) {
 		g.timers[2] = 1 // MBcounter: enable the multiplier branch
 		g.timers[6] = 0 // CARcounter
 		g.Special = true
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.clockwise()
 		started := false
 		for _, e := range g.Events {
@@ -81,7 +81,7 @@ func TestGameshowBonusMultiplierFamily(t *testing.T) {
 func TestGameshowMatrixPrizeFamilies(t *testing.T) {
 	for i, name := range prizeNames {
 		g := game(t)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.litPrize(i, false)
 		want := name + "LITTS"
 		found := false
@@ -132,7 +132,7 @@ func TestGameshowMatrixMoneyManiaStates(t *testing.T) {
 	for pre, want := range map[uint16]string{17: "TURBO2TS", 23: "TURBOTS"} {
 		g := game(t)
 		g.Skills = pre
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.anotherSkill()
 		found := false
 		for _, e := range g.Events {

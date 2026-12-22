@@ -22,5 +22,3 @@ func (g *Game) Configure(c settings.Config) {
 }
 func (g *Game) SessionSettings() settings.Config { return g.Physics.Settings }
 func (g *Game) BaseBalls() byte                  { return g.totalBalls }
-
-func (g *Game) MusicDisabled() bool { return g.MusicOff }

@@ -175,7 +175,7 @@ func TestSHOWMoneyManiaMultiplierAndExtraBall(t *testing.T) {
 	g.Display.StartCountdown(0, 0) // Original SEC_ASC=01, SYNC_LEFT=1, next visit shows zero.
 	g.matrix.op = "_COUNTDOWN"
 	g.matrixTick()
-	if g.MoneyMania || g.music.ReturnPosition != 3 || !g.Special {
+	if g.MoneyMania || g.Music.ReturnPosition != 3 || !g.Special {
 		t.Fatal("countdown/ending presentation boundary")
 	}
 	g.Special = false
@@ -427,7 +427,7 @@ func TestSHOWAudibleAndSilentCueClocks(t *testing.T) {
 		for i := 0; i < 1000; i++ {
 			a.audioTick()
 			b.audioTick()
-			if a.music != b.music {
+			if a.Music != b.Music {
 				t.Fatal("silent/audio clock divergence", label, i)
 			}
 		}
@@ -517,18 +517,18 @@ func TestSHOWModuleStoredPatternsAndSampleBoundaries(t *testing.T) {
 	g := game(t)
 	g.AttachAudio(m)
 	g.Cue("S_ENDFIG")
-	g.music.ReturnPosition = 62
+	g.Music.ReturnPosition = 62
 	seenClock, seenTracker := false, false
 	for i := 0; i < 1000; i++ {
 		g.audioTick()
-		seenClock = seenClock || g.music.Position == 62
+		seenClock = seenClock || g.Music.Position == 62
 		seenTracker = seenTracker || g.Playback.Order == 62
 	}
 	if !seenClock || !seenTracker {
 		t.Fatal("original match return order was never visited")
 	}
 	// Original order 62's empty pattern falls through to order zero; no invented Bxx.
-	if g.music.Position != 0 || g.Playback.Order != 0 {
+	if g.Music.Position != 0 || g.Playback.Order != 0 {
 		t.Fatal("original silent pattern fall-through")
 	}
 

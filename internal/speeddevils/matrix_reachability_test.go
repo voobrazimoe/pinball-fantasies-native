@@ -32,7 +32,7 @@ func TestSpeedDevilsDynamicEffectFamilies(t *testing.T) {
 func TestSpeedDevilsMatrixRuntimeSelectors(t *testing.T) {
 	for n := 42; n <= 49; n++ {
 		g := testGame(t)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.Lights[4] = true
 		g.MBStock = 1
 		for j := 42; j < n; j++ {
@@ -52,7 +52,7 @@ func TestSpeedDevilsMatrixRuntimeSelectors(t *testing.T) {
 	}
 	for speed := uint16(0); speed <= 12; speed++ {
 		g := testGame(t)
-		g.music.Priority = 0
+		g.Music.Priority = 0
 		g.Speed = speed
 		g.loop(false)
 		found := false

@@ -5,11 +5,11 @@ package speeddevils
 import (
 	"encoding/json"
 	"fmt"
-	"pinballfantasies/internal/audio"
 	"pinballfantasies/internal/hotseat"
 	"pinballfantasies/internal/physics"
 	"pinballfantasies/internal/presentation"
 	"pinballfantasies/internal/tablelogic"
+	"pinballfantasies/internal/tablemusic"
 	"strings"
 )
 
@@ -83,15 +83,12 @@ var programs = func() content {
 }()
 
 type Game struct {
+	tablemusic.State
 	Session     hotseat.Session[PlayerState]
-	MusicOff    bool
-	musicMuted  bool // M: effects only
 	Display     *presentation.Display
 	lampPalette [768]byte
 
 	Physics                                                                         *physics.Game
-	Playback                                                                        *audio.Player
-	AudioPCM                                                                        []byte
 	Score, Bonus, Jackpot, OffRoadTotal, TurboTotal                                 Decimal
 	BallNumber, Multiplier                                                          uint8
 	Phase                                                                           Phase
@@ -125,7 +122,6 @@ type Game struct {
 	posSync, scrollPhase                                                            uint8
 	inhibitCountdown                                                                bool
 	matrix                                                                          matrix
-	music                                                                           music
 	font5, font13                                                                   []byte
 }
 
@@ -134,9 +130,9 @@ func New(t *physics.Table, data []byte) *Game {
 	g.Display = presentation.New(2, data)
 	g.Physics.SpringGraphics = g.Display.SpringGraphics()
 	g.Jackpot = number(5_000_000)
-	g.music.ReadyAnim = true
-	g.music.ReadyLogic = true
-	g.music.ReturnPosition = 0
+	g.Music.ReadyAnim = true
+	g.Music.ReadyLogic = true
+	g.Music.ReturnPosition = 0
 	g.font13 = append([]byte(nil), data[0x1f170:0x1f170+42*13]...)
 	g.font5 = append([]byte(nil), data[0x1f680:0x1f680+36*5]...)
 	// Palette lamp records are located independently below during content loading.
@@ -165,7 +161,7 @@ func (g *Game) effect(label string) {
 	if !ok {
 		panic("unknown SDEV effect " + label)
 	}
-	accepted := s.Priority >= g.music.Priority
+	accepted := s.Priority >= g.Music.Priority
 	if s.Jingle != "0" {
 		if !g.Special || label == "LOSTBALL" {
 			accepted = g.playJingle(s.Jingle)
@@ -335,7 +331,6 @@ func (g *Game) SetOriginalBallSetting(setting byte) {
 func (g *Game) SetHighScore(top Decimal) { g.top = &top }
 func (g *Game) Result() (Decimal, bool)  { return g.Score, g.Phase == GameOver }
 func (g *Game) InChute() bool            { return g.inChute }
-func (g *Game) PCM() []byte              { return g.AudioPCM }
 func (g *Game) PresentationAudioSync()   { g.audioTick() }
 
 func (g *Game) AttractCue() string { return "S_NOHIGH" }

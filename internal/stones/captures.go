@@ -80,7 +80,7 @@ func (g *Game) area(l string) {
 		g.Physics.Ball.High = false
 		g.beginMatrix("PARTY_OFFTS")
 		g.Cue("S_MAIN")
-		g.music.ReturnPosition = 1
+		g.Music.ReturnPosition = 1
 	case "BYGEL16":
 		g.gate("GATE2", true)
 		g.addGrim()
@@ -219,8 +219,8 @@ func (g *Game) captureTower() {
 	accepted := false
 	if g.TowerHunt && g.TowerStage > 0 {
 		accepted = g.effect(fmt.Sprintf("TOWERHUNT%d", g.TowerStage))
-		if g.music.ReturnPosition != 50 {
-			g.music.ReturnPosition++
+		if g.Music.ReturnPosition != 50 {
+			g.Music.ReturnPosition++
 		}
 		g.TowerStage++
 		if g.TowerStage == 4 {
@@ -287,7 +287,7 @@ func (g *Game) captureTower() {
 }
 func (g *Game) teleport() {
 	g.holdMulti = true
-	g.music.Priority = 0
+	g.Music.Priority = 0
 	g.effect("SHOOTTHEBALL")
 	g.inhEff = true
 	g.Physics.SetBall(302, 535, 10, 0, false)
@@ -295,7 +295,7 @@ func (g *Game) teleport() {
 	g.captured = ""
 	g.partyFlash = true
 	g.inChute = true
-	g.music.ReturnPosition = 0
+	g.Music.ReturnPosition = 0
 }
 func (g *Game) captureWell() {
 	if !g.hold("WELL", 275, 245, false) {
@@ -384,7 +384,7 @@ func (g *Game) captureVault() {
 			g.TowerStage = 1
 			g.timers[5] = 2400
 			g.openTower()
-			g.music.ReturnPosition = 46
+			g.Music.ReturnPosition = 46
 		case 2:
 			g.synced(8, 18, g.syncTower)
 			g.openTower()
