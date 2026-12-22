@@ -29,6 +29,7 @@ int32_t pf_engine_plunger_delta(uint64_t,int32_t) { Call c; assert(!suspended); 
 int32_t pf_engine_plunger_target(uint64_t,int32_t) { Call c; assert(!suspended); return PF_OK; }
 int32_t pf_engine_gamepad(uint64_t,int32_t,int32_t,int32_t) { Call c; return PF_OK; }
 int32_t pf_engine_state(uint64_t,uint64_t* tick,uint32_t* mode,uint32_t* table,uint32_t* flags) { Call c; *tick=sourceTicks; *mode=PF_MODE_PLAYING; *table=2; *flags=stateFlags; return PF_OK; }
+int32_t pf_find_original(char*,char*,char*,uint32_t) { return -1; }
 int32_t pf_engine_plunger_fire(uint64_t) { Call c; assert(!suspended); return PF_OK; }
 int32_t pf_engine_set_presentation(uint64_t,int32_t) { Call c; return PF_OK; }
 int crtSupport=-1;
