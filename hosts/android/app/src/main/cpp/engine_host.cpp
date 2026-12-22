@@ -31,8 +31,7 @@ std::string path(JNIEnv* env, jbyteArray bytes) {
     if (result.empty() || result[0] != '/' || result.find('\0') != std::string::npos) return {};
     return result;
 }
-jstring error(JNIEnv* env, const char* message) {
-    PF_LOGI("A2_ENGINE_REJECTED %s", message);
+jstring text(JNIEnv* env, const char* message) {
     // Shared loader errors are bounded; byte[] -> String below preserves standard UTF-8.
     jclass stringClass = env->FindClass("java/lang/String");
     jmethodID constructor = env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V");
@@ -41,6 +40,10 @@ jstring error(JNIEnv* env, const char* message) {
     env->SetByteArrayRegion(bytes, 0, length, reinterpret_cast<const jbyte*>(message));
     jstring encoding = env->NewStringUTF("UTF-8");
     return static_cast<jstring>(env->NewObject(stringClass, constructor, bytes, encoding));
+}
+jstring error(JNIEnv* env, const char* message) {
+    PF_LOGI("A2_ENGINE_REJECTED %s", message);
+    return text(env, message);
 }
 // Identity of the last frame copied into a host vector.
 struct Presented {
@@ -98,7 +101,22 @@ extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(nativeEngine)(
     return nullptr;
 }
 
-// UI input, lifecycle, importer and native render calls all take the same lock.
+// Unpacking takes seconds and touches no engine, so it runs without the lock.
+extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(nativeFindOriginal)(
+        JNIEnv* env, jclass, jbyteArray chosenBytes, jbyteArray tempBytes) {
+    std::string chosen = path(env, chosenBytes), temp = path(env, tempBytes);
+    if (chosen.empty() || temp.empty()) return nullptr;
+    std::array<char, 4096> out{};
+    const int32_t result = pf_find_original(chosen.data(), temp.data(), out.data(), out.size());
+    out.back() = '\0';
+    if (result != PF_OK) {
+        PF_LOGI("A2_ORIGINAL_NOT_FOUND %s", out.data());
+        return nullptr;
+    }
+    return text(env, out.data());
+}
+
+// Every other UI input, lifecycle, importer and native render call takes the same lock.
 // No ABI call can overlap another, including destruction and borrowed-frame copy.
 extern "C" JNIEXPORT void JNICALL JNI_METHOD(nativeActive)(JNIEnv*, jclass, jlong token, jboolean resume, jboolean focus) {
  std::lock_guard<std::mutex> guard(lock);

@@ -81,6 +81,9 @@ func pickFolder(g Game) (string, bool) {
 	name := make([]uint16, 260)
 	info := browseInfo{DisplayName: &name[0], Title: utf(g.PickTitle),
 		Flags: 0x1 | 0x40 | 0x200} // BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_NONEWFOLDERBUTTON
+	if g.Has != nil {
+		info.Flags |= 0x4000 // BIF_BROWSEINCLUDEFILES: an installer or a CD image
+	}
 	list, _, _ := shell32.NewProc("SHBrowseForFolderW").Call(uintptr(unsafe.Pointer(&info)))
 	if list == 0 {
 		return "", false

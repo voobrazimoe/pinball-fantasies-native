@@ -13,7 +13,7 @@ Earlier development entries below are retained as historical evidence.
 The final owner RC check covers icon masks, the no-data shell, SAF import,
 gameplay launch, touch and smoothness; it is separate from accepted A6 testing.
 
-Install the staged public APK, open the app and tap **Import DOS folder**.
+Install the staged public APK, open the app and tap **Import game folder**.
 Choose the folder containing the 11 PRG/MOD files of any supported DOS
 installation listed in the README (retail, Power Pack `21STCENT/FANTASY`, or a
 Deluxe CD/GOG `PFD/FANTASY` set); `PINBALL.CFG` is optional. Validated copies go
@@ -132,9 +132,12 @@ inform A6, but do not certify real SAF import; see the separate
 
 ## A2 import and engine bootstrap
 
-Tap **Import DOS folder** to open Android's `ACTION_OPEN_DOCUMENT_TREE` picker.
+Tap **Import game folder** to open Android's `ACTION_OPEN_DOCUMENT_TREE` picker.
 Select the folder containing the original DOS runtime files. Only direct children
-are enumerated; subdirectories are not traversed. Provider names are matched
+are enumerated; subdirectories are not traversed. A folder without any game file
+but with a CD image (`game.gog` of a GOG installation) or a GOG installer
+(`setup_….exe`) works too: the app copies that file to its cache, unpacks it there
+with the engine's `pf_find_original`, imports the game and clears the cache. Provider names are matched
 case-insensitively and ambiguous duplicates are rejected. Only these files are
 copied, with canonical uppercase private filenames:
 
@@ -414,7 +417,7 @@ current-mode attach/detach including initials. Physical acceptance of this
 placement remains pending another owner test; A7 is not started.
 
 Normal utility menus contain no Data or Import command in any engine mode. The
-central first-run/no-data Import DOS folder button remains the only import UX.
+central first-run/no-data Import game folder button remains the only import UX.
 Menu → Advanced keyboard preserves the existing DOS keys. Panels remain Views
 in the same Activity; focus/audio/cadence ownership is unchanged.
 
@@ -871,7 +874,7 @@ this is physical evidence for the A2 transaction path. The alternate
 No second profile is registered: a consumed Party Land jingle priority differs.
 
 Public no-data startup now shows an ordinary Android black first-run shell,
-title/explanation and **Import DOS folder**. The native empty framebuffer is also
+title/explanation and **Import game folder**. The native empty framebuffer is also
 black; the A1 checkerboard is removed. The game menu/touch layer are hidden until
 an engine exists. Import disables its button with **Importing…**; cancellation or
 failure restores it, and successful bootstrap hides the shell and exposes normal

@@ -63,6 +63,7 @@ release/macos/Pinball Fantasies.app/
   Contents/MacOS/pinballfantasies
   Contents/Resources/LICENSE.txt
   Contents/Resources/Go-LICENSE.txt
+  Contents/Resources/Go-modules.txt
   Contents/Resources/Go-version.txt
   Contents/_CodeSignature/CodeResources
 release/macos/PinballFantasies-arm64.zip
@@ -211,7 +212,9 @@ physical-Mac acceptance items.
 
 The public bundle contains no commercial files and offers only native import
 until valid owner-supplied originals exist. NSOpenPanel accepts the containing
-folder or a file within it. The required set is INTRO.PRG, INTRO.MOD, MOD2.MOD,
+folder or a file within it. A folder above it, a CD image, a GOG
+installation or a GOG installer works too: what is packed is unpacked into a
+temporary folder in Application Support first. The required set is INTRO.PRG, INTRO.MOD, MOD2.MOD,
 and TABLE1–4.PRG/MOD. PINBALL.CFG is copied when present, and so are TABLE1–4.HI
 for the full game: like on Windows/Linux they are read-only score seeds, and
 native scores are saved in State. Executables, drivers and unrelated files are not

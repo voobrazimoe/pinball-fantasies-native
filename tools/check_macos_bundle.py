@@ -4,7 +4,7 @@ import argparse, hashlib, json, pathlib, plistlib, re, sys
 p=argparse.ArgumentParser(); p.add_argument('app',type=pathlib.Path); p.add_argument('--originals',type=pathlib.Path); a=p.parse_args()
 root=pathlib.Path(__file__).resolve().parent.parent
 allowed={'Contents/Info.plist','Contents/MacOS/pinballfantasies','Contents/Resources/LICENSE.txt',
-         'Contents/Resources/pf-icon.icns','Contents/Resources/Go-version.txt','Contents/Resources/Go-LICENSE.txt','Contents/_CodeSignature/CodeResources'}
+         'Contents/Resources/pf-icon.icns','Contents/Resources/Go-version.txt','Contents/Resources/Go-LICENSE.txt','Contents/Resources/Go-modules.txt','Contents/_CodeSignature/CodeResources'}
 sys.path.insert(0,str(root/'tools'))
 from bundled_demo import DEMO
 allowed|={'Contents/Resources/Demo/'+name for name in DEMO}

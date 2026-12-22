@@ -32,6 +32,7 @@ cp art/app-icon/pf-icon.icns "$app/Contents/Resources/pf-icon.icns"
 mkdir -p "$app/Contents/Resources/Demo"
 cp internal/demodata/assets/demo/* "$app/Contents/Resources/Demo/"
 cp LICENSE "$app/Contents/Resources/LICENSE.txt"
+cp packaging/notices/Go-modules.txt "$app/Contents/Resources/Go-modules.txt"
 cp "$(./tools/go.sh env GOROOT)/LICENSE" "$app/Contents/Resources/Go-LICENSE.txt"
 ./tools/go.sh env GOVERSION > "$app/Contents/Resources/Go-version.txt"
 common=(-arch "$target" -isysroot "$sdk" -mmacosx-version-min=13.0 -Wall -Wextra -Werror -O2)

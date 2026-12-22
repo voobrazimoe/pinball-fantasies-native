@@ -93,6 +93,8 @@ public final class PinballActivity extends GameActivity {
     static native void nativeInput(long session, int kind, int a, int b);
     static native long nativeOpen();
     static native void nativeClose(long session);
+    /** The folder with the game files in chosen, unpacked below temp, or null. */
+    static native String nativeFindOriginal(byte[] chosen, byte[] temp);
     static native String nativeEngine(long session, int operation, byte[] data, byte[] state);
 
     private void engineCall(int operation, File data, File state) throws IOException {
@@ -189,7 +191,7 @@ public final class PinballActivity extends GameActivity {
                             if (cursor == null) throw new IOException("Provider cannot list selected folder");
                             while (cursor.moveToNext()) {
                                 String name = cursor.getString(1);
-                                if (DataImport.canonical(name) == null ||
+                                if (name == null ||
                                         DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) continue;
                                 if (entries.put(name, cursor.getString(0)) != null)
                                     throw new IOException("Ambiguous filename: " + name);
@@ -201,7 +203,9 @@ public final class PinballActivity extends GameActivity {
                         return getContentResolver().openInputStream(
                                 DocumentsContract.buildDocumentUriUsingTree(tree, id));
                     }
-                });
+                }, new File(getCacheDir(), "original"), (chosen, temp) -> nativeFindOriginal(
+                        chosen.getPath().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        temp.getPath().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                 status("A2_IMPORT_FINISHED", "Validated Data adopted; real engine ready");
             } catch (IOException | RuntimeException failure) {
                 status("A2_IMPORT_REJECTED", failure.toString());
@@ -306,7 +310,7 @@ public final class PinballActivity extends GameActivity {
                 importer.recover();
                 importer.bootstrap(assetSource("personal-data"));
                 status(importer.data().exists() ? "A2_DATA_READY" : "A2_SHELL_NO_DATA",
-                        importer.data().exists() ? "Real engine ready" : "Select your original DOS folder to import");
+                        importer.data().exists() ? "Real engine ready" : "Select your original game folder to import");
             } catch (IOException | RuntimeException failure) {
                 status("A2_BOOTSTRAP_REJECTED", failure.toString());
             }

@@ -39,6 +39,7 @@ def windows(stage):
     with zipfile.ZipFile(target, 'w') as archive:
         zip_member(archive, 'pinballfantasies.exe', (stage/'pinballfantasies.exe').read_bytes(), 0o755)
         zip_member(archive, 'README.txt', (ROOT/'packaging/README-windows.txt').read_bytes())
+        zip_member(archive, 'Third-party-licenses.txt', (ROOT/'packaging/notices/Go-modules.txt').read_bytes())
         zip_member(archive, 'recomplauncher.json', MANIFEST.read_bytes())
     return target
 

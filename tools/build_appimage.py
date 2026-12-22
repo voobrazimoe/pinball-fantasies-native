@@ -138,6 +138,7 @@ for package in sorted(packages):
 shutil.copytree('/usr/share/common-licenses', licenses/'common-licenses')
 shutil.copy2(root/'.tools/go/LICENSE', licenses/'Go-LICENSE.txt')
 shutil.copy2(root/'packaging/notices/AppImage-runtime-20251108.txt', licenses/'AppImage-runtime-20251108.txt')
+shutil.copy2(root/'packaging/notices/Go-modules.txt', licenses/'Go-modules.txt')
 (licenses/'BUILD-SOURCES.txt').write_text(
     'Runtime libraries copied from the build distribution, with notices here.\n'
     'Corresponding source: distribution source packages (apt source PACKAGE),\n'

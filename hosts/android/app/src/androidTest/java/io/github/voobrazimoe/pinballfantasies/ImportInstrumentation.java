@@ -26,7 +26,7 @@ public final class ImportInstrumentation extends Instrumentation {
             shell.present(false,true,false,menu,touch);
             check(!shell.button.isEnabled() && shell.button.getText().toString().equals("Importing…"));
             shell.present(false,false,false,menu,touch);
-            check(shell.button.isEnabled() && shell.button.getText().toString().equals("Import DOS folder"));
+            check(shell.button.isEnabled() && shell.button.getText().toString().equals("Import game folder"));
             shell.present(true,false,false,menu,touch);
             check(shell.getVisibility()==android.view.View.GONE && menu.getVisibility()==android.view.View.VISIBLE
                     && touch.getVisibility()==android.view.View.VISIBLE);
@@ -44,7 +44,7 @@ public final class ImportInstrumentation extends Instrumentation {
             choice.present(false,true,false,menu,touch);
             check(!choice.button.isEnabled() && !choice.demoButton.isEnabled()
                     && choice.demoButton.getText().toString().equals("Starting demo…")
-                    && choice.button.getText().toString().equals("Import DOS folder"));
+                    && choice.button.getText().toString().equals("Import game folder"));
             try { check(getTargetContext().getAssets().list("demo").length == 5); }
             catch (IOException failure) { throw new AssertionError(failure); }
         });
@@ -118,7 +118,7 @@ public final class ImportInstrumentation extends Instrumentation {
             check(menu.sheet.getTop()>=safe.top && menu.sheet.getBottom()<=shape[1]-safe.bottom);
             check(!c.panel.overlaps(c.layout.left) && !c.panel.overlaps(c.layout.right));
             check(!hasScroll(menu.sheet));
-            check(findButton(menu.sheet,"Data / Import DOS folder")==null);
+            check(findButton(menu.sheet,"Data / Import game folder")==null);
             findButton(menu.sheet,"Advanced keyboard").performClick(); measure(root,shape[0],shape[1]);
             check(findButton(menu.sheet,"F8")!=null && findButton(menu.sheet,"Z")!=null);
             check(menu.dismiss()); measure(root,shape[0],shape[1]);

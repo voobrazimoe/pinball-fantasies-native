@@ -5,11 +5,13 @@ package main
 
 import (
 	"pinballfantasies/internal/engine"
+	"pinballfantasies/internal/frontend"
 
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 )
 
 func init() {
+	hostabi.RegisterOriginal(frontend.HasFullGame)
 	hostabi.Register(func(data, state string, ns int64) (hostabi.Core, error) {
 		e, err := engine.Load(data, state, ns)
 		if err != nil {

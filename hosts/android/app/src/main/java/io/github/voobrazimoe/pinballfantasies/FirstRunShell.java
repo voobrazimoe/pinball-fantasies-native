@@ -33,10 +33,10 @@ final class FirstRunShell extends FrameLayout {
         LinearLayout.LayoutParams ruled = new LinearLayout.LayoutParams(-1,dp(4)); ruled.topMargin=dp(12);
         content.addView(rule,ruled);
         content.addView(new Label(context,"C:> Import",Vga.MID,1,true),lines(dp(28)));
-        content.addView(new Label(context,demo == null ? "Select the folder containing your original DOS game files."
-                : "Import the full game from your original DOS folder, or play the official 10-minute Party Land demo.",
+        content.addView(new Label(context,demo == null ? "Select the folder with your original DOS game files or the GOG installer."
+                : "Import the full game from the folder with your original DOS files or the GOG installer, or play the official 10-minute Party Land demo.",
                 Vga.FACE,1,false),lines(dp(20)));
-        button = action(content,"Import DOS folder",VgaButton.PANEL,"1");
+        button = action(content,"Import game folder",VgaButton.PANEL,"1");
         button.setOnClickListener(v -> request.run());
         if (demo != null) {
             demoButton = action(content,"Play 10-minute demo",VgaButton.PRIMARY,"2");
@@ -66,7 +66,7 @@ final class FirstRunShell extends FrameLayout {
         touch.setVisibility(loaded ? VISIBLE : GONE);
         touch.controlsHidden(keyboard);
         button.setEnabled(!busy && !loaded);
-        button.setText(busy && !startingDemo ? "Importing…" : "Import DOS folder");
+        button.setText(busy && !startingDemo ? "Importing…" : "Import game folder");
         if (demoButton != null) {
             demoButton.setEnabled(!busy && !loaded);
             demoButton.setText(busy && startingDemo ? "Starting demo…" : "Play 10-minute demo");

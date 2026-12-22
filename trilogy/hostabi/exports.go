@@ -14,6 +14,8 @@ import (
 	"image"
 	"sync"
 	"unsafe"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/original"
 )
 
 type instance struct {
@@ -97,6 +99,26 @@ func pf_engine_create(data, state *C.char, ns C.int64_t, message *C.char, capaci
 		return 0
 	}
 	return C.uint64_t(Add(c))
+}
+
+//export pf_find_original
+func pf_find_original(chosen, temp, out *C.char, capacity C.uint32_t) C.int32_t {
+	reply := func(s string, code C.int32_t) C.int32_t {
+		if len(s) >= int(capacity) && code == C.PF_OK {
+			s, code = "the folder's path is too long", C.PF_ERROR
+		}
+		Message(unsafe.Pointer(out), uint32(capacity), s)
+		return code
+	}
+	if chosen == nil || temp == nil || hasOriginal == nil {
+		return reply("", C.PF_INVALID)
+	}
+	// The host owns temp and removes it with what was unpacked there.
+	dir, _, err := original.Find(C.GoString(chosen), C.GoString(temp), hasOriginal)
+	if err != nil {
+		return reply(err.Error(), C.PF_ERROR)
+	}
+	return reply(dir, C.PF_OK)
 }
 
 //export pf_engine_destroy

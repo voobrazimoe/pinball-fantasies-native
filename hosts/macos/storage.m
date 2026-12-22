@@ -105,6 +105,18 @@ cleanup:
     if (!ok) [fm removeItemAtPath:stage error:NULL];
     return ok;
 }
+BOOL pf_import_original(NSString *chosen,NSString *destination,NSError **error) {
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSString *temp=[destination.stringByDeletingLastPathComponent
+        stringByAppendingPathComponent:[@".unpack-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    if (![fm createDirectoryAtPath:temp withIntermediateDirectories:NO attributes:@{NSFilePosixPermissions:@0700} error:error]) return NO;
+    char found[4096]={0};
+    BOOL ok=pf_find_original((char *)chosen.fileSystemRepresentation,(char *)temp.fileSystemRepresentation,found,sizeof(found))==PF_OK;
+    if (ok) ok=pf_import_assets([fm stringWithFileSystemRepresentation:found length:strlen(found)],destination,pf_validate_assets,error);
+    else if (error) *error=failure([NSString stringWithUTF8String:found] ?: @"The original game files were not found there");
+    [fm removeItemAtPath:temp error:NULL];
+    return ok;
+}
 BOOL pf_storage_prepare(NSString **data,NSString **state,NSError **error) {
     NSFileManager *fm=NSFileManager.defaultManager;
     NSURL *base=[fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
@@ -130,7 +142,7 @@ BOOL pf_storage_prepare_at(NSString *base,NSString *resources,NSString **data,NS
     while (YES) {
         NSAlert *explanation=[NSAlert new]; explanation.messageText=@"Original game files are required";
         explanation.informativeText=hasDemo
-            ? @"Import the full game from the folder containing your original DOS Pinball Fantasies INTRO.PRG, INTRO.MOD, MOD2.MOD and TABLE1–4 PRG/MOD files, or play the official 10-minute Party Land demo included with this app. Imported files are validated and copied to Application Support."
+            ? @"Import the full game from your original DOS Pinball Fantasies folder, a GOG installation or the GOG installer, or play the official 10-minute Party Land demo included with this app. Imported files are validated and copied to Application Support."
             : @"Select the folder containing your original DOS Pinball Fantasies INTRO.PRG, INTRO.MOD, MOD2.MOD and TABLE1–4 PRG/MOD files, or the official 10-minute Party Land demo (INTRO, MOD2 and TABLE1 files only). Validated files will be copied to Application Support. Game data is not included.";
         [explanation addButtonWithTitle:hasDemo?@"Import Full Game…":@"Choose Files…"];
         if (hasDemo) [explanation addButtonWithTitle:@"Play Demo"];
@@ -140,15 +152,17 @@ BOOL pf_storage_prepare_at(NSString *base,NSString *resources,NSString **data,NS
         if (choice!=NSAlertFirstButtonReturn) return NO;
         NSOpenPanel *panel=[NSOpenPanel openPanel]; panel.canChooseDirectories=YES;
         panel.canChooseFiles=YES; panel.allowsMultipleSelection=NO;
-        panel.message=@"Choose the original game folder or any required file inside it";
+        panel.message=@"Choose the original game folder, a GOG installation or the GOG installer";
         if ([panel runModal]!=NSModalResponseOK) { if (hasDemo) continue; return NO; }
         NSNumber *directory=nil;
         [panel.URL getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
         NSString *source=directory.boolValue?panel.URL.path:panel.URL.path.stringByDeletingLastPathComponent;
         NSError *importError=nil;
-        if (hasDemo && ![pf_installation_assets(source) containsObject:@"TABLE2.PRG"])
-            importError=failure(@"This folder holds the 10-minute demo, which is already included. Choose the full game folder with INTRO.PRG and TABLE1–4.");
-        else if (pf_import_assets(source,*data,pf_validate_assets,&importError)) return YES;
+        if (pf_import_original(panel.URL.path,*data,&importError)) return YES;
+        if (source_names(source)[@"TABLE1.PRG"] && ![pf_installation_assets(source) containsObject:@"TABLE2.PRG"]) {
+            if (hasDemo) importError=failure(@"This folder holds the 10-minute demo, which is already included. Choose the full game folder with INTRO.PRG and TABLE1–4.");
+            else if (pf_import_assets(source,*data,pf_validate_assets,&importError)) return YES;
+        }
         NSAlert *bad=[NSAlert new]; bad.messageText=@"These files could not be imported";
         bad.informativeText=importError.localizedDescription ?: @"Required original files were not validated";
         [bad runModal];
@@ -167,11 +181,10 @@ BOOL pf_storage_prepare_launcher(NSString *root,NSString *source,NSString *resou
     if (![fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:error]) return NO;
     *state=root;
     *data=[root stringByAppendingPathComponent:@"Data"];
-    BOOL full=source.length && [pf_installation_assets(source) containsObject:@"TABLE2.PRG"];
     if ([fm fileExistsAtPath:*data] && pf_validate_assets(*data,NULL)) return YES;
-    if (full) return pf_import_assets(source,*data,pf_validate_assets,error);
     if (source.length) {
-        if (error) *error=failure([NSString stringWithFormat:@"The game folder %@ doesn't hold the full DOS game (INTRO.PRG and TABLE1–4 PRG/MOD). Pick the right folder in RecompLauncher, or skip it to play the demo.",source]);
+        if (pf_import_original(source,*data,error)) return YES;
+        if (error && !*error) *error=failure([NSString stringWithFormat:@"The game folder %@ doesn't hold the full DOS game (INTRO.PRG and TABLE1–4 PRG/MOD). Pick the right folder in RecompLauncher, or skip it to play the demo.",source]);
         return NO;
     }
     NSString *bundled=[resources stringByAppendingPathComponent:@"Data"];

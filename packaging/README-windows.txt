@@ -8,7 +8,8 @@ without them, native factory defaults are used. The official 10-minute Party Lan
 demo is included; no other original game assets are.
 
 Without game files beside the program, the first launch offers a choice:
-Import game... copies a chosen full game folder into userdata/Data, and
+Import game... copies the full game into userdata/Data from its folder, a GOG
+installation or the GOG installer (setup_....exe, no need to run it), and
 Play demo runs the included demo. The choice returns until a game is imported.
 
 Double-click pinballfantasies.exe. No installation or extra DLL is required.

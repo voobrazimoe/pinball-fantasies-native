@@ -46,6 +46,55 @@ final class DataImport {
         String upper = name.toUpperCase(Locale.ROOT);
         return REQUIRED.contains(upper) || SEEDS.contains(upper) ? upper : null;
     }
+    /** CD images (an installed GOG copy has game.gog), then programs that may be a GOG installer. */
+    static List<String> packed(Collection<String> names) {
+        List<String> images = new ArrayList<>(), programs = new ArrayList<>();
+        for (String name : names) {
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".gog") || lower.endsWith(".iso") || lower.endsWith(".bin") || lower.endsWith(".img")) images.add(name);
+            else if (lower.endsWith(".exe")) programs.add(name);
+        }
+        images.addAll(programs);
+        return images;
+    }
+    /** The files of an ordinary folder. */
+    static Source folder(File directory) {
+        return new Source() {
+            public Map<String, String> entries() throws IOException {
+                File[] files = directory.listFiles(File::isFile);
+                if (files == null) throw new IOException("Cannot list the unpacked folder");
+                Map<String, String> entries = new LinkedHashMap<>();
+                for (File file : files) entries.put(file.getName(), file.getPath());
+                return entries;
+            }
+            public InputStream open(String id) throws IOException { return new FileInputStream(id); }
+        };
+    }
+    interface Finder { String find(File chosen, File temp); }
+    /** Installs from source, or from an image or installer in it when it holds no game files itself. */
+    void install(Source source, File scratch, Finder finder) throws IOException {
+        Map<String, String> entries = source.entries();
+        try { select(entries); }
+        catch (IOException missing) {
+            for (String name : entries.keySet()) if (canonical(name) != null) throw missing;
+            remove(scratch);
+            try {
+                for (String name : packed(entries.keySet())) {
+                    Files.createDirectories(scratch.toPath());
+                    File copy = new File(scratch, "original" + name.substring(name.lastIndexOf('.')));
+                    try (InputStream input = source.open(entries.get(name))) {
+                        if (input == null) throw new IOException("Unreadable file");
+                        Files.copy(input, copy.toPath());
+                    }
+                    String found = finder.find(copy, scratch);
+                    if (found != null) { install(folder(new File(found))); return; }
+                    remove(scratch);
+                }
+            } finally { remove(scratch); }
+            throw missing;
+        }
+        install(source);
+    }
     static Map<String, String> select(Map<String, String> entries) throws IOException {
         Map<String, String> selected = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : entries.entrySet()) {

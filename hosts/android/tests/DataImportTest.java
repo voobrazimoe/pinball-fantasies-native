@@ -50,6 +50,39 @@ public final class DataImportTest {
         check(Files.readAllBytes(new File(data, "sentinel").toPath())[0] == 7);
         check(Files.readAllBytes(new File(state, "settings").toPath())[0] == 9);
     }
+    static Source holding(String... files) {
+        Source source = new Source() {
+            public InputStream open(String id) { opened++; return new ByteArrayInputStream(id.getBytes()); }
+        };
+        source.names.clear();
+        for (String file : files) source.names.put(file, file);
+        return source;
+    }
+    /** A folder with an image or installer instead of the game files. */
+    static void packed(DataImport importer, File scratch) throws IOException {
+        check(DataImport.packed(Arrays.asList("setup.exe", "readme.txt", "Game.GOG")).equals(Arrays.asList("Game.GOG", "setup.exe")));
+        List<String> tried = new ArrayList<>();
+        DataImport.Finder finder = (chosen, temp) -> {
+            try {
+                String content = new String(Files.readAllBytes(chosen.toPath()));
+                tried.add(content);
+                if (!content.equals("setup_fantasies.exe")) return null;
+                File found = new File(temp, "PFD/FANTASY");
+                Files.createDirectories(found.toPath());
+                for (String name : DataImport.REQUIRED) Files.write(new File(found, name).toPath(), new byte[]{42});
+                return found.getPath();
+            } catch (IOException failure) { throw new UncheckedIOException(failure); }
+        };
+        rejects(() -> importer.install(holding("setup_dreams.exe", "notes.txt"), scratch, finder));
+        check(!importer.data().exists() && !scratch.exists());
+        importer.install(holding("setup_dreams.exe", "setup_fantasies.exe"), scratch, finder);
+        check(tried.equals(Arrays.asList("setup_dreams.exe", "setup_dreams.exe", "setup_fantasies.exe")));
+        check(new File(importer.data(), "TABLE4.PRG").isFile() && !scratch.exists());
+        // An incomplete DOS folder is reported, not searched.
+        rejects(() -> importer.install(holding("INTRO.PRG", "setup_fantasies.exe"), scratch, finder));
+        check(tried.size() == 3);
+        DataImport.remove(importer.data());
+    }
     public static void main(String[] args) throws Exception {
         File root = Files.createTempDirectory("a2-noncommercial-").toFile();
         try {
@@ -57,6 +90,9 @@ public final class DataImportTest {
             Files.createDirectories(state.toPath()); Files.write(new File(state, "settings").toPath(), new byte[]{9});
             Engine engine = new Engine(); engine.liveState = state;
             DataImport importer = new DataImport(storage, state, engine);
+            Engine unpacking = new Engine(); unpacking.liveState = state;
+            DataImport fromPacked = new DataImport(new File(root, "packed"), state, unpacking);
+            fromPacked.recover(); packed(fromPacked, new File(root, "cache/original"));
             importer.recover(); original(importer.data());
             importer.install(null); preserved(importer.data(), state); check(engine.validations == 0);
             Source missing = new Source(); missing.names.remove("table4.mod");

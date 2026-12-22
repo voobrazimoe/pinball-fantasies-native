@@ -86,6 +86,12 @@ int32_t pf_engine_set_crt_support(uint64_t handle, int32_t supported);
  * bit 3 controller connected (contextual hints rendered in host frame),
  * bit 4 CRT profile enabled, bits 5-6 its profile (host presentation only). */
 int32_t pf_engine_state(uint64_t handle, uint64_t *tick, uint32_t *mode, uint32_t *table, uint32_t *flags);
+/* Optional: finds the folder with the original game files for the host's own
+ * import, in or below chosen: a folder, one of the game's files, a CD image, a
+ * GOG installation or a GOG installer. Packed files are unpacked below temp, an
+ * existing folder the host removes when it is done. PF_OK writes the folder's
+ * path to out, an error its reason. The player's files are only read. */
+int32_t pf_find_original(char *chosen, char *temp, char *out, uint32_t capacity);
 #ifdef __cplusplus
 }
 #endif

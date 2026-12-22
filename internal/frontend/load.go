@@ -27,6 +27,17 @@ func Load(dataDir string, store Store) (*Runtime, error) {
 	return LoadConfigured(dataDir, store, nil)
 }
 
+// HasFullGame tells whether dir holds every file the full game needs. It
+// does not open them; Load checks what they contain.
+func HasFullGame(dir string) bool {
+	for _, name := range FullNamesRequired() {
+		if _, err := dosname.Stat(dir, name); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // tablePrograms are the four tables in F1..F4 order.
 var tablePrograms = [4]struct {
 	decode func([]byte) (*physics.Table, error)

@@ -10,6 +10,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/original"
 )
 
 // ErrQuit reports that the player closed the launch choice.
@@ -22,6 +24,10 @@ type Game struct {
 	PickTitle string // the folder chooser's title
 	// Demo, when set, adds "Play demo" and returns the demo's data folder.
 	Demo func() (string, func(), error)
+	// Has tells whether a folder holds the game's files. With it, the player
+	// may also choose a folder above them, a CD image, a GOG installation or
+	// a GOG installer (package original).
+	Has func(dir string) bool
 	// Copy copies the game's files from source into an empty stage folder.
 	Copy func(source, stage string) error
 	// Validate accepts only a folder the game loads as the full game.
@@ -68,15 +74,25 @@ func ChooseWith(g Game, imported string, ask func() Choice, pick func() (string,
 	}
 }
 
-// Import validates the source, copies it into a staging folder beside
-// destination, validates the copy and only then replaces the previous
+// Import finds the game in source, validates it, copies it into a staging
+// folder beside destination, validates the copy and only then replaces the previous
 // import.
 func Import(g Game, source, destination string) error {
-	if err := g.Validate(source); err != nil {
-		return err
-	}
 	parent := filepath.Dir(destination)
 	if err := os.MkdirAll(parent, 0700); err != nil {
+		return err
+	}
+	if g.Has != nil {
+		dir, cleanup, err := original.Find(source, parent, g.Has)
+		defer cleanup()
+		switch {
+		case err == nil:
+			source = dir
+		case !errors.Is(err, original.ErrNotFound):
+			return err
+		} // else Validate says what is missing
+	}
+	if err := g.Validate(source); err != nil {
 		return err
 	}
 	stage, err := os.MkdirTemp(parent, ".import-*")

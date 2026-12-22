@@ -67,3 +67,9 @@ var loader Loader
 // Register sets the loader pf_engine_create uses. A game calls it once,
 // from an init function of its engine package.
 func Register(l Loader) { loader = l }
+
+var hasOriginal func(dir string) bool
+
+// RegisterOriginal sets how pf_find_original recognises the folder with the
+// game's files, for hosts whose own import copies them.
+func RegisterOriginal(has func(dir string) bool) { hasOriginal = has }

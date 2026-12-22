@@ -71,3 +71,29 @@ func TestLaunchImportsFullGame(t *testing.T) {
 		t.Fatalf("staging left behind: %v", entries)
 	}
 }
+
+// PF_GOG_SOURCE is a GOG installer, an installation or a CD image.
+func TestLaunchImportsGOG(t *testing.T) {
+	source := os.Getenv("PF_GOG_SOURCE")
+	if source == "" {
+		t.Skip("supply a private GOG installer")
+	}
+	imported := filepath.Join(t.TempDir(), "Data")
+	dir, _, err := chooseLaunch(imported, scripted(launchImport),
+		func() (string, bool) { return source, true }, func(s string) { t.Fatal(s) })
+	if err != nil || dir != imported {
+		t.Fatal(dir, err)
+	}
+	if err := fullGame(imported); err != nil {
+		t.Fatal(err)
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(imported)); len(entries) != 1 {
+		t.Fatalf("staging left behind: %v", entries)
+	}
+	t.Setenv(launcherDataVariable, t.TempDir())
+	for range 2 { // an explicit folder is imported once, then reused
+		if dir, _, err = ChooseDataDir(source); err != nil || fullGame(dir) != nil {
+			t.Fatal(dir, err)
+		}
+	}
+}
