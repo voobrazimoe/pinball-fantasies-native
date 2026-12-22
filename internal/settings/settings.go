@@ -37,6 +37,9 @@ type Config struct {
 	ScrollMode        ScrollMode
 	Music, Resolution byte
 	CRT               CRTMode
+	// MatrixTop puts the dot matrix above the scrolling field, as on the
+	// Amiga; DOS has it below. The whole-table view always has it on top.
+	MatrixTop byte
 }
 
 type LegacyRecord struct{ Balls, Angle, Scrolling, Music, Resolution, Mode byte }
@@ -66,16 +69,22 @@ func Legacy() Config { return Config{Angle: 1, ScrollMode: ScrollSoft, Resolutio
 
 // Native v2 stored CRT on/off. Native v3 stores the selected profile, with
 // Lottes Fast taking the place of the old ON value. OFF can still be saved as v1.
+// v4 adds the matrix place and is written only when it differs from DOS, so
+// older versions keep reading the file.
 func (c Config) Bytes() []byte {
 	b := []byte{'P', 'F', 'N', 'C', 1, 5, c.Balls, c.Angle, byte(c.ScrollMode), c.Music, c.Resolution}
 	if c.CRT != CRTOff {
 		b[4], b[5] = 3, 6
 		b = append(b, byte(c.CRT))
 	}
+	if c.MatrixTop != 0 {
+		b[4], b[5] = 4, 7
+		b = append(b[:11], byte(c.CRT), c.MatrixTop)
+	}
 	return b
 }
 func (c Config) Validate() error {
-	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite {
+	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite || c.MatrixTop > 1 {
 		return fmt.Errorf("invalid native settings")
 	}
 	return nil
@@ -91,6 +100,8 @@ func Decode(b []byte) (Config, error) {
 		case 1:
 			payload = 5
 		case 2, 3:
+		case 4:
+			payload = 7
 		default:
 			return Defaults(), fmt.Errorf("unsupported native config version %d", version)
 		}
@@ -103,6 +114,9 @@ func Decode(b []byte) (Config, error) {
 				return Defaults(), fmt.Errorf("invalid native CRT value %d", b[11])
 			}
 			c.CRT = CRTMode(b[11])
+		}
+		if version >= 4 {
+			c.MatrixTop = b[12]
 		}
 		if e := c.Validate(); e != nil {
 			return Defaults(), e
@@ -128,7 +142,7 @@ func (c *Config) Cycle(row int) {
 		c.ScrollMode = (c.ScrollMode + 1) % 4
 		return
 	}
-	fields := [5]*byte{&c.Balls, &c.Angle, nil, &c.Music, &c.Resolution}
+	fields := [7]*byte{&c.Balls, &c.Angle, nil, &c.Music, &c.Resolution, nil, &c.MatrixTop}
 	if row < 0 || row >= len(fields) {
 		return
 	}
@@ -136,8 +150,8 @@ func (c *Config) Cycle(row int) {
 		*field = (*field + 1) % 2
 	}
 }
-func (c Config) Values() [6]string {
-	return [6]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT]}
+func (c Config) Values() [7]string {
+	return [7]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT], []string{"BOTTOM", "TOP   "}[c.MatrixTop]}
 }
 
 // FieldHeight is the source camera viewport, even when native OFF hides it.
@@ -147,6 +161,9 @@ func (c Config) FieldHeight() int {
 	}
 	return 317
 }
+
+// FullTable reports the whole-table view: no camera, all 576 rows.
+func (c Config) FullTable() bool { return c.ScrollMode == ScrollOff }
 func (c Config) RenderHeight() int {
 	if c.ScrollMode == ScrollOff {
 		return 576
@@ -154,13 +171,13 @@ func (c Config) RenderHeight() int {
 	return c.FieldHeight()
 }
 func (c Config) MatrixY() int {
-	if c.ScrollMode == ScrollOff {
+	if c.TableY() != 0 {
 		return 0
 	}
 	return c.FieldHeight()
 }
 func (c Config) TableY() int {
-	if c.ScrollMode == ScrollOff {
+	if c.FullTable() || c.MatrixTop != 0 {
 		return 33
 	}
 	return 0

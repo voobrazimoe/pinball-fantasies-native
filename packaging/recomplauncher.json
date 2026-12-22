@@ -55,6 +55,7 @@
         "music": "on",
         "resolution": "normal",
         "crt": "off",
+        "matrix": "bottom",
         "fullscreen": "off"
       }
     }
@@ -208,6 +209,29 @@
       ],
       "defaults": {
         "resolution": "normal"
+      }
+    },
+    {
+      "id": "matrix",
+      "label": "Dot matrix",
+      "help": "Where the score display is while the table scrolls: below as in DOS, or on top as on the Amiga.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Bottom",
+          "set": {
+            "matrix": "bottom"
+          }
+        },
+        {
+          "label": "Top",
+          "set": {
+            "matrix": "top"
+          }
+        }
+      ],
+      "defaults": {
+        "matrix": "bottom"
       }
     },
     {

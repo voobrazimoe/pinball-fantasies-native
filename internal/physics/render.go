@@ -17,7 +17,7 @@ func (g *Game) Frame() *image.RGBA {
 		foreground = g.Table.upperForeground
 	}
 	viewport := int(g.Raster>>4) - 33
-	if g.PresentationSettings().TableY() != 0 {
+	if g.PresentationSettings().FullTable() {
 		viewport = 0
 	}
 	return g.Table.Initial.SimulationFrameHeight(g.indices, image.Pt(int(g.Ball.PixelX), int(g.Ball.PixelY)), viewport, foreground, g.PresentationSettings().RenderHeight())

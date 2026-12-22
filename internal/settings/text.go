@@ -28,6 +28,7 @@ var textKeys = []struct {
 	{"music", []string{"on", "off"}},
 	{"resolution", []string{"normal", "high"}},
 	{"crt", []string{"off", "lottes", "hyllian", "pi"}},
+	{"matrix", []string{"bottom", "top"}},
 }
 
 func (c *Config) textField(i int) *byte {
@@ -42,8 +43,10 @@ func (c *Config) textField(i int) *byte {
 		return &c.Music
 	case 4:
 		return &c.Resolution
-	default:
+	case 5:
 		return (*byte)(&c.CRT)
+	default:
+		return &c.MatrixTop
 	}
 }
 

@@ -183,3 +183,24 @@ func TestFullscreenPreference(t *testing.T) {
 		t.Fatalf("fullscreen changed game settings: %v, %v", got, err)
 	}
 }
+
+func TestMatrixPlace(t *testing.T) {
+	c := Defaults()
+	if c.MatrixY() != 207 || c.TableY() != 0 || c.Bytes()[4] != 1 {
+		t.Fatal("DOS keeps the matrix below the field", c.MatrixY(), c.TableY())
+	}
+	c.Cycle(6)
+	if c.MatrixY() != 0 || c.TableY() != 33 || c.RenderHeight() != 207 || c.FullTable() {
+		t.Fatal("matrix on top", c)
+	}
+	for _, crt := range []CRTMode{CRTOff, CRTPiLite} {
+		c.CRT = crt
+		got, e := Decode(c.Bytes())
+		if e != nil || got != c {
+			t.Fatal(got, e)
+		}
+		if got := Defaults().ApplyText(c.Text()); got != c {
+			t.Fatal("settings.ini", got)
+		}
+	}
+}

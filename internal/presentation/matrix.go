@@ -662,7 +662,13 @@ func ComposeNative(field *image.RGBA, d *Display, p [768]byte, off, on byte, c s
 	if c.ScrollMode == settings.ScrollOff {
 		return ComposeFullTableOffset(field, d, p, off, on, screenOffset)
 	}
-	return ComposeHeight(field, d, p, off, on, c.FieldHeight())
+	if c.MatrixY() != 0 {
+		return ComposeHeight(field, d, p, off, on, c.FieldHeight())
+	}
+	out := image.NewRGBA(image.Rect(0, 0, 320, c.FieldHeight()+33))
+	draw.Draw(out, image.Rect(0, 33, 320, c.FieldHeight()+33), field, image.Point{}, draw.Src)
+	d.DrawAt(out, p, off, on, 0)
+	return out
 }
 
 // Original MATRIXON is percentage data recalculated by RECALC_LIGHTS.

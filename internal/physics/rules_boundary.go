@@ -5,7 +5,6 @@ import (
 	"image"
 
 	"pinballfantasies/internal/assets"
-	"pinballfantasies/internal/settings"
 )
 
 // SetBall is SETBALLPOS at a table-rule boundary. Hold/gravity are separate
@@ -81,7 +80,7 @@ func (g *Game) FramePalette(palette [768]byte) *image.RGBA {
 		balloffset = 0
 	}
 	viewport := int(g.Raster>>4) - 33 + int(offset)
-	if g.PresentationSettings().TableY() != 0 {
+	if g.PresentationSettings().FullTable() {
 		// Full-table composition applies SCREENPOSY after rendering. Keep
 		// PUTTHEBALL's offset (except HOLDSTILL), so the free ball stays fixed
 		// on screen while the table moves, just like SETSCREENSTART.
@@ -108,14 +107,13 @@ func (g *Game) ComposeFrame(dst *image.RGBA, palette [768]byte, matrix MatrixDra
 		balloffset = 0
 	}
 	origin := image.Pt(int(g.Ball.PixelX), int(g.Ball.PixelY+balloffset))
-	// Scrolled: the field fills rows 0..h and the matrix follows; rows beyond
+	// Scrolled: the camera's rows, with the matrix below or above; rows beyond
 	// the table stay transparent like the cropped snapshot. Full table: the
 	// matrix comes first and SCREENPOSY shifts the table under black.
-	height, fieldY, rows, matrixY := c.FieldHeight()+33, 0, c.FieldHeight(), c.FieldHeight()
+	height, fieldY, rows, matrixY := c.RenderHeight()+33, c.TableY(), c.RenderHeight(), c.MatrixY()
 	base := int(g.Raster>>4) - 33 + int(g.ScreenOffset)
 	outside := uint32(0)
-	if c.ScrollMode == settings.ScrollOff {
-		height, fieldY, rows, matrixY = 609, 33, 576, 0
+	if c.FullTable() {
 		base = int(g.ScreenOffset)
 		outside = 0xff000000
 	}

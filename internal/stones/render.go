@@ -53,7 +53,7 @@ func (g *Game) AttractFrame(tick int) *image.RGBA {
 		y = -y
 	}
 	field := g.Physics.Table.Initial.Playfield
-	if g.Physics.PresentationSettings().TableY() != 0 {
+	if g.Physics.PresentationSettings().FullTable() {
 		y = 0
 	}
 	for row := 0; row < g.Physics.PresentationSettings().RenderHeight(); row++ {

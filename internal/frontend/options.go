@@ -13,14 +13,17 @@ func (m *Model) openOptions() {
 	m.OptionsLeaving = false
 }
 
-// Options rows: BALLS..RESOLUTION, CRT where the host can show it, then
-// SAVE AND EXIT. Without CRT the menu is the original DOS one.
-func (m *Model) optionSaveRow() int {
+// Options rows by settings field: the DOS menu, then MATRIX, then CRT where the
+// host can show it. SAVE AND EXIT follows them.
+func (m *Model) optionFields() []int {
+	fields := []int{0, 1, 2, 3, 4, 6}
 	if m.CRTAvailable {
-		return 6
+		fields = append(fields, 5)
 	}
-	return 5
+	return fields
 }
+
+func (m *Model) optionSaveRow() int { return len(m.optionFields()) }
 
 func (m *Model) optionsKey(k Key) {
 	if m.OptionTick < 45 || m.OptionsLeaving {
@@ -34,7 +37,7 @@ func (m *Model) optionsKey(k Key) {
 		m.OptionRow = (m.OptionRow + 1) % rows
 	case Enter, Space:
 		if m.OptionRow != m.optionSaveRow() {
-			m.Settings.Cycle(m.OptionRow)
+			m.Settings.Cycle(m.optionFields()[m.OptionRow])
 			return
 		}
 		m.leaveOptions()
@@ -80,11 +83,12 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	v.sidebarInfo(out, m.SidebarTick, v.Art.OptionsInfo)
 	values := m.Settings.Values()
-	crtRow := ""
-	if m.CRTAvailable {
-		crtRow = "  CRT:          " + values[5]
+	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       "}
+	rows := []string{"OPTIONS MENU", ""}
+	for _, field := range m.optionFields() {
+		rows = append(rows, names[field]+values[field])
 	}
-	rows := []string{"OPTIONS MENU", "", "  BALLS:        " + values[0], "  ANGLE:        " + values[1], "  SCROLLING:    " + values[2], "  MUSIC:        " + values[3], "  RESOLUTION:   " + values[4], crtRow, "  SAVE AND EXIT         "}
+	rows = append(rows, "  SAVE AND EXIT         ")
 	font := v.Art.Font
 	level := 63
 	if m.OptionTick < 45 && !m.OptionsLeaving {
@@ -108,11 +112,7 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 		v.optionsText(out, font, s, 164+(24-len(s))*9, 14+i*18, level, font == v.Art.MonoFont)
 	}
 	if m.OptionTick >= 45 && !m.OptionsLeaving {
-		y := 50 + m.OptionRow*18
-		if m.OptionRow == m.optionSaveRow() {
-			y = 50 + 6*18 // SAVE AND EXIT keeps its DOS place
-		}
-		v.selectorTextFont(out, v.Art.Font, ">", 175, y, 63)
+		v.selectorTextFont(out, v.Art.Font, ">", 175, 50+m.OptionRow*18, 63)
 	}
 	return out
 }

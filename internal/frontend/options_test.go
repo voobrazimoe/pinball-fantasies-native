@@ -161,7 +161,7 @@ func gameParts(s Session) (*physics.Game, *presentation.Display, bool) {
 	panic("table type")
 }
 func TestFourTableSettings(t *testing.T) {
-	variants := []settings.Config{settings.Defaults(), settings.Legacy(), {Balls: 1, Angle: 1, ScrollMode: 0, Music: 1, Resolution: 0}, {Balls: 1, ScrollMode: 1, Resolution: 1}}
+	variants := []settings.Config{settings.Defaults(), settings.Legacy(), {Balls: 1, Angle: 1, ScrollMode: 0, Music: 1, Resolution: 0}, {Balls: 1, ScrollMode: 1, Resolution: 1}, {ScrollMode: 1, MatrixTop: 1}, {ScrollMode: 2, Resolution: 1, MatrixTop: 1}}
 	for table := 1; table <= 4; table++ {
 		for n, c := range variants {
 			t.Run(fmt.Sprintf("table%d-config%d", table, n), func(t *testing.T) {
@@ -449,8 +449,8 @@ func TestCRTHiddenWithoutGPU(t *testing.T) {
 	runKey(t, r, Space)
 	runKey(t, r, F5)
 	runTicks(t, r, 46)
-	runKey(t, r, Up) // straight to SAVE AND EXIT, as in DOS
-	if r.Model.OptionRow != 5 {
+	runKey(t, r, Up) // straight to SAVE AND EXIT
+	if r.Model.OptionRow != 6 {
 		t.Fatal("CRT row present without the GPU shader")
 	}
 	runKey(t, r, Enter)

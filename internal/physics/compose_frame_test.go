@@ -59,6 +59,7 @@ func TestComposeFrameMatchesSnapshotPipeline(t *testing.T) {
 		c := settings.Legacy()
 		c.Resolution = byte(rng.Intn(2))
 		c.ScrollMode = settings.ScrollMode(rng.Intn(4))
+		c.MatrixTop = byte(rng.Intn(2))
 		g.Settings = c
 		g.PresentationFullTable = rng.Intn(4) == 0
 		g.Raster = int16(rng.Intn(700*16)) - 64*16
