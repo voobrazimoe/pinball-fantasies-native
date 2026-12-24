@@ -10,7 +10,7 @@ import (
 )
 
 func TestAndroidShaderMatchesShared(t *testing.T) {
-	raw, err := os.ReadFile("../../trilogy/trilogy/hosts/android/cpp/crt_shader.h")
+	raw, err := os.ReadFile("../../trilogy/hosts/android/cpp/crt_shader.h")
 	if err != nil {
 		t.Fatal(err)
 	}
