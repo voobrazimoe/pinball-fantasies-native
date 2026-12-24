@@ -1,12 +1,12 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 public final class SemanticUiTest {
     static void check(boolean value) { if(!value) throw new AssertionError(); }
     public static void main(String[] args) {
-        SemanticUi ui=new SemanticUi();
-        String[][] expected={{"Tap to continue"},SemanticUi.TABLES,SemanticUi.TABLES,
+        SemanticUi ui=new SemanticUi(new FantasiesGame(false));
+        String[][] expected={{"Tap to continue"},FantasiesGame.CARDS,FantasiesGame.CARDS,
                 {"Up","Down","Select","Back"},{"Players","−","+","Play"},{},
                 {"Resume","Exit table"},{"Yes","No"},{},{"ABCDEFGHIJKLMNOPQRSTUVWXYZ"},{},{}};
         for(int mode=0;mode<12;mode++) {
@@ -21,7 +21,7 @@ public final class SemanticUiTest {
             ui.update(mode,1,8);check(ui.controllerHints()==(mode!=SemanticUi.INITIALS));
             ui.update(mode,1,0);check(!ui.controllerHints());
         }
-        for(int i=0;i<5;i++) check(ui.code(SemanticUi.TABLES[i])==59+i);
+        for(int i=0;i<5;i++) check(ui.code(FantasiesGame.CARDS[i])==59+i);
         ui.update(4,1,0);
         List<Integer> makes=new ArrayList<>();
         Controls c=new Controls((k,a,b)->{check(k==1); makes.add(a);},(ms,r)->{}); c.enabled=true;

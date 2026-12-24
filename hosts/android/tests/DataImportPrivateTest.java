@@ -1,4 +1,4 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 
 import java.io.*;
 import java.nio.file.*;

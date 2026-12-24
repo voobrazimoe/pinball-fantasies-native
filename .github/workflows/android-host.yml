@@ -117,7 +117,7 @@ jobs:
         run: |
           # Keep the dedicated runner address space compatible with GCC TSAN.
           sudo sysctl -w vm.mmap_rnd_bits=28
-          c++ -std=c++17 -pthread -fsanitize=thread -g -O1 -Ihosts/android/app/src/main/cpp hosts/android/tests/pcm_ring_test.cpp -o "${RUNNER_TEMP}/a4-ring-tsan"
+          c++ -std=c++17 -pthread -fsanitize=thread -g -O1 -Itrilogy/hosts/android/cpp hosts/android/tests/pcm_ring_test.cpp -o "${RUNNER_TEMP}/a4-ring-tsan"
           "${RUNNER_TEMP}/a4-ring-tsan"
       - name: A5 native coordination under ThreadSanitizer
         run: |
@@ -160,7 +160,7 @@ jobs:
             python3 tools/check_android_elf.py "$library" --objdump "$OBJDUMP"
             if [[ "$library" == */libpfengine.so ]]; then
               "$OBJDUMP" -T "$library" > "${RUNNER_TEMP}/engine-symbols.txt"
-              for symbol in pf_engine_abi_version pf_engine_create pf_engine_destroy pf_engine_advance pf_engine_frame pf_engine_set_presentation pf_engine_suspend pf_engine_resume pf_engine_set_action pf_engine_key pf_engine_release pf_engine_plunger_delta pf_engine_plunger_target pf_engine_plunger_fire pf_engine_state pf_find_original; do
+              for symbol in pf_engine_abi_version pf_engine_create pf_engine_destroy pf_engine_advance pf_engine_frame pf_engine_set_presentation pf_engine_suspend pf_engine_resume pf_engine_set_action pf_engine_key pf_engine_release pf_engine_plunger_delta pf_engine_plunger_target pf_engine_plunger_fire pf_engine_state pf_engine_pointer pf_import pf_find_original; do
                 grep -E "[[:space:]]\\.text[[:space:]].*[[:space:]]${symbol}$" "${RUNNER_TEMP}/engine-symbols.txt"
               done
             fi
@@ -240,7 +240,7 @@ jobs:
         run: |
           adb install -r hosts/android/app/build/outputs/apk/debug/app-debug.apk
           adb install -r hosts/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          timeout 90 adb shell am instrument -w io.github.voobrazimoe.pinballfantasies.test/io.github.voobrazimoe.pinballfantasies.ImportInstrumentation | tee "${RUNNER_TEMP}/a2-instrumentation.txt"
+          timeout 90 adb shell am instrument -w io.github.voobrazimoe.pinballfantasies.test/io.github.voobrazimoe.trilogy.ImportInstrumentation | tee "${RUNNER_TEMP}/a2-instrumentation.txt"
           grep -q 'PASS: A5 foreground focus' "${RUNNER_TEMP}/a2-instrumentation.txt"
           grep -q 'PASS: A4 packaged Oboe' "${RUNNER_TEMP}/a2-instrumentation.txt"
           grep -q 'PASS: packaged ABI 1 JNI' "${RUNNER_TEMP}/a2-instrumentation.txt"

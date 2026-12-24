@@ -1,4 +1,4 @@
-#include "../app/src/main/cpp/audio_host.cpp"
+#include "../../../trilogy/hosts/android/cpp/audio_host.cpp"
 #include <cassert>
 #include <cstdlib>
 #include <new>
@@ -59,5 +59,5 @@ int main() {
     assert(output.errors==failures);
     output.buffer.reset(); oboe::openFailures=0;
     assert(pfTestInfoLogs==0);
-    assert(Java_io_github_voobrazimoe_pinballfantasies_ImportInstrumentation_nativeAudioSmoke(nullptr,nullptr));
+    assert(Java_io_github_voobrazimoe_trilogy_ImportInstrumentation_nativeAudioSmoke(nullptr,nullptr));
 }

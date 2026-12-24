@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
 ${CXX:-c++} -std=c++17 -pthread -Wall -Wextra -Werror ${PF_A4_TEST_FLAGS:-} \
-    -Ihosts/android/app/src/main/cpp hosts/android/tests/pcm_ring_test.cpp -o "$scratch/ring"
+    -Itrilogy/hosts/android/cpp hosts/android/tests/pcm_ring_test.cpp -o "$scratch/ring"
 "$scratch/ring"
 echo 'PASS: A4 ring ordering, stereo alignment, full/empty, wrap, silence, tail-drop, epoch reset, concurrent SPSC and allocation guard'
 java_home=$(java -XshowSettings:properties -version 2>&1 | awk '/java.home =/ {print $3}')

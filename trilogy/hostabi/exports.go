@@ -121,6 +121,27 @@ func pf_find_original(chosen, temp, out *C.char, capacity C.uint32_t) C.int32_t 
 	return reply(dir, C.PF_OK)
 }
 
+//export pf_import
+func pf_import(chosen, root, out *C.char, capacity C.uint32_t) C.int32_t {
+	if root == nil || out == nil || importer == nil {
+		return C.PF_INVALID
+	}
+	source := ""
+	if chosen != nil {
+		source = C.GoString(chosen)
+	}
+	dir, err := importer(source, C.GoString(root))
+	if err == nil && len(dir) >= int(capacity) {
+		err = errors.New("the folder's path is too long")
+	}
+	if err != nil {
+		Message(unsafe.Pointer(out), uint32(capacity), err.Error())
+		return C.PF_ERROR
+	}
+	Message(unsafe.Pointer(out), uint32(capacity), dir)
+	return C.PF_OK
+}
+
 //export pf_engine_destroy
 func pf_engine_destroy(h C.uint64_t) C.int32_t {
 	return invoke(h, func(i *instance) C.int32_t {
@@ -169,6 +190,14 @@ func pf_engine_gamepad(h C.uint64_t, kind, a, b C.int32_t) C.int32_t {
 func pf_engine_mouse_delta(h C.uint64_t, dx, dy C.int32_t) C.int32_t {
 	return invoke(h, func(i *instance) C.int32_t {
 		MouseDelta(i.core, int32(dx), int32(dy))
+		return C.PF_OK
+	})
+}
+
+//export pf_engine_pointer
+func pf_engine_pointer(h C.uint64_t, phase, x, y C.int32_t) C.int32_t {
+	return invoke(h, func(i *instance) C.int32_t {
+		Pointer(i.core, int32(phase), int32(x), int32(y))
 		return C.PF_OK
 	})
 }
@@ -259,6 +288,9 @@ func pf_engine_state(h C.uint64_t, tick *C.uint64_t, mode, table, flags *C.uint3
 		}
 		if s.Gamepad {
 			*flags |= 8
+		}
+		if s.Pointer {
+			*flags |= C.PF_STATE_POINTER
 		}
 		if s.CRT != 0 {
 			*flags |= C.PF_STATE_CRT | C.uint32_t(s.CRT&3)<<5

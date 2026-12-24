@@ -1,4 +1,4 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 
 public final class AudioPolicyTest {
     static final class Host implements AudioPolicy.Host {

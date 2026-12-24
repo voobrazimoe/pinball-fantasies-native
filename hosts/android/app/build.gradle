@@ -26,7 +26,7 @@ android {
         minSdk 27
         targetSdk 36
         manifestPlaceholders = [appLabel: personalAssets != null ? 'Pinball Fantasies (Personal)' : '@string/app_name']
-        testInstrumentationRunner 'io.github.voobrazimoe.pinballfantasies.ImportInstrumentation'
+        testInstrumentationRunner 'io.github.voobrazimoe.trilogy.ImportInstrumentation'
         versionCode 12
         versionName '0.1.12'
 
@@ -36,7 +36,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_STL=c++_shared'
+                arguments '-DANDROID_STL=c++_shared', "-DPF_ENGINE_DIR=${file('../../../bin/android')}", '-DPF_LOG_TAG=PinballFantasies'
             }
         }
     }
@@ -67,6 +67,7 @@ android {
 
     // CMake links the generated library; explicitly package both ABI outputs.
     sourceSets {
+        main.java.srcDirs += '../../../trilogy/hosts/android/java'
         main.jniLibs.srcDirs = ['../../../bin/android']
         // Public APKs carry the official 10-minute demo as assets/demo/*.
         main.assets.srcDirs = personalAssets != null ? [personalAssets] : ['../../../internal/demodata/assets']
@@ -78,7 +79,7 @@ android {
 
     externalNativeBuild {
         cmake {
-            path file('src/main/cpp/CMakeLists.txt')
+            path file('../../../trilogy/hosts/android/cpp/CMakeLists.txt')
             version '3.22.1'
         }
     }
