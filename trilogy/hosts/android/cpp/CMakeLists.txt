@@ -18,6 +18,12 @@ target_include_directories(pinball_android PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/
 if(PF_LOG_TAG)
     target_compile_definitions(pinball_android PRIVATE "PF_LOG_TAG=\"${PF_LOG_TAG}\"")
 endif()
+# Optional: the folder with the game's game.h, the one of the macOS host. Its
+# PF_GAME_LOGICAL_HEIGHT gives the shape of frames without square pixels.
+if(PF_GAME_DIR)
+    target_include_directories(pinball_android PRIVATE "${PF_GAME_DIR}")
+    target_compile_definitions(pinball_android PRIVATE PF_GAME_HEADER)
+endif()
 
 target_compile_features(pinball_android PRIVATE cxx_std_17)
 target_compile_options(pinball_android PRIVATE -Wall -Wextra -Werror)

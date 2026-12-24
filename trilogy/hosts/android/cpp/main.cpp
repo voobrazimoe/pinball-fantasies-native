@@ -1,4 +1,10 @@
 #include "a3_host.h"
+#ifdef PF_GAME_HEADER
+#include "game.h"
+#endif
+#ifndef PF_GAME_LOGICAL_HEIGHT // square pixels
+#define PF_GAME_LOGICAL_HEIGHT(w,h) (h)
+#endif
 #include "crt_shader.h"
 #include "presentation_policy.h"
 #include "presentation_diagnostics.h"
@@ -341,7 +347,8 @@ public:
         }
         const int64_t drawStart = diagnostic ? presentation::monotonicNs() : 0;
         if (diagnostic) diagnostics_.upload.add(drawStart-uploadStart);
-        const auto viewport = a3::letterbox(surfaceWidth, surfaceHeight, frameWidth_, frameHeight_);
+        const auto viewport = a3::letterbox(surfaceWidth, surfaceHeight, frameWidth_,
+                                            PF_GAME_LOGICAL_HEIGHT(frameWidth_, frameHeight_));
         const int viewportX = viewport.x, viewportY = viewport.y;
         const int viewportWidth = viewport.w, viewportHeight = viewport.h;
 

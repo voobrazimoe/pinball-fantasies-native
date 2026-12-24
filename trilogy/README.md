@@ -17,7 +17,9 @@ provides its own logic; everything around it lives here.
   It supplies, in the same Java package, a `HostActivity` with its `Game`
   (names, selector cards, colors) and `GameData` (import), and its own
   Activity, manifest, icon and signing. `pf_engine_pointer` and `pf_import`
-  serve games with a pointer menu or an import written in Go.
+  serve games with a pointer menu or an import written in Go; `PickedData` is
+  the `GameData` for the latter. `PF_GAME_DIR` names the folder with `game.h`
+  for frames without square pixels.
 - `desktop`: the Linux (SDL2) and Windows (Win32) host as a Go package.
   `desktop.Run` shows a `hostabi.Core` in one window with the GPU CRT
   presenter, PCM output, keyboard, mouse plunger and gamepads; a game sets
