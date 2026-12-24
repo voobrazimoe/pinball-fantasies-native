@@ -71,7 +71,14 @@ func ask(g Game) Choice {
 	return ChoiceQuit
 }
 
-func pickFolder(g Game) (string, bool) {
+func pickFolder(g Game) (string, bool) { return pick(g.PickTitle, g.Has != nil) }
+
+func pickPath(title string) (string, error) {
+	path, _ := pick(title, true)
+	return path, nil
+}
+
+func pick(title string, files bool) (string, bool) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	// COINIT_APARTMENTTHREADED, required by the resizable folder dialog.
@@ -79,9 +86,9 @@ func pickFolder(g Game) (string, bool) {
 		defer ole32.NewProc("CoUninitialize").Call()
 	}
 	name := make([]uint16, 260)
-	info := browseInfo{DisplayName: &name[0], Title: utf(g.PickTitle),
+	info := browseInfo{DisplayName: &name[0], Title: utf(title), Owner: ownWindow(),
 		Flags: 0x1 | 0x40 | 0x200} // BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_NONEWFOLDERBUTTON
-	if g.Has != nil {
+	if files {
 		info.Flags |= 0x4000 // BIF_BROWSEINCLUDEFILES: an installer or a CD image
 	}
 	list, _, _ := shell32.NewProc("SHBrowseForFolderW").Call(uintptr(unsafe.Pointer(&info)))
@@ -94,6 +101,18 @@ func pickFolder(g Game) (string, bool) {
 		return "", false
 	}
 	return syscall.UTF16ToString(path), true
+}
+
+// ownWindow is the program's window when it is in front, so that the chooser
+// stays above it, also in fullscreen; 0 before there is one.
+func ownWindow() uintptr {
+	window, _, _ := up("GetForegroundWindow").Call()
+	var process uint32
+	up("GetWindowThreadProcessId").Call(window, uintptr(unsafe.Pointer(&process)))
+	if current, _, _ := kernel32.NewProc("GetCurrentProcessId").Call(); uint32(current) != process {
+		return 0
+	}
+	return window
 }
 
 func showMessage(g Game, text string) {

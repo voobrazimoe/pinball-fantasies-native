@@ -679,6 +679,13 @@ func windowRectArgs(r rect) [4]uintptr {
 // Both policies use client pixels and WM_DPICHANGED, with no bitmap scaling.
 var processDPIPolicy string
 
+// Windows refuses to change an awareness that is already set, by a
+// compatibility option of the exe or by Wine. The one in force is good enough.
+const (
+	errorAccessDenied = syscall.Errno(5)
+	alreadySet        = "DPI awareness set by the system"
+)
+
 func setDPIAwareness() (policy string, err error) {
 	if processDPIPolicy != "" {
 		return processDPIPolicy, nil
@@ -692,11 +699,15 @@ func setDPIAwareness() (policy string, err error) {
 	if e := dpi.Find(); e == nil {
 		if ok, _, e := dpi.Call(^uintptr(3)); ok != 0 {
 			return "per-monitor DPI v2", nil
+		} else if e == errorAccessDenied {
+			return alreadySet, nil
 		} else if e != syscall.Errno(87) {
 			return "", apiError("SetProcessDpiAwarenessContext v2", e)
 		}
 		if ok, _, e := dpi.Call(^uintptr(2)); ok != 0 {
 			return "per-monitor DPI v1", nil
+		} else if e == errorAccessDenied {
+			return alreadySet, nil
 		} else {
 			return "", apiError("SetProcessDpiAwarenessContext v1", e)
 		}

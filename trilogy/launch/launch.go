@@ -17,6 +17,13 @@ import (
 // ErrQuit reports that the player closed the launch choice.
 var ErrQuit = errors.New("quit")
 
+// ErrNoChooser reports a desktop without a folder chooser (Linux).
+var ErrNoChooser = errors.New("no folder chooser (zenity or kdialog) was found")
+
+// Pick asks for a folder, or on Windows also a file such as an installer. It
+// returns "" when the player cancels. It may run on any goroutine.
+func Pick(title string) (string, error) { return pickPath(title) }
+
 // Game describes one game's import.
 type Game struct {
 	Title     string // dialog title, e.g. "Pinball Dreams"

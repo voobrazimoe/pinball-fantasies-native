@@ -98,8 +98,12 @@ func (k *windowsKeys) key(vk uint32, l uintptr, makeKey bool) []hostEvent {
 		code = 28
 	case 32:
 		code = 57
+	case 37:
+		code = keyLeftArrow
 	case 38:
 		code = 72
+	case 39:
+		code = keyRightArrow
 	case 40:
 		code = 80
 	case 106:

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"pinballfantasies/internal/demodata"
+	"pinballfantasies/internal/install"
 )
 
 func scripted(choices ...launchChoice) func() launchChoice {
@@ -62,7 +63,7 @@ func TestLaunchImportsFullGame(t *testing.T) {
 		if err != nil || dir != imported {
 			t.Fatal(dir, err)
 		}
-		if err := fullGame(imported); err != nil {
+		if err := install.Check(imported); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -84,7 +85,7 @@ func TestLaunchImportsGOG(t *testing.T) {
 	if err != nil || dir != imported {
 		t.Fatal(dir, err)
 	}
-	if err := fullGame(imported); err != nil {
+	if err := install.Check(imported); err != nil {
 		t.Fatal(err)
 	}
 	if entries, _ := os.ReadDir(filepath.Dir(imported)); len(entries) != 1 {
@@ -92,7 +93,7 @@ func TestLaunchImportsGOG(t *testing.T) {
 	}
 	t.Setenv(launcherDataVariable, t.TempDir())
 	for range 2 { // an explicit folder is imported once, then reused
-		if dir, _, err = ChooseDataDir(source); err != nil || fullGame(dir) != nil {
+		if dir, _, err = ChooseDataDir(source); err != nil || install.Check(dir) != nil {
 			t.Fatal(dir, err)
 		}
 	}
