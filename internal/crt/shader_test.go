@@ -10,7 +10,7 @@ import (
 )
 
 func TestAndroidShaderMatchesShared(t *testing.T) {
-	raw, err := os.ReadFile("../../hosts/android/app/src/main/cpp/crt_shader.h")
+	raw, err := os.ReadFile("../../trilogy/trilogy/hosts/android/cpp/crt_shader.h")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,6 +19,6 @@ func TestAndroidShaderMatchesShared(t *testing.T) {
 	_, after, ok := strings.Cut(lf.Replace(string(raw)), "// CRT-GLSL-BEGIN\n")
 	body, _, ok2 := strings.Cut(after, "// CRT-GLSL-END")
 	if !ok || !ok2 || body != lf.Replace(crt.FragmentShader) {
-		t.Fatal("hosts/android/.../crt_shader.h differs from trilogy/crt/shader.glsl")
+		t.Fatal("trilogy/hosts/android/cpp/crt_shader.h differs from trilogy/crt/shader.glsl")
 	}
 }
