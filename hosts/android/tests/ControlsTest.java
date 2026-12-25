@@ -1,4 +1,4 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 import java.util.*;
 public final class ControlsTest {
     static void check(boolean b) { if(!b) throw new AssertionError(); }

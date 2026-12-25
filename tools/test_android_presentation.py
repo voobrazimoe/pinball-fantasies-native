@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class PresentationWiring(unittest.TestCase):
     def test_loop_only_dispatches_events(self):
-        source = (ROOT/'hosts/android/app/src/main/cpp/main.cpp').read_text()
+        source = (ROOT/'trilogy/hosts/android/cpp/main.cpp').read_text()
         loop = source.split('while (app->destroyRequested == 0)')[1].split('renderer.stopPacing();')[0]
         self.assertIn('presentation::Policy::pollTimeoutMillis()', loop)
         self.assertNotIn('.draw(', loop)
@@ -17,7 +17,7 @@ class PresentationWiring(unittest.TestCase):
         self.assertIn('self->arm()', callback)
 
     def test_clock_and_input_remain_independent(self):
-        source = (ROOT/'hosts/android/app/src/main/cpp/engine_host.cpp').read_text()
+        source = (ROOT/'trilogy/hosts/android/cpp/engine_host.cpp').read_text()
         self.assertIn('pf_engine_advance(persistent, now(),', source)
         self.assertNotIn('vsync', source)
         input_body = source.split('JNI_METHOD(nativeInput)')[1].split('bool androidEngineFrame')[0]

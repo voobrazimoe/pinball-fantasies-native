@@ -22,6 +22,7 @@ type State struct {
 	Table                        uint32
 	Suspended, Done, MouseActive bool
 	Gamepad                      bool
+	Pointer                      bool // the screen takes Pointer calls
 	CRT                          uint32
 }
 
@@ -58,6 +59,13 @@ func MouseDelta(core Core, dx, dy int32) {
 	}
 }
 
+// Pointer passes a finger on the frame to games with a pointer menu.
+func Pointer(core Core, phase, x, y int32) {
+	if touch, ok := core.(interface{ Pointer(phase, x, y int32) }); ok {
+		touch.Pointer(phase, x, y)
+	}
+}
+
 // Loader starts a game from its data folder, keeping settings and scores
 // in the state folder, on host clock ns.
 type Loader func(data, state string, ns int64) (Core, error)
@@ -73,3 +81,10 @@ var hasOriginal func(dir string) bool
 // RegisterOriginal sets how pf_find_original recognises the folder with the
 // game's files, for hosts whose own import copies them.
 func RegisterOriginal(has func(dir string) bool) { hasOriginal = has }
+
+var importer func(chosen, root string) (string, error)
+
+// RegisterImport sets what pf_import runs: it imports what the player chose
+// below root and returns the data folder for the loader. An empty chosen
+// asks for an earlier import, and "" without an error means there is none.
+func RegisterImport(f func(chosen, root string) (string, error)) { importer = f }

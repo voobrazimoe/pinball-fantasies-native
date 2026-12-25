@@ -28,6 +28,7 @@ extern "C" {
 #define PF_MODE_QUIT 11
 #define PF_MODE_CLOSING 12
 #define PF_STATE_CRT (1u << 4)
+#define PF_STATE_POINTER (1u << 7)
 /* CRT profile in flags bits 5-6 when PF_STATE_CRT is set: 1 Lottes, 2 Hyllian, 3 Pi. */
 #define PF_STATE_CRT_PROFILE(flags) (((flags) >> 5) & 3u)
 /* Sink runs synchronously on the engine call path. PCM is interleaved signed
@@ -60,6 +61,9 @@ int32_t pf_engine_gamepad(uint64_t handle, int32_t kind, int32_t a, int32_t b);
 int32_t pf_engine_release(uint64_t handle);
 /* Optional ABI 1 extension for relative pointer motion on both axes. */
 int32_t pf_engine_mouse_delta(uint64_t handle, int32_t dx, int32_t dy);
+/* Optional ABI 1 extension for touch hosts: a finger at pixel x, y of the last
+ * frame. phase 0 down, 1 move, 2 up, 3 cancel. Games without a pointer ignore it. */
+int32_t pf_engine_pointer(uint64_t handle, int32_t phase, int32_t x, int32_t y);
 int32_t pf_engine_plunger_delta(uint64_t handle, int32_t delta);
 /* Optional additive ABI 1 touch extension: clamped absolute 0..32 charge,
  * ignored outside active valid spring input. Consumed on the source task.
@@ -84,7 +88,8 @@ int32_t pf_engine_frame(uint64_t handle, uint8_t **pixels, int32_t *width, int32
 int32_t pf_engine_set_crt_support(uint64_t handle, int32_t supported);
 /* flags: bit 0 suspended, bit 1 quit, bit 2 mouse plunger active,
  * bit 3 controller connected (contextual hints rendered in host frame),
- * bit 4 CRT profile enabled, bits 5-6 its profile (host presentation only). */
+ * bit 4 CRT profile enabled, bits 5-6 its profile (host presentation only),
+ * bit 7 the screen is worked with a pointer: touch hosts send pf_engine_pointer. */
 int32_t pf_engine_state(uint64_t handle, uint64_t *tick, uint32_t *mode, uint32_t *table, uint32_t *flags);
 /* Optional: finds the folder with the original game files for the host's own
  * import, in or below chosen: a folder, one of the game's files, a CD image, a
@@ -92,6 +97,12 @@ int32_t pf_engine_state(uint64_t handle, uint64_t *tick, uint32_t *mode, uint32_
  * existing folder the host removes when it is done. PF_OK writes the folder's
  * path to out, an error its reason. The player's files are only read. */
 int32_t pf_find_original(char *chosen, char *temp, char *out, uint32_t capacity);
+/* Optional: a game's own import of a chosen folder, image or installer into a
+ * data folder below root, for hosts that do not copy the files themselves. A
+ * null or empty chosen looks for an earlier import. PF_OK writes the data
+ * folder's path to out ("" for none), an error its reason. PF_INVALID: the game
+ * has no import of its own. */
+int32_t pf_import(char *chosen, char *root, char *out, uint32_t capacity);
 #ifdef __cplusplus
 }
 #endif

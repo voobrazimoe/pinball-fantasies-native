@@ -1,7 +1,8 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 public final class TouchSettingsTest {
     static void check(boolean b) { if(!b) throw new AssertionError(); }
     public static void main(String[] args) {
+        FantasiesGame game=new FantasiesGame(false);
         TouchSettings s=new TouchSettings();
         // Defaults keep the original look: medium zones, default overlay strength, full volume, black sides.
         check(s.zoneSize==TouchSettings.MEDIUM && s.zoneScale()==1 && s.alpha(0x73)==0x73 && s.alpha(0x1a)==0x1a);
@@ -16,22 +17,22 @@ public final class TouchSettingsTest {
         s.opacity=63; s.volume=1000; s.zoneSize=9; s.sanitize();
         check(s.opacity==50 && s.volume==100 && s.zoneSize==TouchSettings.LARGE);
         for(int t=1;t<=4;t++) {
-            int c=TouchSettings.sideColour(t);
+            int c=game.sideColour(t);
             int r=(c>>16)&0xff, g=(c>>8)&0xff, b=c&0xff;
             // Muted, yet visibly not black on a phone screen.
             check((c>>>24)==0xff && Math.max(r,Math.max(g,b))>=0x50 && Math.max(r,Math.max(g,b))<0x68 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<0x30);
-            for(int u=1;u<t;u++) check(TouchSettings.sideColour(u)!=c);
+            for(int u=1;u<t;u++) check(game.sideColour(u)!=c);
         }
-        check(TouchSettings.sideColour(0)==0xff000000);
+        check(game.sideColour(0)==0xff000000);
         // The renderer's clear colour: only with the setting on, in landscape, in a table's modes.
         TouchSettings fill=new TouchSettings();
-        SemanticUi ui=new SemanticUi();
+        SemanticUi ui=new SemanticUi(game);
         ui.update(SemanticUi.ATTRACT,3,0);
         check(fill.clearColour(ui,true)==0xff000000);
         fill.sideFill=true;
-        check(fill.clearColour(ui,true)==TouchSettings.sideColour(3) && fill.clearColour(ui,false)==0xff000000);
+        check(fill.clearColour(ui,true)==game.sideColour(3) && fill.clearColour(ui,false)==0xff000000);
         for(int mode:new int[]{SemanticUi.PLAYING,SemanticUi.PAUSED,SemanticUi.QUESTION,SemanticUi.GAME_END,SemanticUi.INITIALS,SemanticUi.ENTRY_WAIT}) {
-            ui.update(mode,3,0); check(fill.clearColour(ui,true)==TouchSettings.sideColour(3));
+            ui.update(mode,3,0); check(fill.clearColour(ui,true)==game.sideColour(3));
         }
         for(int mode:new int[]{SemanticUi.STARTUP,SemanticUi.SELECTOR,SemanticUi.SELECTOR_TEXT,SemanticUi.OPTIONS}) {
             ui.update(mode,3,0); check(fill.clearColour(ui,true)==0xff000000);

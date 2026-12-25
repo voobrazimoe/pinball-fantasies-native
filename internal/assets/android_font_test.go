@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const androidFont = "../../hosts/android/app/src/main/java/io/github/voobrazimoe/pinballfantasies/PixelFont.java"
+const androidFont = "../../trilogy/hosts/android/java/io/github/voobrazimoe/trilogy/PixelFont.java"
 
 // The Android overlays draw the same alphabet as the sidebar. The Java copy is
 // generated from SidebarFont; regenerate it with PF_UPDATE_ANDROID_FONT=1.

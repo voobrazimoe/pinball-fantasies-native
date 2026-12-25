@@ -1,4 +1,4 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 
 public final class ImportMessagesTest {
     static void check(boolean value) { if (!value) throw new AssertionError(); }

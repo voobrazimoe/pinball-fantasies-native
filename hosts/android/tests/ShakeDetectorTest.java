@@ -1,4 +1,4 @@
-package io.github.voobrazimoe.pinballfantasies;
+package io.github.voobrazimoe.trilogy;
 public final class ShakeDetectorTest {
     static void check(boolean b) { if(!b) throw new AssertionError(); }
     public static void main(String[] args) {
