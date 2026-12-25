@@ -23,7 +23,7 @@ Download the latest [v0.2.0 release](https://github.com/voobrazimoe/pinball-fant
 
 - **Import from GOG.** Choose the GOG installer, a GOG installation, a CD image or a folder above the game. The installer does not have to be run.
 - **Whole table with one key.** `V` switches between the whole table and the scrolling view.
-- **Matrix above or below.** `MATRIX: TOP` in the F5 options puts the dot matrix above the scrolling table.
+- **Matrix above or below.** `MATRIX` in the F5 options moves the dot matrix, separately for the scrolling view and the whole table.
 - **Shorter sound delay on Windows and Linux.** The sound queue no longer grows during play.
 - **More robust.** On Windows the game keeps running when the sound device disappears, and a damaged high-score file no longer stops it from starting.
 
@@ -169,7 +169,7 @@ Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the
 
 `SCROLLING: OFF` is a native extension that shows the complete 320×576 playfield together with the 320×33 matrix, producing a 320×609 logical frame. Gameplay continues through the same physics and rules as the scrolling modes. `V` switches to it and back at a table.
 
-`MATRIX: BOTTOM` keeps the dot matrix below the scrolling table, as in DOS; `MATRIX: TOP` puts it above. The whole-table view always has it on top.
+`MATRIX` puts the dot matrix above or below the table, and each view keeps its own place. By default the matrix is below the scrolling table, as in DOS, and above the whole table.
 
 ## Audio
 
@@ -192,8 +192,6 @@ The preserved Party deterministic oracle is 1200 ticks, score `000002300000`, ba
 ## Beta limitations
 
 On some Linux multi-monitor desktops, entering or leaving fullscreen may briefly flicker or move the window between displays.
-
-A native Windows Win32/GDI/waveOut build is provided. Hosted native Windows build/tests and the documented Wine/live development regressions pass, but this beta does not claim exhaustive physical-Windows coverage across every multiplayer/fullscreen/audio combination.
 
 ## Local-only personal builder
 
