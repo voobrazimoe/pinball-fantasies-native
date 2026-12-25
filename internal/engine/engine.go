@@ -46,6 +46,7 @@ type Engine struct {
 	crt         settings.CRTMode
 	crtSeen     bool
 	musicPicks  int // the M presses already shown
+	viewPicks   int // the V presses already shown
 	snapshots   *snapshots
 }
 
@@ -199,6 +200,15 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 	if m := e.runner.Runtime.Model; m.MusicPicks != e.musicPicks {
 		e.musicPicks = m.MusicPicks
 		e.notice.Show(m.MusicMode.Notice(), ns)
+	}
+	if m := e.runner.Runtime.Model; m.ViewPicks != e.viewPicks {
+		e.viewPicks = m.ViewPicks
+		switch {
+		case m.Settings.ScrollMode == settings.ScrollOff:
+			e.notice.Show("FULL TABLE", ns)
+		case !e.fullTable: // a tall screen shows the whole table anyway
+			e.notice.Show("SCROLLING", ns)
+		}
 	}
 	return err
 }
