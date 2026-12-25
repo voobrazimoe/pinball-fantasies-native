@@ -8,23 +8,24 @@
 
 ## Быстрый старт
 
-Скачайте актуальный [релиз v0.1.12](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) для своей платформы:
+Скачайте актуальный [релиз v0.1.13](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) для своей платформы:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-android.apk)
-- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-android.apk)
+- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/SHA256SUMS.txt)
 
 > **Шар кажется тяжёлым?** В DOS-оригинале он такой же: там по умолчанию угол стола `HIGH`. Как и в оригинале, можно выбрать `ANGLE: LOW` в настройках F5 (или на странице игры в лаунчере), и шар станет легче.
 
-## Что нового в v0.1.12
+## Что нового в v0.1.13
 
-- **Android сохраняет игру.** Если Android закроет приложение в фоне, при следующем запуске игра вернётся на паузе.
-- **Настройки сенсорного управления на Android.** Размер зон (S, M, L), прозрачность, приглушённый цвет боковых полей для каждого стола в ландшафте и общая громкость.
-- **Геймпады на Android.** Пока используется геймпад, сенсорные кнопки скрыты; бамперы Xbox Series по Bluetooth работают как L1/R1.
-- **Три режима музыки.** `M` переключает: музыка и джинглы, джинглы и эффекты, только эффекты.
+- **Импорт из GOG.** Можно выбрать установщик GOG, установленную GOG-версию, образ CD или папку выше игры. Запускать установщик не нужно.
+- **Весь стол одной клавишей.** `V` переключает вид всего стола и вид со скроллом.
+- **Табло сверху или снизу.** `MATRIX: TOP` в настройках F5 ставит табло над столом в режимах со скроллом.
+- **Меньше задержка звука на Windows и Linux.** Очередь звука больше не растёт во время игры.
+- **Надёжнее.** На Windows игра не закрывается, если пропало звуковое устройство, а повреждённый файл рекордов не мешает запуску.
 
 ## Возможности
 
@@ -35,13 +36,13 @@
 - Профили CRT (`LOTTES`, `HYLLIAN`, `PI`), запоминаемый полноэкранный режим, вид всего стола.
 - До 8 игроков, как в оригинале.
 
-Подробнее в [описании релиза v0.1.12](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
+Подробнее в [описании релиза v0.1.13](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
 
-Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией или **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
+Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией, из установленной GOG-версии или прямо из установщика GOG либо **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
 
-Для macOS 13 и новее скачайте ZIP для Mac, распакуйте его и запустите приложение. Нажмите **Import Full Game…** и выберите каталог оригинальной DOS-игры; файлы проверяются и копируются в Application Support. Публичные Mac-сборки имеют ad-hoc подпись и не прошли нотариализацию. Подробнее — в [инструкции по сборке и использованию macOS-версии](docs/macos.md).
+Для macOS 13 и новее скачайте ZIP для Mac, распакуйте его и запустите приложение. Нажмите **Import Full Game…** и выберите папку с игрой или установщик GOG; файлы проверяются и копируются в Application Support. Публичные Mac-сборки имеют ad-hoc подпись и не прошли нотариализацию. Подробнее — в [инструкции по сборке и использованию macOS-версии](docs/macos.md).
 
-На Windows/Linux кнопка **Import…** (на Linux **Import game…**) копирует выбранную папку в `userdata/Data` рядом с исполняемым файлом (на Linux используется системный диалог `zenity` или `kdialog`). Оригинальные DOS-данные можно также положить рядом с исполняемым файлом либо указать каталог явно; тогда выбор не показывается:
+На Windows/Linux кнопка **Import…** (на Linux **Import game…**) копирует игру из выбранной папки в `userdata/Data` рядом с исполняемым файлом (на Linux используется системный диалог `zenity` или `kdialog`). Оригинальные DOS-данные можно также положить рядом с исполняемым файлом либо указать каталог явно (`-data-dir` принимает и установщик GOG, и установленную GOG-версию); тогда выбор не показывается:
 
 ```text
 pinballfantasies.exe -data-dir "D:\Games\Pinball Fantasies"
@@ -54,21 +55,22 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Быстрый старт на Android
 
-Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.12 по ссылке выше:
+Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.13 по ссылке выше:
 
 1. Установите APK и откройте Pinball Fantasies (Android 8.1 или новее).
-2. Нажмите **Import DOS folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже либо нажмите **Play 10-minute demo**.
+2. Нажмите **Import game folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже, с установленной GOG-версией или с установщиком GOG либо нажмите **Play 10-minute demo**.
 3. Приложение проверит и скопирует 11 обязательных PRG/MOD-файлов и необязательный `PINBALL.CFG` в приватное хранилище; исходные файлы останутся неизменными.
 4. Выберите стол через контекстные сенсорные элементы либо подключите физическую клавиатуру. При внешней клавиатуре сенсорные панели автоматически скрываются.
 
 Кроме 10-минутной демоверсии, файлы игры не включены. Универсальный APK содержит
-arm64-v8a и x86_64, подписан ключом разработки и поддерживает страницы памяти 16 КБ. Если прежний APK подписан другим ключом, перед установкой этого релиза удалите старую версию, а затем повторно импортируйте папку DOS-игры.
+arm64-v8a и x86_64, подписан ключом разработки и поддерживает страницы памяти 16 КБ. Если прежний APK подписан другим ключом, перед установкой этого релиза удалите старую версию, а затем повторно импортируйте игру.
 Подробнее: [Android](docs/android.md), [управление с геймпада](docs/gamepads-steam-deck.md).
 
 Поддерживаются четыре DOS-установки: исходный розничный выпуск, набор Power Pack
-`21STCENT/FANTASY` и оба набора Deluxe CD `PFD/FANTASY`. В версии GOG
-те же файлы лежат внутри образа CD `game.gog`, их нужно сначала извлечь.
-Укажите папку с файлами игры, вариант определяется автоматически. Подробнее:
+`21STCENT/FANTASY` и оба набора Deluxe CD `PFD/FANTASY` (включая копию GOG).
+Укажите папку с файлами игры или папку выше, образ CD, установленную GOG-версию или
+установщик `setup_….exe`: запускать его не нужно. Важны сами данные игры, а не издание
+или версия установщика; вариант определяется автоматически. Подробнее:
 [данные игры](docs/runtime-data.md).
 
 Для запуска используются 11 файлов PRG/MOD из поддерживаемой DOS-установки:
@@ -129,6 +131,7 @@ TABLE4.PRG TABLE4.MOD
 | `P` | Пауза |
 | `M` | Переключить режим музыки |
 | `S` | Переключить профиль CRT в игре или на паузе |
+| `V` | Весь стол или вид со скроллом |
 | `Alt+Enter` (Windows/Linux) | Borderless fullscreen |
 | `Option+Return`, `Command+F` или View → Toggle Full Screen (macOS) | Нативный fullscreen |
 | `Esc` | Назад / выход в зависимости от экрана |
@@ -163,7 +166,9 @@ Lottes Fast использует косинусный профиль луча и
 
 На Windows, Linux и macOS игра открывается в последнем выбранном режиме окна. Чтобы выйти из полноэкранного режима, нажмите ту же комбинацию клавиш.
 
-`SCROLLING: OFF` — нативное расширение. Оно показывает целиком игровое поле 320×576 вместе с матрицей 320×33, итоговый логический кадр — 320×609. Физика и правила остаются теми же, что и в режимах с прокруткой.
+`SCROLLING: OFF` — нативное расширение. Оно показывает целиком игровое поле 320×576 вместе с матрицей 320×33, итоговый логический кадр — 320×609. Физика и правила остаются теми же, что и в режимах с прокруткой. У стола туда и обратно переключает `V`.
+
+`MATRIX: BOTTOM` оставляет табло под столом, как в DOS; `MATRIX: TOP` ставит его сверху. В виде всего стола табло всегда сверху.
 
 ## Звук
 

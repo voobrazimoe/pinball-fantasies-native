@@ -8,23 +8,24 @@ Native, source-guided beta reimplementation of the DOS version of **Pinball Fant
 
 ## Quick start
 
-Download the latest [v0.1.12 release](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) for your platform:
+Download the latest [v0.1.13 release](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) for your platform:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-Windows-x64.zip) (or the single [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/PinballFantasies-android.apk)
-- [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.12/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-Windows-x64.zip) (or the single [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-android.apk)
+- [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/SHA256SUMS.txt)
 
 > **Ball feels heavy?** So it does in the original DOS game: its default table angle is `HIGH`. Like the original, the port lets you set `ANGLE: LOW` in the F5 options (or on the launcher page), and the ball floats more.
 
-## What's new in v0.1.12
+## What's new in v0.1.13
 
-- **Android keeps your game.** If Android closes the app in the background, the game in progress comes back, paused, on the next launch.
-- **Android touch settings.** Touch zone size (S, M, L), overlay opacity, a muted side color per table in landscape, and master volume.
-- **Gamepads on Android.** Touch controls hide while a gamepad is in use; Bluetooth Xbox Series bumpers work as L1/R1.
-- **Three music modes.** `M` cycles music and jingles, jingles and effects, and effects only.
+- **Import from GOG.** Choose the GOG installer, a GOG installation, a CD image or a folder above the game. The installer does not have to be run.
+- **Whole table with one key.** `V` switches between the whole table and the scrolling view.
+- **Matrix above or below.** `MATRIX: TOP` in the F5 options puts the dot matrix above the scrolling table.
+- **Shorter sound delay on Windows and Linux.** The sound queue no longer grows during play.
+- **More robust.** On Windows the game keeps running when the sound device disappears, and a damaged high-score file no longer stops it from starting.
 
 ## Features
 
@@ -35,13 +36,13 @@ Download the latest [v0.1.12 release](https://github.com/voobrazimoe/pinball-fan
 - CRT profiles (`LOTTES`, `HYLLIAN`, `PI`), remembered fullscreen, full-table view.
 - Multiplayer for up to 8 players, as in the original.
 
-See the [v0.1.12 release notes](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.12) and [gamepad / Steam Deck controls](docs/gamepads-steam-deck.md).
+See the [v0.1.13 release notes](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) and [gamepad / Steam Deck controls](docs/gamepads-steam-deck.md).
 
-Every build starts by offering a choice until the full game is installed: **import the full game** from your original DOS folder, or **play the bundled 10-minute demo**. Imported files are validated and copied into the app's own storage; the choice no longer appears once the full game is imported.
+Every build starts by offering a choice until the full game is installed: **import the full game** from your original DOS folder, a GOG installation or the GOG installer itself, or **play the bundled 10-minute demo**. Imported files are validated and copied into the app's own storage; the choice no longer appears once the full game is imported.
 
-For macOS 13 or later, download the ZIP for your Mac, extract it and launch the app. Choose **Import Full Game…** and select your original DOS game folder; files are validated and copied into Application Support. Public Mac bundles are ad-hoc signed and not notarized. See [macOS build and usage](docs/macos.md) for details.
+For macOS 13 or later, download the ZIP for your Mac, extract it and launch the app. Choose **Import Full Game…** and select the game folder or the GOG installer; files are validated and copied into Application Support. Public Mac bundles are ad-hoc signed and not notarized. See [macOS build and usage](docs/macos.md) for details.
 
-On Windows/Linux, **Import…** (Windows) or **Import game…** (Linux) copies the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly; both skip the choice:
+On Windows/Linux, **Import…** (Windows) or **Import game…** (Linux) copies the game from the chosen folder into `userdata/Data` beside the executable (Linux uses the desktop's `zenity` or `kdialog` folder chooser). You can also keep the original DOS data beside the executable, or point the port to it explicitly (`-data-dir` also takes a GOG installer or installation); both skip the choice:
 
 ```text
 pinballfantasies.exe -data-dir "D:\Games\Pinball Fantasies"
@@ -54,21 +55,23 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Android quick start
 
-Download the public `PinballFantasies-android.apk` from the v0.1.12 release above:
+Download the public `PinballFantasies-android.apk` from the v0.1.13 release above:
 
 1. Install the APK and open Pinball Fantasies (Android 8.1 or later).
-2. Tap **Import DOS folder** and choose the folder containing the supported original DOS files listed below, or tap **Play 10-minute demo**.
+2. Tap **Import game folder** and choose the folder with the supported original DOS files listed below, a GOG installation or the GOG installer, or tap **Play 10-minute demo**.
 3. The app validates and copies the 11 required PRG/MOD files and optional `PINBALL.CFG` into private app storage; the supplied originals remain unchanged.
 4. Launch a table using the contextual touch controls, or attach a physical keyboard. Touch panels automatically hide while an external keyboard is active.
 
 Apart from the 10-minute demo, no game files are bundled. The universal APK contains
-arm64-v8a and x86_64, is development-signed, and supports 16 KB page-size devices. If an existing APK has a different signing key, uninstall it before installing this release, then reimport your DOS folder.
+arm64-v8a and x86_64, is development-signed, and supports 16 KB page-size devices. If an existing APK has a different signing key, uninstall it before installing this release, then reimport the game.
 See [Android usage](docs/android.md) and [gamepad controls](docs/gamepads-steam-deck.md).
 
 Four DOS installations are supported: the original retail release, the Power Pack
-`21STCENT/FANTASY` set, and both Deluxe CD `PFD/FANTASY` sets. The GOG copy
-keeps the same files inside its `game.gog` CD image: extract them first. Point the app at the folder holding the game files; the layout is detected
-automatically. See [runtime data](docs/runtime-data.md) for details.
+`21STCENT/FANTASY` set, and both Deluxe CD `PFD/FANTASY` sets (including the GOG
+copy). Point the app at the folder holding the game files, at a folder above it, at
+a CD image, or at a GOG installation or `setup_….exe` installer: the installer does
+not have to be run. What counts is the game data, not the release or the installer's
+version; the layout is detected automatically. See [runtime data](docs/runtime-data.md) for details.
 
 Each supported installation provides these 11 required PRG/MOD runtime files:
 
@@ -129,6 +132,7 @@ Inside a loaded table:
 | `P` | Pause |
 | `M` | Cycle music modes |
 | `S` | Cycle CRT profiles during play or pause |
+| `V` | Whole table or scrolling view |
 | `Alt+Enter` (Windows/Linux) | Toggle borderless fullscreen |
 | `Option+Return`, `Command+F` or View → Toggle Full Screen (macOS) | Toggle native fullscreen |
 | `Esc` | Back / quit according to the current screen |
@@ -147,7 +151,7 @@ After an eight-player game, the original attract-mode behavior ignores `Enter`; 
 
 ## RecompLauncher
 
-Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`). There the options also live in a plain `settings.ini`, so balls, angle, music, scrolling, resolution, CRT and fullscreen can be changed on the game's page in the launcher; at start the game takes those values into its own `PINBALL.CFG` and `fullscreen.cfg`, and the F5 menu and the fullscreen key keep both in step (on macOS the fullscreen choice lives in settings.ini and the app's own preferences). Without the launcher only `PINBALL.CFG` is used, as before.
+Pinball Fantasies is listed on [RecompLauncher](https://recomplauncher.com/game/pinball-fantasies-native). From v0.1.10 every release also carries `PinballFantasies-Windows-x64.zip`, `PinballFantasies-Linux-x64.tar.xz` and the macOS zips with a `recomplauncher.json` on top, so the launcher installs and updates the game on Windows, Linux and macOS. In the launcher, pick your DOS game folder or skip it to play the bundled demo. Settings, high scores and imported files go to the launcher's own data folder (`RECOMPLAUNCHER_DATA`). There the options also live in a plain `settings.ini`, so balls, angle, music, scrolling, resolution, matrix, CRT and fullscreen can be changed on the game's page in the launcher; at start the game takes those values into its own `PINBALL.CFG` and `fullscreen.cfg`, and the F5 menu and the fullscreen key keep both in step (on macOS the fullscreen choice lives in settings.ini and the app's own preferences). Without the launcher only `PINBALL.CFG` is used, as before.
 
 ## Options and full-table mode
 
@@ -163,7 +167,9 @@ Lottes Fast uses a cosine beam and horizontal Gaussian filtering. Hyllian uses s
 
 Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the same fullscreen shortcut to switch back to a window.
 
-`SCROLLING: OFF` is a native extension that shows the complete 320×576 playfield together with the 320×33 matrix, producing a 320×609 logical frame. Gameplay continues through the same physics and rules as the scrolling modes.
+`SCROLLING: OFF` is a native extension that shows the complete 320×576 playfield together with the 320×33 matrix, producing a 320×609 logical frame. Gameplay continues through the same physics and rules as the scrolling modes. `V` switches to it and back at a table.
+
+`MATRIX: BOTTOM` keeps the dot matrix below the scrolling table, as in DOS; `MATRIX: TOP` puts it above. The whole-table view always has it on top.
 
 ## Audio
 
