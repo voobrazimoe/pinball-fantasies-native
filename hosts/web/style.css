@@ -51,6 +51,10 @@ button:disabled { background: var(--mid); color: var(--shade); }
 }
 #panel button { min-height: 44px; }
 #panel .name { display: flex; align-items: center; justify-content: center; color: #000; }
+#notice {
+  position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: min(300px, 90%); margin: 0; padding: 8px;
+  pointer-events: none; text-align: center; background: rgb(0 0 0 / .8); color: var(--amber);
+}
 #stats {
   position: absolute; pointer-events: none; padding: 4px 6px; background: rgb(0 0 0 / .75); color: var(--amber);
   font-size: 11px; line-height: 1.35;

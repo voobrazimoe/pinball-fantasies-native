@@ -21,10 +21,10 @@ AudioWorklet needs it.
   holds the touch zones and panels in the Android app's proportions.
 - `screen.js` presents frames with WebGL, nearest or through the shared CRT
   shader (`trilogy/crt/shader.glsl`). WebGL 2 runs that shader in two
-  passes, about a third of the work. An older phone still
-  leaves pictures out with it, so there is CRT light: similar profiles from one
-  filtered read per pixel. The page switches to it by itself, and Settings
-  can change it. Without WebGL
+  passes, about a third of the work. An older phone (iPhone
+  XS) still leaves pictures out with it, at 60% of the resolution and with a
+  one-read shader too, so the page turns CRT off where pictures come late. A
+  player who turns it on again keeps it. Without WebGL
   there is a plain canvas and the CRT option is hidden.
 - `pad.js` reads one gamepad with the browser's standard mapping. The touch
   controls hide while it is used, and the next touch brings them back.

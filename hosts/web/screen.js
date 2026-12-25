@@ -21,39 +21,7 @@ function makeScreen(canvas, redraw) {
     void main() { vTexCoord = vec2(aPosition.x, 1.0 - aPosition.y); gl_Position = vec4(aPosition * 2.0 - 1.0, 0.0, 1.0); }`;
   const PLAIN = `precision mediump float; varying vec2 vTexCoord; uniform sampler2D uTexture;
     void main() { gl_FragColor = vec4(texture2D(uTexture, vTexCoord).rgb, 1.0); }`;
-  // CRT light: the look of the three profiles from a single filtered read per
-  // pixel, about the work of the plain picture. One read between two lines
-  // gives their mix, and the scanline is a gain on it. Unlike the shared shader
-  // it mixes the colours without linearising them.
-  const LIGHT = `
-    #ifdef GL_FRAGMENT_PRECISION_HIGH
-    precision highp float;
-    #else
-    precision mediump float;
-    #endif
-    varying vec2 vTexCoord; uniform sampler2D uTexture; uniform vec2 uSource; uniform int uMode; uniform float uStrength;
-    float smooth01(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
-    float cosine(float d) { return (0.5 + 0.5 * cos(6.2831853 * min(0.5, d * 0.64))) * 1.28; }
-    vec2 beams(float f, float width) {
-      vec2 d = vec2(f, 1.0 - f), d2 = d * d;
-      return exp(-d2 / (2.0 * width * width)) * (1.0 - d2 * d2) / (2.38 * width);
-    }
-    void main() {
-      vec2 position = vTexCoord * uSource - 0.5, base = floor(position), f = position - base;
-      float across = uMode == 1 ? mix(0.1, 0.9, smooth01(f.x)) : uMode == 2 ? smooth01(f.x) : smooth01((f.x - 0.24) / 0.52);
-      vec2 even = vec2(1.0 - f.y, f.y), lines;
-      if (uMode == 1) lines = vec2(cosine(f.y), cosine(1.0 - f.y));
-      else if (uMode == 2) lines = beams(f.y, 0.4);
-      else { float energy = 1.0 + 0.11 * cos(6.2831853 * f.y), b = smooth01(f.y) * energy; lines = vec2(energy - b, b); }
-      lines = mix(even, lines, uStrength);
-      vec3 c = texture2D(uTexture, (base + 0.5 + vec2(across, lines.y / (lines.x + lines.y))) / uSource).rgb;
-      if (uMode == 2) { // a brighter line draws a wider beam
-        float bright = max(c.r, max(c.g, c.b));
-        lines = mix(even, beams(f.y, 0.28 + 0.19 * bright * bright), uStrength);
-      }
-      gl_FragColor = vec4(c * pow(lines.x + lines.y, 0.4545), 1.0);
-    }`;
-  let crtSource, light, plain, crt, passes, frames, wide;
+  let crtSource, plain, crt, passes, frames, wide;
   function program(fragment) {
     const p = gl.createProgram();
     for (const [type, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -103,10 +71,10 @@ function makeScreen(canvas, redraw) {
     console.warn('CRT in one pass');
     return null;
   }
-  function texture(filtering = gl.NEAREST) {
+  function texture() {
     const t = {id: gl.createTexture(), size: ''};
     gl.bindTexture(gl.TEXTURE_2D, t.id);
-    for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, filtering);
+    for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
     for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
     return t;
   }
@@ -119,14 +87,13 @@ function makeScreen(canvas, redraw) {
   }
   function setUp() {
     plain = program(PLAIN);
-    light = program(LIGHT);
     passes = gl2 && crtSource ? split(crtSource) : null;
     crt = crtSource && !passes ? program(crtSource) : null;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    frames = {plain: texture(), linear: texture(), soft: texture(gl.LINEAR)};
+    frames = {plain: texture(), linear: texture()};
     wide = passes && {...texture(), frame: gl.createFramebuffer()};
   }
   // A phone may take the context away while the page is in the background.
@@ -141,7 +108,6 @@ function makeScreen(canvas, redraw) {
   }
   const screen = {
     crt: false,
-    light: false, // CRT light instead of the shared shader
     resize(width, height) { // in CSS pixels; the canvas gets the display's own
       const ratio = devicePixelRatio;
       const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -157,10 +123,7 @@ function makeScreen(canvas, redraw) {
         gl.uniform1f(use.at.uStrength, strength(h, canvas.height));
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
-      if (profile && light && screen.light) {
-        upload(frames.soft, gl.RGBA, pixels, w, h);
-        draw(light, canvas.height);
-      } else if (profile && passes) {
+      if (profile && passes) {
         const resized = wide.size !== canvas.width + 'x' + h;
         upload(wide, gl.SRGB8_ALPHA8, null, canvas.width, h);
         gl.bindFramebuffer(gl.FRAMEBUFFER, wide.frame);
