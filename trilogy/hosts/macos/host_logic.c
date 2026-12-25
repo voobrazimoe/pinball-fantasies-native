@@ -144,3 +144,10 @@ size_t pf_ring_read(PFRing *r,void *pcm,size_t frames) {
     if (n<frames) atomic_fetch_add(&r->underruns,1);
     return n;
 }
+size_t pf_ring_catch_up(PFRing *r,size_t frames) {
+    size_t available=pf_ring_available(r);
+    if (available<=frames+PF_RING_LATE) return 0;
+    size_t late=available-frames-PF_RING_KEEP;
+    atomic_fetch_add_explicit(&r->read,late,memory_order_release);
+    return late;
+}

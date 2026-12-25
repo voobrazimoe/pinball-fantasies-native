@@ -130,6 +130,17 @@ static void *produce(void *ctx) {
     }
     return NULL;
 }
+/* A 300 ms stall must not leave the sound 300 ms late. */
+static void ring_stall_tests(void) {
+    PFRing *r=calloc(1,sizeof(*r)); pf_ring_init(r);
+    static int16_t block[2*14400], out[2*512];
+    pf_ring_write(r,block,676); assert(pf_ring_catch_up(r,512)==0);
+    pf_ring_write(r,block,4000); assert(pf_ring_catch_up(r,512)==0); /* jitter stays */
+    pf_ring_write(r,block,14400);
+    assert(pf_ring_catch_up(r,512)>0 && pf_ring_available(r)==512+PF_RING_KEEP);
+    assert(pf_ring_read(r,out,512)==512 && pf_ring_available(r)==PF_RING_KEEP);
+    free(r);
+}
 static void ring_tests(void) {
     PFRing *r=calloc(1,sizeof(*r)); pf_ring_init(r);
     int16_t pcm[6]={123,-234,456,-567,0,0},out[8];
@@ -157,5 +168,5 @@ int main(void) {
     assert(pf_frame_valid(320,576,1280)); assert(!pf_frame_valid(320,576,1));
     double w,h; pf_logical_size(640,240,&w,&h); assert(w==640 && h==480);
     pf_logical_size(320,576,&w,&h); assert(w==320 && h==576);
-    input_tests(); ring_tests(); puts("PASS monotonic conversion and framebuffer geometry");
+    input_tests(); ring_tests(); ring_stall_tests(); puts("PASS monotonic conversion and framebuffer geometry");
 }

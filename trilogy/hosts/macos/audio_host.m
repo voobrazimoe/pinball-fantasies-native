@@ -9,6 +9,7 @@ OSStatus pf_audio_render(void *ctx,AudioUnitRenderActionFlags *flags,const Audio
     /* Real-time path: no engine calls, allocation, logging, locks or waiting. */
     if (buffers->mNumberBuffers==1 && buffers->mBuffers[0].mData &&
         buffers->mBuffers[0].mDataByteSize>=frames*4) {
+        pf_ring_catch_up(&a->ring,frames);
         pf_ring_read(&a->ring,buffers->mBuffers[0].mData,frames);
         buffers->mBuffers[0].mDataByteSize=frames*4;
     } else {

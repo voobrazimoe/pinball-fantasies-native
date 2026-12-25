@@ -31,6 +31,10 @@ bool pf_frame_valid(int32_t w, int32_t h, int32_t stride);
 void pf_logical_size(int32_t w, int32_t h, double *lw, double *lh);
 /* SPSC: main-thread producer; AudioUnit callback consumer. Reset only stopped. */
 #define PF_RING_FRAMES 48000u
+/* More than PF_RING_LATE queued beyond one device request (100 ms) is a delay
+   left by a stall, not jitter; the consumer drops the oldest down to 40 ms. */
+#define PF_RING_LATE 4800u
+#define PF_RING_KEEP 1920u
 typedef struct {
     _Atomic uint64_t read, write, underruns, dropped;
     int16_t samples[PF_RING_FRAMES * 2];
@@ -40,4 +44,5 @@ void pf_ring_reset(PFRing *);
 size_t pf_ring_write(PFRing *, const void *, size_t frames);
 size_t pf_ring_read(PFRing *, void *, size_t frames);
 size_t pf_ring_available(PFRing *);
+size_t pf_ring_catch_up(PFRing *, size_t frames); /* consumer only */
 #endif
