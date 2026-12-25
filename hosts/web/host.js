@@ -175,7 +175,7 @@
       demo = isDemo;
       const data = demo ? call('demo') : FULL;
       if (speaker) speaker.port.postMessage('clear');
-      call('load', data, demo ? '/state/demo' : '/state/full', now(), hear, screen.crt);
+      call('load', data, demo ? '/state/demo' : '/state/full', forward(now()), hear, screen.crt);
       pad.reset();
       $('start').hidden = true;
       $('game').hidden = false;
@@ -199,20 +199,25 @@
     const s = call('state'), low = s % 4096, crt = Math.floor(s / 4096) % 4;
     if (crt !== state.crt) { state.crt = crt; turned = true; }
     const mode = low >> 4 & 15, plunger = !!(low & 4);
-    const same = mode === state.mode && plunger === state.plunger && (low >> 8) === state.table;
+    const other = mode !== state.mode, same = !other && plunger === state.plunger && (low >> 8) === state.table;
     if (mode === ATTRACT && state.mode !== ATTRACT) players = 1;
     state.mode = mode; state.table = low >> 8; state.plunger = plunger; state.done = !!(low & 2);
-    if (!same) modeChanged();
+    if (!same) modeChanged(other);
     return Math.floor(s / 16384);
   }
-  function loop() {
+  // The game follows the display's own time stamps. The moment at which the
+  // page gets to run wanders, and would shift the ball by a tick now and then.
+  let clock = 0;
+  const forward = at => clock = Math.max(clock, at);
+  function loop(stamp) {
     if (!running) return;
     requestAnimationFrame(loop);
     if (suspended) return;
     const start = now();
     try {
+      if (screen.checkGPU) screen.checkGPU();
       pad.poll();
-      call('advance', start);
+      call('advance', forward(stamp));
       const at = readState();
       if (state.done || state.mode === QUIT) return leave();
       if (at !== tick || turned) { tick = at; turned = false; present(); }
@@ -254,7 +259,7 @@
     if (!running || document.hidden) return;
     if (speaker) speaker.port.postMessage('clear');
     startAudio();
-    if (suspended) call('resume', now());
+    if (suspended) call('resume', forward(now()));
     suspended = false;
   }
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
@@ -271,14 +276,15 @@
   function watchPace(at) {
     if (state.crt !== pace.crt) {
       if (screen.detail < 1 && !state.crt) setDetail(1);
-      Object.assign(pace, {crt: state.crt, from: 0, slow: 0, before: 0, done: false});
+      Object.assign(pace, {crt: state.crt, from: 0, late: 0, slow: 0, before: 0, done: false});
     }
     if (!state.crt || pace.done || screen.detail === undefined) return;
-    if (!pace.from || at - pace.last > 250) { pace.from = pace.last = at; pace.frames = 0; return; } // a start, or a stall
+    if (!pace.from || at - pace.last > 250) { pace.from = pace.last = at; pace.frames = 0; pace.late = screen.late; return; } // a start, or a stall
     pace.last = at;
     pace.frames++;
     if (at - pace.from < 1000) return;
-    const rate = pace.frames * 1000 / (at - pace.from);
+    // What reaches the display: the page's rate less the GPU's late pictures.
+    const rate = Math.max(1, pace.frames - (screen.late - pace.late)) * 1000 / (at - pace.from);
     pace.from = 0;
     if (pace.before) { // the second after the change
       if (rate < pace.before * 1.15) setDetail(1);
@@ -288,7 +294,7 @@
   }
 
   // ---- Measurements ----
-  let samples = [], statsAt = 0;
+  let samples = [], statsAt = 0, lateSeen = 0, shownSeen = 0;
   function measure(start, end) {
     if ($('stats').hidden) return;
     samples.push({start, cost: end - start});
@@ -299,8 +305,9 @@
       `picture ${(1000 / (sum(gaps) / gaps.length)).toFixed(0)}/s, worst wait ${gaps.at(-1).toFixed(0)} ms\n` +
       `engine  ${(sum(costs) / costs.length).toFixed(1)} ms, worst ${costs.at(-1).toFixed(1)} ms\n` +
       (audio ? `sound   ${soundReport.queued.toFixed(0)} + ${(1000 * (audio.outputLatency || audio.baseLatency || 0)).toFixed(0)} ms, ` +
-        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (state.crt ? `\nCRT     ${$('screen').width}x${$('screen').height}` : '');
+        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     late ${screen.late - lateSeen} of ${screen.shown - shownSeen}, ${$('screen').width}x${$('screen').height}${state.crt ? ' CRT' : ''}` : '');
     samples = [samples.at(-1)];
+    lateSeen = screen.late; shownSeen = screen.shown;
     statsAt = start;
   }
 
@@ -449,8 +456,8 @@
       : menu ? Math.max(safe.top, Math.min(tab.bottom + 4, safe.bottom - height)) : Math.max(safe.top, Math.min(safe.bottom, frame.bottom + height + 8) - height - 8);
     panel.style.left = left + 'px'; panel.style.top = top + 'px';
   }
-  function modeChanged() {
-    if (menu !== 'settings') menu = '';
+  function modeChanged(other) {
+    if (other && menu !== 'settings') menu = '';
     if (state.mode !== PLAYING) clearTouches();
     if (settings.side) layout();
     showZones();

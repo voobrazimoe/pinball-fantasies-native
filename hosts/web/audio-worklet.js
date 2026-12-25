@@ -20,11 +20,12 @@ class Pinball extends AudioWorkletProcessor {
     // silence is a stall, such as a table being loaded, which no margin helps.
     this.margin = LEAST;
     this.silence = 0;  // blocks since the queue ran dry, 0 when it has not
+    this.settled = 0;  // blocks since the start or the last stall
     this.calm = 0;     // seconds without a gap
     this.bottom = Infinity;
     this.speed = 1;
     this.port.onmessage = e => {
-      if (e.data === 'clear') { this.at = this.head; this.playing = false; this.silence = 0; return; }
+      if (e.data === 'clear') { this.at = this.head; this.playing = false; this.silence = 0; this.settled = 0; return; }
       const pcm = new Int16Array(e.data);
       for (let i = 0; i < pcm.length; i += 2) {
         const to = this.head++ % RING;
@@ -44,8 +45,9 @@ class Pinball extends AudioWorkletProcessor {
       if (this.silence && this.silence < STALL) {
         this.gaps++;
         this.calm = 0;
-        this.margin = Math.min(this.margin + STEP, MOST);
-      }
+        // The first second after a stall says little about the device.
+        if (this.settled > 375) this.margin = Math.min(this.margin + STEP, MOST);
+      } else if (this.silence) this.settled = 0;
       this.silence = 0;
     } else if (this.silence) this.silence++;
     if (this.playing) {
@@ -63,6 +65,7 @@ class Pinball extends AudioWorkletProcessor {
         this.at += step;
       }
     }
+    this.settled++;
     if (++this.blocks % 94 === 0 && this.playing) { // four times a second
       const spare = this.bottom - this.margin;
       this.speed = spare > 0.003 * 48000 ? 1.003 : spare < -0.003 * 48000 ? 0.997 : 1;

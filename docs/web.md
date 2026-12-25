@@ -21,7 +21,7 @@ AudioWorklet needs it.
 - `screen.js` presents frames with WebGL, nearest or through the shared CRT
   shader (`trilogy/crt/shader.glsl`). WebGL 2 runs that shader in two
   passes, about a third of the work. If CRT still brings a phone below 50
-  pictures a second it is drawn at two thirds of the resolution. Without WebGL
+  pictures a second, late GPU work included, it is drawn at two thirds of the resolution. Without WebGL
   there is a plain canvas and the CRT option is hidden.
 - `pad.js` reads one gamepad with the browser's standard mapping. The touch
   controls hide while it is used, and the next touch brings them back.
