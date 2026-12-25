@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pinball Fantasies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pinball">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-256.png">
+<link rel="apple-touch-icon" href="icon-256.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start">
+  <div class="column">
+    <h1><span data-text="Pinball" data-size="4" class="light"></span><span data-text="Fantasies" data-size="4" class="red"></span></h1>
+    <hr>
+    <p id="help" data-size="2"></p>
+    <div id="choices"></div>
+    <p id="message" data-size="2" class="red" role="status"></p>
+    <p data-size="2" class="mid" data-text="Your files stay in this browser and are not sent anywhere. To keep them for good, first add this page to the Home Screen, open it there and import."></p>
+  </div>
+  <input id="picker" type="file" multiple hidden>
+</main>
+<div id="game" hidden>
+  <canvas id="screen" width="320" height="609"></canvas>
+  <div id="left" class="zone"><span data-text="L" data-size="3"></span></div>
+  <div id="right" class="zone"><span data-text="R" data-size="3"></span></div>
+  <div id="pull"><i></i><span data-text="↓" data-size="3"></span></div>
+  <button id="tab" aria-label="Menu"><span data-text="▼" data-size="2"></span></button>
+  <div id="panel" hidden></div>
+  <pre id="stats" hidden></pre>
+</div>
+<script src="font.js"></script>
+<script src="files.js"></script>
+<script src="wasm_exec.js"></script>
+<script src="host.js"></script>
+</body>
+</html>
