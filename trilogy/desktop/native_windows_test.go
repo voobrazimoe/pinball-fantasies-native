@@ -170,8 +170,8 @@ func TestNativeWaveOutSmoke(t *testing.T) {
 		}
 		if tick == 200 {
 			a.Suspend(true)
-			if a.err != nil {
-				t.Fatal(a.err)
+			if a.lost {
+				t.Fatal("output lost")
 			}
 			time.Sleep(100 * time.Millisecond)
 			a.Suspend(false)

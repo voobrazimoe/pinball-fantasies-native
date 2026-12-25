@@ -47,22 +47,64 @@ type AudioDevice struct {
 	ResetCalls                                    uint64
 	started                                       bool
 	level                                         audioLevel
-	err                                           error
+	lost                                          bool      // the output failed; the game plays on without it
+	retry                                         time.Time // when to try opening it again
 }
 
 func header(p uintptr) *waveHeader { return (*waveHeader)(unsafe.Pointer(p)) }
 func OpenAudio() (*AudioDevice, error) {
 	a := &AudioDevice{}
-	format := waveFormat{Tag: 1, Channels: 2, Rate: rate, Average: rate * bytesPerFrame, Align: bytesPerFrame, Bits: 16}
-	if e := mm("waveOutOpen", uintptr(unsafe.Pointer(&a.id)), 0xffffffff, uintptr(unsafe.Pointer(&format)), 0, 0, 0); e != nil {
-		return nil, e
-	}
-	if e := mm("waveOutPause", a.id); e != nil {
-		mm("waveOutClose", a.id)
+	if e := a.open(); e != nil {
 		return nil, e
 	}
 	diagnostics.Println("waveOut opened: 48000 Hz stereo signed 16-bit")
 	return a, nil
+}
+func (a *AudioDevice) open() error {
+	format := waveFormat{Tag: 1, Channels: 2, Rate: rate, Average: rate * bytesPerFrame, Align: bytesPerFrame, Bits: 16}
+	if e := mm("waveOutOpen", uintptr(unsafe.Pointer(&a.id)), 0xffffffff, uintptr(unsafe.Pointer(&format)), 0, 0, 0); e != nil {
+		return e
+	}
+	if e := mm("waveOutPause", a.id); e != nil {
+		mm("waveOutClose", a.id)
+		return e
+	}
+	return nil
+}
+
+// audioRetry is how often a lost output is tried again.
+const audioRetry = 2 * time.Second
+
+// lose gives up an output that failed, such as unplugged headphones with no
+// other device. The game goes on silent and reopens the output later.
+func (a *AudioDevice) lose(cause error) {
+	fmt.Fprintln(os.Stderr, "Audio output lost, trying again:", cause)
+	mm("waveOutReset", a.id)
+	a.reap(true)
+	// Blocks the driver did not give back stay allocated: it may still read them.
+	a.blocks = nil
+	mm("waveOutClose", a.id)
+	a.id, a.started, a.lost = 0, false, true
+	a.retry = time.Now().Add(audioRetry)
+	a.level.restart()
+}
+
+// recovered reports a usable output, reopening a lost one when it is time.
+func (a *AudioDevice) recovered() bool {
+	if !a.lost {
+		return true
+	}
+	if now := time.Now(); now.Before(a.retry) {
+		return false
+	} else {
+		a.retry = now.Add(audioRetry)
+	}
+	if a.open() != nil {
+		return false
+	}
+	a.lost = false
+	fmt.Fprintln(os.Stderr, "Audio output is back")
+	return true
 }
 func (a *AudioDevice) reap(force bool) (int, error) {
 	queued := 0
@@ -134,16 +176,28 @@ func (a *AudioDevice) write(pcm []byte) error {
 	a.blocks = append(a.blocks, p)
 	return nil
 }
+
+// Queue plays pcm. A failing output is lost and retried, never an error: only
+// a caller's mistake is.
 func (a *AudioDevice) Queue(pcm []byte) error {
-	if a.err != nil {
-		return a.err
-	}
 	if len(pcm) == 0 {
 		return nil
 	}
 	if len(pcm)%bytesPerFrame != 0 {
 		return fmt.Errorf("waveOut PCM is not stereo frame aligned")
 	}
+	if len(pcm) > rate*bytesPerFrame/4 {
+		return fmt.Errorf("waveOut PCM batch exceeds queue bound")
+	}
+	if !a.recovered() {
+		return nil
+	}
+	if e := a.queue(pcm); e != nil {
+		a.lose(e)
+	}
+	return nil
+}
+func (a *AudioDevice) queue(pcm []byte) error {
 	queued, e := a.reap(false)
 	if e != nil {
 		return e
@@ -171,9 +225,6 @@ func (a *AudioDevice) Queue(pcm []byte) error {
 		queued = 0
 		a.Dropped++
 	}
-	if len(pcm) > rate*bytesPerFrame/4 {
-		return fmt.Errorf("waveOut PCM batch exceeds queue bound")
-	}
 	if a.started {
 		pcm = a.level.fit(pcm, queued/bytesPerFrame, time.Now())
 	}
@@ -194,8 +245,19 @@ func (a *AudioDevice) Queue(pcm []byte) error {
 	}
 	return nil
 }
-func (a *AudioDevice) Suspend(paused bool) { a.LifecycleClears++; a.err = a.reset() }
+func (a *AudioDevice) Suspend(paused bool) {
+	a.LifecycleClears++
+	if a.lost {
+		return
+	}
+	if e := a.reset(); e != nil {
+		a.lose(e)
+	}
+}
 func (a *AudioDevice) Close() {
+	if a.lost {
+		return
+	}
 	if e := a.reset(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 	}

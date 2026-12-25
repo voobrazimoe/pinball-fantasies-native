@@ -400,7 +400,15 @@ func (h *hostWindow) drawGL() error {
 	if err := h.serviceSources(); err != nil {
 		return err
 	}
-	return h.gl.draw(h.drawableSize(), logicalSize(h.size))
+	if err := h.gl.draw(h.drawableSize(), logicalSize(h.size)); err != nil {
+		// A driver reset or update ends the OpenGL context. GDI still draws, so
+		// the game goes on without CRT instead of closing.
+		fmt.Fprintln(os.Stderr, "OpenGL output lost, drawing with GDI:", err)
+		h.gl.close(h.hwnd)
+		h.gl = nil
+		h.pixels = nil // from before OpenGL; the next frame replaces them
+	}
+	return nil
 }
 func (h *hostWindow) drawableSize() image.Point {
 	var client rect
@@ -421,6 +429,8 @@ func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 		if err := h.drawGL(); err != nil {
 			return err
 		}
+	}
+	if h.gl != nil {
 		h.framePresented(h.gl.handedOver)
 		if v, _, e := h.drawHostCall("ValidateRect", h.hwnd, 0); v == 0 {
 			return apiError("present ValidateRect", e)
@@ -692,11 +702,17 @@ func setDPIAwareness() (policy string, err error) {
 	if e := dpi.Find(); e == nil {
 		if ok, _, e := dpi.Call(^uintptr(3)); ok != 0 {
 			return "per-monitor DPI v2", nil
+		} else if e == syscall.Errno(5) {
+			// Already decided for this process, for example by a compatibility
+			// setting of the exe. The game draws in client pixels either way.
+			return "DPI policy set outside the game", nil
 		} else if e != syscall.Errno(87) {
 			return "", apiError("SetProcessDpiAwarenessContext v2", e)
 		}
 		if ok, _, e := dpi.Call(^uintptr(2)); ok != 0 {
 			return "per-monitor DPI v1", nil
+		} else if e == syscall.Errno(5) {
+			return "DPI policy set outside the game", nil
 		} else {
 			return "", apiError("SetProcessDpiAwarenessContext v1", e)
 		}

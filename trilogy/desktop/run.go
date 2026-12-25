@@ -71,7 +71,8 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 	}
 	defer host.Close()
 	// CRT exists only where the presenter has its GPU shader.
-	core.SetCRTSupport(host.presentCRT(crtOff))
+	crt := host.presentCRT(crtOff)
+	core.SetCRTSupport(crt)
 	audit, err := openPacingLog()
 	if err != nil {
 		return err
@@ -101,7 +102,10 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 		start := time.Now()
 		frame := core.Frame()
 		// Only a GPU presenter shows CRT; the core reports off everywhere else.
-		host.presentCRT(CRT(state.CRT))
+		if on := host.presentCRT(CRT(state.CRT)); on != crt {
+			crt = on // the presenter lost its GPU
+			core.SetCRTSupport(crt)
+		}
 		audit.mark("frame", start, host.presentation.IsFullscreen(), device)
 		if noPresent {
 			return nil
