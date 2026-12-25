@@ -261,3 +261,33 @@ func TestSnapshotClose(t *testing.T) {
 		t.Fatal("quitting kept the snapshot")
 	}
 }
+
+// The demo is unpacked to another folder at each start.
+func TestSnapshotFromAnotherFolder(t *testing.T) {
+	state := t.TempDir()
+	var ticks [2]uint64
+	for i := range ticks {
+		data, cleanup, err := demodata.Extract()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer cleanup()
+		e, err := Load(data, state, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			for step := range 4000 {
+				snapshotScript(t, e, step, frontend.F1, frontend.F1)
+				advanceTick(t, e)
+			}
+			if err := e.Suspend(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ticks[i] = e.State().Tick
+	}
+	if ticks[0] != ticks[1] {
+		t.Errorf("restored to tick %d, not %d", ticks[1], ticks[0])
+	}
+}

@@ -5,6 +5,8 @@ package port
 
 import (
 	"image"
+	"os"
+	"path/filepath"
 
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 
@@ -66,4 +68,11 @@ func Explain(dir string) error { return install.Check(dir) }
 func Logo(data string) (picture *image.RGBA, logo, ground image.Rectangle, err error) {
 	picture, err = frontend.TitlePicture(data)
 	return picture, image.Rect(50, 140, 540, 336), image.Rect(0, 0, 40, 40), err
+}
+
+// Suspended tells whether the last program with state was ended by the system
+// during a game, which the next Load then restores.
+func Suspended(state string) bool {
+	_, err := os.Stat(filepath.Join(state, engine.SnapshotName))
+	return err == nil
 }
