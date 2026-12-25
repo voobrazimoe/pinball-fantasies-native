@@ -38,8 +38,17 @@ var LogDirectory func() (string, error)
 // key (127), as Fantasies wants. Dreams switches tables with it (0x0F).
 var TabKey uint8
 
-// keyTab is the make code the keyboard layers give Tab.
-const keyTab = 0x0F
+// SideArrows sends the left and right arrows as their make codes, 0x4B and
+// 0x4D. Without it they are any other key (127), which is all that Fantasies
+// and Dreams want of them; Illusions' menu reads them.
+var SideArrows bool
+
+// The make codes that the keyboard layers give Tab and the side arrows.
+const (
+	keyTab        = 0x0F
+	keyLeftArrow  = 0x4B
+	keyRightArrow = 0x4D
+)
 
 // makeCode turns a host key into the make code the core gets.
 func makeCode(key int) uint8 {
@@ -48,6 +57,9 @@ func makeCode(key int) uint8 {
 			return 127
 		}
 		return TabKey
+	}
+	if (key == keyLeftArrow || key == keyRightArrow) && !SideArrows {
+		return 127
 	}
 	return uint8(key)
 }

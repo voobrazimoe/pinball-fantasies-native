@@ -35,7 +35,8 @@ provides its own logic; everything around it lives here.
   dialog to import the original game (validated, copied into storage), play
   a bundled demo when there is one, or quit.
 - `original`: finds a game's original files in a folder, a CD image, a GOG
-  installation or a GOG installer (Inno Setup), which it unpacks itself.
+  installation or a GOG installer (Inno Setup), which it unpacks itself. `Scanner` passes all the folders of a choice,
+  for a program that looks for more than one game.
 - `settings`: `fullscreen.cfg`, the launcher's `settings.ini` (key=value,
   each game maps its options onto keys) and atomic file writes.
 - `overlay`: a short notice over the frame in a small built-in font, such

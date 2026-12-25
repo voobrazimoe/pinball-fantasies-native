@@ -142,11 +142,14 @@ func (s *search) installer(name string) (string, error) {
 	}
 	defer in.Close()
 	return s.unpacked(func(dir string) error {
-		return in.Extract(dir, func(file string) bool {
-			top, _, _ := strings.Cut(strings.ToUpper(file), "/")
-			return top != "DOSBOX" && top != "__SUPPORT"
-		})
+		return in.Extract(dir, gameFile)
 	})
+}
+
+// gameFile leaves out what GOG adds to a game: DOSBox and its own files.
+func gameFile(file string) bool {
+	top, _, _ := strings.Cut(strings.ToUpper(file), "/")
+	return top != "DOSBOX" && top != "__SUPPORT"
 }
 
 // unpacked fills a new folder and looks for the game in it. A folder

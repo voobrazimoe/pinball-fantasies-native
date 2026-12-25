@@ -245,3 +245,44 @@ func TestInstallers(t *testing.T) {
 		})
 	}
 }
+
+// A folder with the installers of several games, as a program for all of them
+// imports it.
+func TestScan(t *testing.T) {
+	root, temp := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(root, "setup_a.exe"), installerBytes(t, []packedFile{
+		{"game.gog", discBytes("GAME", "A.PRG", []byte("a"))}, {"MUSIC/Track02.ogg", []byte("ogg")}, {"DOSBOX/A.PRG", []byte("x")}}))
+	write(t, filepath.Join(root, "more", "setup_b.exe"), installerBytes(t, []packedFile{{"B.PRG", []byte("b")}}))
+	write(t, filepath.Join(root, "loose", "deep", "C.PRG"), []byte("c"))
+	write(t, filepath.Join(root, "setup_cut.exe"), installerBytes(t, []packedFile{{"D.PRG", bytes.Repeat([]byte("d"), 500)}})[:300])
+	found := map[string]Place{}
+	var unpacked []string
+	s := &Scanner{Temp: temp, Visit: func(p Place) (bool, error) {
+		for _, name := range []string{"A.PRG", "B.PRG", "C.PRG"} {
+			if _, err := os.Stat(filepath.Join(p.Dir(), name)); err == nil {
+				found[name] = p
+				if name == "A.PRG" {
+					// what lies beside the image is still there
+					if _, err := os.Stat(filepath.Join(p.Trail[len(p.Trail)-3], "MUSIC", "Track02.ogg")); err != nil {
+						t.Error(p.Trail, err)
+					}
+				}
+				return false, nil
+			}
+		}
+		return true, nil
+	}, Unpack: func(name string) error { unpacked = append(unpacked, filepath.Base(name)); return nil }}
+	if err := s.Scan(root); err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 3 || !found["A.PRG"].Packed || !found["B.PRG"].Packed || found["C.PRG"].Packed {
+		t.Errorf("found %v", found)
+	}
+	if s.Problem() == nil {
+		t.Error("the cut installer is not reported")
+	}
+	if left, _ := os.ReadDir(temp); len(left) != 0 {
+		t.Errorf("left %v", left)
+	}
+	t.Log(unpacked, s.Problem())
+}

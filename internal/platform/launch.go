@@ -3,7 +3,6 @@
 package platform
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"pinballfantasies/internal/demodata"
 	"pinballfantasies/internal/dosname"
 	"pinballfantasies/internal/frontend"
+	"pinballfantasies/internal/install"
 
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/launch"
 )
@@ -33,8 +33,8 @@ var game = launch.Game{
 	PickTitle: "Choose the Pinball Fantasies folder, a GOG installation or the GOG installer",
 	Demo:      demodata.Extract,
 	Has:       frontend.HasFullGame,
-	Copy:      copyGame,
-	Validate:  fullGame,
+	Copy:      install.Copy,
+	Validate:  install.Check,
 }
 
 // ChooseDataDir finds the game data for the interactive frontend. An explicit
@@ -92,38 +92,6 @@ func importPacked(value string) (string, func(), error) {
 		}
 	}
 	return imported, func() {}, nil
-}
-
-// fullGame accepts only an installation the frontend loads as the full game.
-func fullGame(dir string) error {
-	r, err := frontend.Load(dir, frontend.FileStore{Directory: dir})
-	if err != nil {
-		return err
-	}
-	if r.ProfileID == frontend.DemoProfileID {
-		return fmt.Errorf("this folder holds the 10-minute demo; choose the full game folder with INTRO.PRG and TABLE1-4")
-	}
-	return nil
-}
-
-// copyGame copies the required files and the optional settings and
-// high-score seeds, as beside the executable.
-func copyGame(source, stage string) error {
-	required := frontend.FullNamesRequired()
-	names := append(required, "PINBALL.CFG", "TABLE1.HI", "TABLE2.HI", "TABLE3.HI", "TABLE4.HI")
-	for i, name := range names {
-		b, err := dosname.ReadFile(source, name)
-		if errors.Is(err, os.ErrNotExist) && i >= len(required) {
-			continue
-		}
-		if err == nil {
-			err = os.WriteFile(filepath.Join(stage, name), b, 0600)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // SDL message boxes do not wrap, so the text carries its own line breaks.

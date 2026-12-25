@@ -51,25 +51,34 @@ func ask(g Game) Choice {
 	return ChoiceQuit
 }
 
+// noChooser is what a Linux desktop without a folder chooser is told.
+const noChooser = "No folder chooser (zenity or kdialog) was found.\n\nCopy the original game files next to the AppImage, or start it with -data-dir <folder>."
+
+func pickFolder(g Game) (string, bool) {
+	path, err := pickPath(g.PickTitle)
+	if err != nil {
+		showMessage(g, noChooser)
+	}
+	return path, path != ""
+}
+
 // The desktop's own folder chooser runs as a separate program, so the AppImage
 // needs no toolkit of its own.
-func pickFolder(g Game) (string, bool) {
+func pickPath(title string) (string, error) {
 	for _, command := range [][]string{
-		{"zenity", "--file-selection", "--directory", "--title=" + g.PickTitle},
-		{"kdialog", "--getexistingdirectory", os.Getenv("HOME"), "--title", g.PickTitle},
+		{"zenity", "--file-selection", "--directory", "--title=" + title},
+		{"kdialog", "--getexistingdirectory", os.Getenv("HOME"), "--title", title},
 	} {
 		if _, err := exec.LookPath(command[0]); err != nil {
 			continue
 		}
 		out, err := exec.Command(command[0], command[1:]...).Output()
 		if err != nil {
-			return "", false
+			return "", nil // cancelled
 		}
-		path := strings.TrimRight(string(out), "\n")
-		return path, path != ""
+		return strings.TrimRight(string(out), "\n"), nil
 	}
-	showMessage(g, "No folder chooser (zenity or kdialog) was found.\n\nCopy the original game files next to the AppImage, or start it with -data-dir <folder>.")
-	return "", false
+	return "", ErrNoChooser
 }
 
 func showMessage(g Game, text string) {
