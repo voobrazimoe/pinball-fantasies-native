@@ -1,0 +1,54 @@
+/* The selector's own colours and raised VGA bevels, as in the Android app. */
+:root {
+  --face: #c3c3f3; --light: #f3f3f3; --mid: #8c8cae; --shade: #414161;
+  --red: #b24141; --red-light: #f37171; --red-shade: #611f1f; --amber: #f3b245;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%; background: #000; color: var(--face); overflow: hidden; overscroll-behavior: none;
+  font: 16px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+.glyphs { image-rendering: pixelated; display: block; }
+.light { color: var(--light); } .red { color: var(--red-light); } .mid { color: var(--mid); }
+
+#start {
+  position: fixed; inset: 0; overflow-y: auto; display: flex;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+}
+.column { width: 100%; max-width: 400px; margin: auto; display: grid; gap: 20px; }
+h1 { display: grid; gap: 8px; }
+hr { border: 0; height: 4px; background: var(--shade); }
+#choices { display: grid; gap: 14px; }
+
+button {
+  appearance: none; border: 0; border-radius: 0; padding: 10px; min-width: 0; font: inherit; color: #000;
+  display: flex; align-items: center; justify-content: center; background: var(--face);
+  box-shadow: inset 2px 2px var(--light), inset -2px -2px var(--shade); outline: 1px solid #000;
+  touch-action: manipulation;
+}
+button.primary { background: var(--red); color: var(--light); box-shadow: inset 2px 2px var(--red-light), inset -2px -2px var(--red-shade); }
+button:active, button.down { box-shadow: inset 2px 2px var(--shade), inset -2px -2px var(--light); }
+button:focus-visible { outline: 2px solid var(--amber); }
+button:disabled { background: var(--mid); color: var(--shade); }
+#choices button { min-height: 60px; }
+
+#game { position: fixed; inset: 0; touch-action: none; }
+#screen { position: absolute; image-rendering: pixelated; }
+.zone, #pull { position: absolute; pointer-events: none; display: flex; align-items: center; justify-content: center; color: var(--amber); }
+.zone { background: rgb(243 178 69 / .1); border: 1px solid rgb(243 178 69 / .3); }
+#pull { flex-direction: column-reverse; justify-content: flex-start; gap: 8px; }
+#pull i { display: block; width: 8px; height: 0; background: var(--amber); }
+/* The target is larger than the visible tab. */
+#tab, #tab:active { position: absolute; padding: 0; background: none; box-shadow: none; outline: 0; align-items: flex-start; }
+#tab span { padding: 4px 11px 6px; background: var(--face); box-shadow: inset 2px 2px var(--light), inset -2px -2px var(--shade); }
+#panel {
+  position: absolute; display: grid; gap: 8px; padding: 8px; background: var(--face);
+  box-shadow: inset 2px 2px var(--light), inset -2px -2px var(--shade); outline: 1px solid #000;
+}
+#panel button { min-height: 48px; }
+#stats {
+  position: absolute; pointer-events: none; padding: 4px 6px; background: rgb(0 0 0 / .75); color: var(--amber);
+  font-size: 11px; line-height: 1.35;
+}
