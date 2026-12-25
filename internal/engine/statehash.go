@@ -21,13 +21,18 @@ func stateHash(v any) []byte {
 	return w.Sum(nil)
 }
 
-// drawnOnly fields are output buffers and drawing caches, which frames and
-// sound fill in, never the game: a silent replay that draws nothing leaves
-// them behind, and the next frame or tick brings them up to date.
-var drawnOnly = map[string]bool{
-	"AudioPCM":                   true, // each tick's sound
-	"physics.Game.indices":       true, // playfield pixels, flippers drawn lazily
-	"physics.Game.graphicsFrame": true, // the flipper frames drawn into indices
+// notGame fields do not count. Most are output buffers and drawing caches,
+// which frames and sound fill in, never the game: a silent replay that draws
+// nothing leaves them behind, and the next frame or tick brings them up to
+// date.
+// The stores only say in which folders things are kept: the bundled demo is
+// unpacked to a new one at each start.
+var notGame = map[string]bool{
+	"AudioPCM":                     true, // each tick's sound
+	"physics.Game.indices":         true, // playfield pixels, flippers drawn lazily
+	"physics.Game.graphicsFrame":   true, // the flipper frames drawn into indices
+	"frontend.Model.Store":         true,
+	"frontend.Model.SettingsStore": true,
 }
 
 type seenKey struct {
@@ -116,7 +121,7 @@ func (w *hasher) walk(v reflect.Value) {
 	case reflect.Struct:
 		t := v.Type()
 		for i := 0; i < v.NumField(); i++ {
-			if f := t.Field(i); !drawnOnly[f.Name] && !drawnOnly[t.String()+"."+f.Name] {
+			if f := t.Field(i); !notGame[f.Name] && !notGame[t.String()+"."+f.Name] {
 				w.walk(v.Field(i))
 			}
 		}
