@@ -2,6 +2,7 @@
 'use strict';
 const RING = 48000; // frames, one second
 const LEAST = 0.009 * 48000, MOST = 0.03 * 48000, STEP = 0.003 * 48000; // the margin
+const BLOCK = 0.015 * 48000; // a little over one tick of the game
 const STALL = 0.06 * 48000 / 128; // blocks
 class Pinball extends AudioWorkletProcessor {
   constructor() {
@@ -16,7 +17,7 @@ class Pinball extends AudioWorkletProcessor {
     this.blocks = 0;
     // The game delivers in steps of up to two ticks, so the queue swings. What
     // guards against a gap is its lowest point, which is held at the margin;
-    // a gap raises it a little, and a quiet minute lowers it again. A long
+    // a gap raises it a little, and quiet seconds lower it again. A long
     // silence is a stall, such as a table being loaded, which no margin helps.
     this.margin = LEAST;
     this.silence = 0;  // blocks since the queue ran dry, 0 when it has not
@@ -42,6 +43,8 @@ class Pinball extends AudioWorkletProcessor {
     const queued = this.head - this.at;
     if (!this.playing && queued >= this.start()) {
       this.playing = true;
+      // What came late in one piece would stay as a delay: skip it in the silence.
+      this.at = Math.max(this.at, Math.floor(this.head - this.start() - BLOCK));
       if (this.silence && this.silence < STALL) {
         this.gaps++;
         this.calm = 0;
@@ -72,7 +75,7 @@ class Pinball extends AudioWorkletProcessor {
       this.bottom = Infinity;
     }
     if (this.blocks % 375 === 0) {
-      if (++this.calm % 60 === 0) this.margin = Math.max(LEAST, this.margin - STEP); // each second
+      if (++this.calm % 20 === 0) this.margin = Math.max(LEAST, this.margin - STEP); // each second
       this.port.postMessage({gaps: this.gaps, low: this.low === Infinity ? 0 : this.low / 48, queued: queued / 48});
       this.low = Infinity;
     }

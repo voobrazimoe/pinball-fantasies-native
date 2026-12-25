@@ -66,11 +66,15 @@
   const writeAll = () => document.querySelectorAll('[data-text]').forEach(e => write(e, e.dataset.text));
 
   // ---- The player's settings of this page; the game keeps its own ----
-  const settings = {zone: 1, opacity: 50, volume: 100, shake: false, side: false};
+  const settings = {zone: 1, opacity: 50, volume: 100, shake: false, side: false, crt: ''}; // crt: '' lets the page choose, 'light' or 'full'
   try { Object.assign(settings, JSON.parse(localStorage.getItem('touch') || '{}')); } catch (error) { console.warn(error); }
-  function settingsChanged() {
+  function saveSettings() {
     try { localStorage.setItem('touch', JSON.stringify(settings)); } catch (error) { console.warn(error); }
+  }
+  function settingsChanged() {
+    saveSettings();
     applySettings();
+    setDetail();
     layout();
     shown = '';
     showPanel();
@@ -214,20 +218,20 @@
     requestAnimationFrame(loop);
     if (suspended) return;
     const start = now();
+    let drawing = 0;
     try {
-      if (screen.checkGPU) screen.checkGPU();
       pad.poll();
       call('advance', forward(stamp));
       const at = readState();
       if (state.done || state.mode === QUIT) return leave();
-      if (at !== tick || turned) { tick = at; turned = false; present(); }
+      if (at !== tick || turned) { tick = at; turned = false; const from = now(); present(); drawing = now() - from; }
     } catch (error) {
       console.warn(error);
       running = false;
       return startPage('The game stopped: ' + error.message);
     }
-    measure(start, now());
-    watchPace(start);
+    measure(start, now(), drawing);
+    watchPace(start, drawing);
   }
   function present() {
     const size = call('frame'), w = size >> 16, h = size & 65535;
@@ -267,47 +271,42 @@
   addEventListener('pageshow', resume);
 
   // ---- A slow GPU ----
-  // When CRT keeps a phone from drawing 50 pictures a second, it is drawn with
-  // fewer pixels. If that does not help, the limit lies elsewhere (as in the
-  // battery saver, which halves the display's rate) and the pixels come back.
-  const DETAIL = .67;
-  const pace = {crt: 0, from: 0, frames: 0, slow: 0, before: 0, done: false};
-  function setDetail(detail) { screen.detail = detail; layout(); }
-  function watchPace(at) {
-    if (state.crt !== pace.crt) {
-      if (screen.detail < 1 && !state.crt) setDetail(1);
-      Object.assign(pace, {crt: state.crt, from: 0, late: 0, slow: 0, before: 0, done: false});
-    }
-    if (!state.crt || pace.done || screen.detail === undefined) return;
-    if (!pace.from || at - pace.last > 250) { pace.from = pace.last = at; pace.frames = 0; pace.late = screen.late; return; } // a start, or a stall
+  // A GPU that falls behind makes the page wait inside its drawing calls. The
+  // ball jerks then, and the sound, which the page also delivers, comes late.
+  // Such a phone gets CRT with fewer pixels, unless the player chose the detail.
+  const LIGHT = .6, WAIT = 7, WINDOW = 5000;
+  const pace = {crt: 0, from: 0, last: 0, waits: 0};
+  function setDetail() {
+    const detail = state.crt && settings.crt === 'light' ? LIGHT : 1;
+    if (screen.detail !== undefined && screen.detail !== detail) { screen.detail = detail; layout(); }
+  }
+  function watchPace(at, drawing) {
+    if (state.crt !== pace.crt) { pace.crt = state.crt; pace.from = 0; setDetail(); }
+    if (!state.crt || settings.crt || state.mode !== PLAYING) { pace.from = 0; return; }
+    // Loading and shader start-up are over after a second of steady play.
+    if (!pace.from || at - pace.last > 250) { pace.from = at + 1000; pace.waits = 0; }
     pace.last = at;
-    pace.frames++;
-    if (at - pace.from < 1000) return;
-    // What reaches the display: the page's rate less the GPU's late pictures.
-    const rate = Math.max(1, pace.frames - (screen.late - pace.late)) * 1000 / (at - pace.from);
-    pace.from = 0;
-    if (pace.before) { // the second after the change
-      if (rate < pace.before * 1.15) setDetail(1);
-      pace.done = true;
-    } else if (rate >= 50) pace.slow = 0;
-    else if (++pace.slow === 2) { pace.before = rate; setDetail(DETAIL); }
+    if (at < pace.from) return;
+    if (drawing > WAIT) pace.waits++;
+    if (pace.waits >= 3) { settings.crt = 'light'; saveSettings(); setDetail(); }
+    else if (at - pace.from > WINDOW) { pace.from = at; pace.waits = 0; }
   }
 
   // ---- Measurements ----
-  let samples = [], statsAt = 0, lateSeen = 0, shownSeen = 0;
-  function measure(start, end) {
+  let samples = [], statsAt = 0;
+  function measure(start, end, drawing) {
     if ($('stats').hidden) return;
-    samples.push({start, cost: end - start});
+    samples.push({start, cost: end - start - drawing, drawing});
     if (start - statsAt < 1000) return;
     const gaps = samples.slice(1).map((s, i) => s.start - samples[i].start).sort((a, b) => a - b);
-    const costs = samples.map(s => s.cost).sort((a, b) => a - b), sum = a => a.reduce((x, y) => x + y, 0);
+    const costs = samples.map(s => s.cost).sort((a, b) => a - b), draws = samples.map(s => s.drawing).sort((a, b) => a - b), sum = a => a.reduce((x, y) => x + y, 0);
     if (gaps.length) $('stats').textContent =
       `picture ${(1000 / (sum(gaps) / gaps.length)).toFixed(0)}/s, worst wait ${gaps.at(-1).toFixed(0)} ms\n` +
       `engine  ${(sum(costs) / costs.length).toFixed(1)} ms, worst ${costs.at(-1).toFixed(1)} ms\n` +
+      `drawing ${(sum(draws) / draws.length).toFixed(1)} ms, worst ${draws.at(-1).toFixed(1)} ms\n` +
       (audio ? `sound   ${soundReport.queued.toFixed(0)} + ${(1000 * (audio.outputLatency || audio.baseLatency || 0)).toFixed(0)} ms, ` +
-        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     late ${screen.late - lateSeen} of ${screen.shown - shownSeen}, ${$('screen').width}x${$('screen').height}${state.crt ? ' CRT' : ''}` : '');
+        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     ${$('screen').width}x${$('screen').height}${state.crt ? ' CRT' : ''}` : '');
     samples = [samples.at(-1)];
-    lateSeen = screen.late; shownSeen = screen.shown;
     statsAt = start;
   }
 
@@ -413,13 +412,14 @@
       ['+', set(key, Math.min(100, settings[key] + by)), false, 1],
     ];
     const rows = [['Zones', null, false, 3], ...['S', 'M', 'L'].map((name, i) => [name, set('zone', i), settings.zone === i, 1])];
-    const wide = innerWidth > innerHeight, half = wide && window.DeviceMotionEvent ? 3 : 6;
+    const wide = innerWidth > innerHeight, half = wide ? 6 / (1 + !!window.DeviceMotionEvent + !!screen.crt) : 6;
     rows.push(...step('Opacity', 'opacity', 25), ...step('Volume', 'volume', 10));
     if (window.DeviceMotionEvent) rows.push([settings.shake ? 'Shake on' : 'Shake off', async () => {
       settings.shake = !settings.shake && await listenToShakes();
       settingsChanged();
     }, false, half]);
     if (wide) rows.push([settings.side ? 'Sides on' : 'Sides off', set('side', !settings.side), false, half]);
+    if (screen.crt) rows.push([settings.crt === 'light' ? 'CRT light' : 'CRT full', set('crt', settings.crt === 'light' ? 'full' : 'light'), false, half]);
     rows.push(['Done', () => { menu = ''; showZones(); showPanel(); }, true, 6]);
     return rows;
   }

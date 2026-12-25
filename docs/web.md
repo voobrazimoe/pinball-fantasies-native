@@ -17,17 +17,19 @@ AudioWorklet needs it.
   `/data` and `/state` in IndexedDB. The engine reads and writes ordinary files,
   so import, settings, scores and the suspended game are the same code as in the
   apps.
-- `host.js` advances the engine once per displayed frame, draws the frame, and holds the touch zones and panels in the Android app's proportions.
+- `host.js` advances the engine once per displayed frame, draws the frame, and
+  holds the touch zones and panels in the Android app's proportions.
 - `screen.js` presents frames with WebGL, nearest or through the shared CRT
   shader (`trilogy/crt/shader.glsl`). WebGL 2 runs that shader in two
-  passes, about a third of the work. If CRT still brings a phone below 50
-  pictures a second, late GPU work included, it is drawn at two thirds of the resolution. Without WebGL
+  passes, about a third of the work. When a phone still makes
+  the page wait for its GPU, CRT is drawn with 0.6 of the resolution each way;
+  Settings shows it as CRT light and can change it. Without WebGL
   there is a plain canvas and the CRT option is hidden.
 - `pad.js` reads one gamepad with the browser's standard mapping. The touch
   controls hide while it is used, and the next touch brings them back.
 - `audio-worklet.js` plays the PCM from a short queue. It holds the queue's lowest
   point near 9 ms by changing the speed by up to 0.3%, raises that
-  margin after a gap and lowers it again after a quiet minute.
+  margin after a gap and lowers it again in quiet play.
 - `sw.js` keeps the page's files for playing offline. Each build is stored as a
   whole, and a new one takes over on the start page, never during a game.
 - The site holds no commercial game files, only the official 10-minute demo that
