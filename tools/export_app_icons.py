@@ -1,90 +1,111 @@
 #!/usr/bin/env python3
-"""Export original PF SVG to platform icons. Requires Node/sharp and Pillow."""
-import copy
-import os
+"""Make every icon file from art/app-icon/pf-icon-master.png (needs Pillow and Go).
+
+With --cut PICTURE it first makes the master: the tile without the dark ground
+of the 2048x2048 picture that it was drawn on.
+"""
+import argparse
 from pathlib import Path
 import subprocess
-import xml.etree.ElementTree as ET
-from PIL import Image
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-ART = ROOT / 'art/app-icon'
-RES = ROOT / 'hosts/android/app/src/main/res'
-SVG = '{http://www.w3.org/2000/svg}'
-ANDROID = 'http://schemas.android.com/apk/res/android'
-ET.register_namespace('', SVG[1:-1])
-ET.register_namespace('android', ANDROID)
+ART = ROOT/'art/app-icon'
+RES = ROOT/'hosts/android/app/src/main/res'
+DENSITIES = (('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdpi', 4))
 
-def write_xml(path, element):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    ET.indent(element)
-    path.write_bytes(ET.tostring(element, encoding='utf-8', xml_declaration=True) + b'\n')
 
-def render(source, dest, size):
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([os.environ.get('PF_ICON_NODE', 'node'), str(ROOT/'tools/render_icon.mjs'),
-                    str(source), str(dest), str(size)], check=True)
+def cut(picture):
+    """The tile spans 342..1705 of the picture both ways. Its corners are
+    superellipses, measured along the outline."""
+    first, last, radius, power, over = 342, 1705, 279, 2.09, 4
+    size = last-first
+    quarter = []
+    for i in range(radius*over+1):
+        x = i/over
+        quarter.append((x, radius-radius*(1-(1-x/radius)**power)**(1/power)))
+    corner = quarter+[(size-x, y) for x, y in reversed(quarter)]
+    outline = corner+[(x, size-y) for x, y in reversed(corner)]
+    mask = Image.new('L', (size*over,)*2)
+    ImageDraw.Draw(mask).polygon([(x*over, y*over) for x, y in outline], fill=255)
+    tile = Image.open(picture).convert('RGB').crop((first, first, last, last)).convert('RGBA')
+    tile.putalpha(mask.resize((size, size), Image.BOX))
+    scaled(tile, 1024).save(ART/'pf-icon-master.png')
+
+
+def scaled(image, size):
+    # premultiplied, so transparent pixels do not tint the edge
+    return image.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA')
+
 
 def export():
-    master = ET.parse(ART/'pf-icon-master.svg').getroot()
-    foreground = master.find(f"{SVG}g[@id='foreground']")
-    # 90% scaling brings the entire mark (including orbit/ball) inside the
-    # adaptive 66/108 diameter safe circle. Background is full bleed.
-    fg = ET.Element(SVG+'svg', width='1024', height='1024', viewBox='0 0 1024 1024')
-    group = copy.deepcopy(foreground)
-    group.set('transform', 'translate(51.2 51.2) scale(0.9)')
-    fg.append(group)
-    write_xml(ART/'pf-icon-foreground.svg', fg)
-    bg = ET.Element(SVG+'svg', width='1024', height='1024', viewBox='0 0 1024 1024')
-    bg.append(ET.Element(SVG+'rect', width='1024', height='1024', fill='#182D42'))
-    write_xml(ART/'pf-icon-background.svg', bg)
-    for mono in (False, True):
-        vector = ET.Element('vector', {f'{{{ANDROID}}}width':'108dp', f'{{{ANDROID}}}height':'108dp',
-                                      f'{{{ANDROID}}}viewportWidth':'1024', f'{{{ANDROID}}}viewportHeight':'1024'})
-        vg = ET.SubElement(vector, 'group', {f'{{{ANDROID}}}scaleX':'0.9', f'{{{ANDROID}}}scaleY':'0.9',
-                                           f'{{{ANDROID}}}translateX':'51.2', f'{{{ANDROID}}}translateY':'51.2'})
-        for element in foreground:
-            attrs = element.attrib
-            if element.tag == SVG+'circle':
-                x, y, r = (float(attrs[k]) for k in ('cx','cy','r'))
-                data = f'M{x-r},{y}a{r},{r} 0 1,0 {r*2},0a{r},{r} 0 1,0 {-r*2},0'
-            else:
-                data = attrs['d']
-            out = {'pathData':data, 'fillColor': '#FFFFFF' if mono and attrs.get('fill') != 'none' else attrs.get('fill','#00000000')}
-            if out['fillColor'] == 'none': out['fillColor'] = '#00000000'
-            for key in ('stroke','stroke-width','stroke-linecap','fill-rule'):
-                if key in attrs:
-                    android_key = {'stroke':'strokeColor','stroke-width':'strokeWidth','stroke-linecap':'strokeLineCap','fill-rule':'fillType'}[key]
-                    out[android_key] = '#FFFFFF' if mono and key=='stroke' else ('evenOdd' if key=='fill-rule' else attrs[key])
-            ET.SubElement(vg,'path', {f'{{{ANDROID}}}{k}':v for k,v in out.items()})
-        write_xml(RES/'drawable'/('ic_launcher_monochrome.xml' if mono else 'ic_launcher_foreground.xml'),vector)
-    background=ET.Element('shape')
-    ET.SubElement(background,'solid',{f'{{{ANDROID}}}color':'#182D42'})
-    write_xml(RES/'drawable/ic_launcher_background.xml', background)
-    for version in ('v26','v33'):
-        for name in ('ic_launcher','ic_launcher_round'):
-            adaptive=ET.Element('adaptive-icon')
-            for key in ('background','foreground', *(['monochrome'] if version=='v33' else [])):
-                ET.SubElement(adaptive,key,{f'{{{ANDROID}}}drawable':f'@drawable/ic_launcher_{key}'})
-            write_xml(RES/f'mipmap-anydpi-{version}'/f'{name}.xml',adaptive)
-    for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
-        target=RES/f'mipmap-{density}/ic_launcher.png'
-        render(ART/'pf-icon-master.svg',target,size)
-        im=Image.open(target).convert('RGBA')
-        # Round fallback uses the same identity, clipped to a circle.
-        from PIL import ImageDraw
-        mask=Image.new('L',im.size); ImageDraw.Draw(mask).ellipse((0,0,size-1,size-1),fill=255)
-        im.putalpha(Image.composite(im.getchannel('A'),Image.new('L',im.size),mask))
-        im.save(target.with_name('ic_launcher_round.png'))
-    render(ART/'pf-icon-foreground.svg',ART/'png/foreground.png',1024)
-    for size in (16,24,32,48,64,128,256,512,1024):
-        render(ART/'pf-icon-master.svg',ART/f'png/{size}/pinballfantasies.png',size)
-    image=Image.open(ART/'png/1024/pinballfantasies.png')
-    image.save(ART/'pf-icon.ico', sizes=[(s,s) for s in (16,24,32,48,64,128,256)])
-    image.save(ART/'pf-icon.icns', sizes=[(s,s) for s in (16,32,64,128,256,512,1024)])
+    master = Image.open(ART/'pf-icon-master.png').convert('RGBA')
+    sizes = {size: scaled(master, size) for size in (16, 24, 32, 48, 64, 128, 256, 512)}
+    for size, image in sizes.items():
+        folder = ART/f'png/{size}'
+        folder.mkdir(parents=True, exist_ok=True)
+        image.save(folder/'pinballfantasies.png')
+    small = [sizes[size] for size in (16, 24, 32, 48, 64, 128)]
+    sizes[256].save(ART/'pf-icon.ico', append_images=small, sizes=[(i.width, i.width) for i in [*small, sizes[256]]])
+    # macOS icons keep a margin around the tile: 824 of 1024.
+    mac = Image.new('RGBA', (1024, 1024))
+    mac.alpha_composite(scaled(master, 824), (100, 100))
+    mac.save(ART/'pf-icon.icns', append_images=[scaled(mac, size) for size in (16, 32, 64, 128, 256, 512)])
+    android(master)
     # Go's pinned resource compiler produces a deterministic AMD64 COFF object.
-    subprocess.run([str(ROOT/'tools/go.sh'),'run','github.com/akavel/rsrc@v0.10.2',
-                    '-ico',str(ART/'pf-icon.ico'),'-o',str(ROOT/'internal/platform/pficon_windows_amd64.syso')],check=True,cwd=ROOT)
-    print('Exported PF icons; run python3 tools/check_app_icons.py')
+    subprocess.run([str(ROOT/'tools/go.sh'), 'run', 'github.com/akavel/rsrc@v0.10.2', '-arch', 'amd64',
+                    '-ico', str(ART/'pf-icon.ico'), '-o', str(ROOT/'internal/platform/pficon_windows_amd64.syso')],
+                   check=True, cwd=ROOT)
 
-if __name__ == '__main__': export()
+
+def android(master):
+    """The plain tile for old launchers, and an adaptive icon whose background
+    carries the tile's own shading out to the edge of the mask."""
+    inner = master.crop((40, 40, 984, 984)).convert('RGB')
+    corners = Image.new('RGB', (2, 2))
+    for x in (0, 1):
+        for y in (0, 1):
+            corners.putpixel((x, y), inner.getpixel((60+x*820, 60+y*820)))
+    background = corners.resize((432, 432), Image.BICUBIC)
+    feather = Image.new('L', inner.size)
+    ImageDraw.Draw(feather).rectangle((60, 60, 883, 883), fill=255)
+    feather = feather.filter(ImageFilter.GaussianBlur(24))
+    # Themed icons (API 33) take the bright drawing without the tile.
+    red, green, blue = inner.split()
+    bright = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    drawing = Image.new('RGBA', inner.size, (255, 255, 255, 0))
+    drawing.putalpha(bright.point(lambda v: max(0, min(255, (v-130)*6))))
+    inner.putalpha(feather)
+
+    def layer(image):
+        out = Image.new('RGBA', (432, 432))
+        out.alpha_composite(scaled(image, 250), (91, 91))
+        return out
+
+    foreground, monochrome = layer(inner), layer(drawing)
+    # Round fallback: what a round mask shows of the adaptive icon.
+    whole = background.convert('RGBA')
+    whole.alpha_composite(foreground)
+    whole = whole.crop((72, 72, 360, 360))
+    circle = Image.new('L', (288*4,)*2)
+    ImageDraw.Draw(circle).ellipse((0, 0, 288*4-1, 288*4-1), fill=255)
+    whole.putalpha(circle.resize((288, 288), Image.BOX))
+    for name, scale in DENSITIES:
+        folder = RES/f'mipmap-{name}'
+        folder.mkdir(parents=True, exist_ok=True)
+        scaled(master, int(48*scale)).save(folder/'ic_launcher.png')
+        scaled(whole, int(48*scale)).save(folder/'ic_launcher_round.png')
+        scaled(foreground, int(108*scale)).save(folder/'ic_launcher_foreground.png')
+        scaled(monochrome, int(108*scale)).save(folder/'ic_launcher_monochrome.png')
+        background.resize((int(108*scale),)*2, Image.LANCZOS).save(folder/'ic_launcher_background.png')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cut', metavar='PICTURE', type=Path)
+    args = parser.parse_args()
+    if args.cut:
+        cut(args.cut)
+    export()
+    print('Exported PF icons; run python3 tools/check_app_icons.py')

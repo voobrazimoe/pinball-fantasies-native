@@ -1,59 +1,34 @@
-# Original PF application icon
+# PF application icon
 
-`pf-icon-master.svg` is the canonical, editable, independently drawn source.
-A heavy steel P anchors a forward-leaning amber F. One muted rose trajectory
-and a small bright ball suggest pinball motion. Flat geometric contours and
-negative space remain legible at 32–48 px.
-
-Clean-room provenance: no commercial title image was used as an input, embedded,
-rasterized or traced. The general weight contrast, kinetic feeling and early-90s
-arcade era inform the concept only. Lettering, trajectory, palette and composition
-are independently designed; this is not the commercial logo or wordmark.
-Project-authored source and exports use the repository MIT license.
+`pf-icon-master.png` is the source of every icon: a 1024 px tile with a steel P,
+an amber F, a trail and a ball, on a transparent ground. The picture was supplied
+by the project owner; the tile is cut out of its dark background.
 
 ## Regeneration
 
-Requires the repository Go toolchain, Python 3 and Node.js. No proprietary GUI:
+Requires the repository Go toolchain, Python 3 and Pillow:
 
 ```sh
-python3 -m venv .cache/icon-export/venv
-.cache/icon-export/venv/bin/pip install Pillow==12.3.0
-npm install --prefix .cache/icon-export --no-save sharp@0.35.4
-.cache/icon-export/venv/bin/python tools/export_app_icons.py
+python3 tools/export_app_icons.py
 python3 tools/check_app_icons.py
 ```
 
-The exporter also invokes `tools/go.sh run github.com/akavel/rsrc@v0.10.2`
-to create `internal/platform/pficon_windows_amd64.syso`. The exact command is:
-
-```sh
-./tools/go.sh run github.com/akavel/rsrc@v0.10.2 \
-  -ico art/app-icon/pf-icon.ico -o internal/platform/pficon_windows_amd64.syso
-```
-
-For already-installed runtimes, `PF_ICON_NODE` overrides the Node executable and
-`PF_ICON_SHARP` the sharp module path. Derived assets are checked in, so normal
-platform builds need no rasterizer, Pillow, npm or resource-compiler download.
+`tools/export_app_icons.py --cut PICTURE` first makes the master from the
+original 2048 px picture, which is not in the repository. The exporter also runs
+`github.com/akavel/rsrc@v0.10.2` to create
+`internal/platform/pficon_windows_amd64.syso`. Exports are checked in, so normal
+builds need neither Pillow nor the resource compiler.
 
 ## Platform exports
 
-- Android foreground SVG/vector scales the mark to 90% about its center. Every
-  stroke and ball lies inside the 66/108 adaptive safe circle. The background is
-  full bleed. Circle, rounded-square and squircle masks preserve the mark.
-  API 33+ receives a white monochrome vector. Five density fallback/round PNG
-  pairs and adaptive XMLs are in `hosts/android/app/src/main/res/`.
-- Windows ICO includes 16/24/32/48/64/128/256 px. Go links the AMD64 `.syso`
-  automatically; Win32 loads group icon #1 for the window/taskbar. Verify the
-  linked executable with `python3 tools/check_app_icons.py --exe bin/pinballfantasies.exe`.
-- macOS ICNS includes Retina representations through 1024 px; the build copies
-  it into `Contents/Resources/pf-icon.icns` before the existing ad-hoc signature.
-  `CFBundleIconFile` supplies Finder and AppKit/Dock. Bundle validation requires
-  an exact match to this resource.
-- Linux uses `png/SIZE/pinballfantasies.png`, the SVG in hicolor/scalable, an
-  AppDir root PNG, `.DirIcon`, and matching desktop entries. AppImage packaging
-  copies these public exports rather than inventing another logo.
-
-`png/foreground.png` is a transparent mask-check export, not a desktop icon.
-The dependency-free gate checks dimensions, icon containers, wiring and every
-nontransparent foreground pixel against the Android safe circle. Owner visual
-confirmation on launchers, Finder/Dock and Windows remains the final RC gate.
+- Android: an adaptive icon whose background carries the tile's shading out to
+  the edge of the mask, a white monochrome layer for themed icons (API 33+), and
+  plain and round tiles, in five densities. The drawing lies inside the 66/108
+  safe circle, so no mask clips it.
+- Windows: the ICO holds 16/24/32/48/64/128/256 px. Go links the AMD64 `.syso`
+  automatically; Win32 loads group icon #1 for the window and the taskbar. Check
+  a linked program with `python3 tools/check_app_icons.py --exe bin/pinballfantasies.exe`.
+- macOS: the ICNS holds sizes through 1024 px with the usual margin around the
+  tile. The build copies it into `Contents/Resources/pf-icon.icns`.
+- Linux: `png/SIZE/pinballfantasies.png` in the hicolor folders, at the root of
+  the AppDir and as `.DirIcon`.

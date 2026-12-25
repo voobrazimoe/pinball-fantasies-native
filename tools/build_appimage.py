@@ -209,16 +209,13 @@ Terminal=false
 # RecompLauncher reads its manifest from the AppDir root of the public build.
 if mode == 'public':
     shutil.copy2(root/'packaging/recomplauncher.json', appdir/'recomplauncher.json')
-# One clean-room PF identity in AppDir, .DirIcon and the desktop hierarchy.
+# One PF identity in AppDir, .DirIcon and the desktop hierarchy.
 shutil.copy2(root/'art/app-icon/png/256/pinballfantasies.png', appdir/'pinballfantasies.png')
 (appdir/'.DirIcon').symlink_to('pinballfantasies.png')
 for size in (16, 24, 32, 48, 64, 128, 256, 512):
     destination = appdir/f'usr/share/icons/hicolor/{size}x{size}/apps'
     destination.mkdir(parents=True)
     shutil.copy2(root/f'art/app-icon/png/{size}/pinballfantasies.png', destination/'pinballfantasies.png')
-scalable = appdir/'usr/share/icons/hicolor/scalable/apps'
-scalable.mkdir(parents=True)
-shutil.copy2(root/'art/app-icon/pf-icon-master.svg', scalable/'pinballfantasies.svg')
 applications = appdir/'usr/share/applications'
 applications.mkdir(parents=True)
 shutil.copy2(appdir/'pinballfantasies.desktop', applications/'pinballfantasies.desktop')

@@ -16,6 +16,7 @@
   freezes is skipped instead of being played at once.
 - **A damaged high-score file** no longer stops the game from starting. The
   default scores are used and a copy of the file is kept.
+- **New app icon** on every platform.
 - **Suspended demo games** are restored on the next start too.
 
 Every package includes the official 10-minute Party Land demo. To play all four

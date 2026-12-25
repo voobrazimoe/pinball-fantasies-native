@@ -86,12 +86,13 @@ def check_exe(path):
     print('PASS Windows AMD64 EXE: seven exact PF RT_ICON images and RT_GROUP_ICON #1')
 
 def check():
-    for name in ('master','foreground','background'):
-        svg=ET.parse(ART/f'pf-icon-{name}.svg').getroot()
-        for element in svg.iter():
-            assert element.tag.split('}')[-1] in {'svg','title','g','rect','path','circle'}
-            assert not any('href' in k for k in element.attrib)
-    for size in (16,24,32,48,64,128,256,512,1024):
+    # The master is the tile alone: nothing is left of the picture's ground.
+    rows=dict(rgba(ART/'pf-icon-master.png'));assert len(rows)==1024
+    for x,y in ((0,0),(1023,0),(0,1023),(1023,1023),(55,55),(968,55),(55,968),(968,968)):
+        assert rows[y][x*4+3]==0,(x,y,'opaque corner')
+    for x,y in ((512,3),(512,1020),(3,512),(1020,512),(512,512)):
+        assert rows[y][x*4+3]==255,(x,y,'transparent tile')
+    for size in (16,24,32,48,64,128,256,512):
         assert png_size(ART/f'png/{size}/pinballfantasies.png')==(size,size)
     ico_entries()
     icns=(ART/'pf-icon.icns').read_bytes();assert icns[:4]==b'icns'
@@ -113,23 +114,26 @@ def check():
             icon=ET.parse(RES/f'mipmap-anydpi-{version}/{name}.xml').getroot()
             assert icon.tag=='adaptive-icon'
             for element in icon:
-                ref=element.get(A+'drawable');assert ref.startswith('@drawable/')
-                assert (RES/'drawable'/f'{ref.split("/")[1]}.xml').exists()
+                ref=element.get(A+'drawable');assert ref==f'@mipmap/ic_launcher_{element.tag}'
             assert {e.tag for e in icon}==({'background','foreground'}|({'monochrome'} if version=='v33' else set()))
     for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
         for name in ('ic_launcher','ic_launcher_round'):
             assert png_size(RES/f'mipmap-{density}/{name}.png')==(size,size)
-    # Entire adaptive mark, including orbit and ball, fits the inscribed safe
-    # circle: circle, rounded-square and squircle masks cannot clip it.
-    radius=1024*33/108
-    for y,row in rgba(ART/'png/foreground.png'):
-        for x in range(1024):
-            if row[x*4+3]>8:
-                assert (x+.5-512)**2+(y+.5-512)**2<=radius**2,(x,y,'outside adaptive safe zone')
+        for name in ('background','foreground','monochrome'):
+            assert png_size(RES/f'mipmap-{density}/ic_launcher_{name}.png')==(size*9//4,)*2
+    # The entire drawing, including orbit, stars and ball, fits the inscribed
+    # safe circle: circle, rounded-square and squircle masks cannot clip it.
+    # The dark rest of the foreground continues the background.
+    radius=432*33/108
+    for name in ('foreground','monochrome'):
+        for y,row in rgba(RES/f'mipmap-xxxhdpi/ic_launcher_{name}.png'):
+            for x in range(432):
+                if row[x*4+3]>8 and max(row[x*4:x*4+3])>100:
+                    assert (x+.5-216)**2+(y+.5-216)**2<=radius**2,(name,x,y,'outside adaptive safe zone')
     appimage=(ROOT/'tools/build_appimage.py').read_text()
     for text in ('Icon=pinballfantasies','pinballfantasies.png',"appdir/'.DirIcon'",'usr/share/icons/hicolor'):
         assert text in appimage
-    print('PASS SVG provenance structure, raster/ICO/ICNS sizes, adaptive safe zone and platform wiring')
+    print('PASS master cut-out, raster/ICO/ICNS sizes, adaptive safe zone and platform wiring')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--exe',type=Path)
