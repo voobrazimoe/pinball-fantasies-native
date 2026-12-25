@@ -23,6 +23,11 @@ type Runner struct {
 	Journal *Journal
 }
 
+// maxLag is the longest host delay that is caught up tick by tick. After a
+// longer one, such as the computer sleeping with the game in front, the game
+// goes on from where it stopped instead of playing the lost time at once.
+const maxLag = 2 * time.Second
+
 func New(r *frontend.Runtime, now func() time.Time) *Runner {
 	return &Runner{Runtime: r, Now: now, Next: now()}
 }
@@ -133,6 +138,9 @@ func (r *Runner) Advance(poll func(), pcm func([]byte) error) error {
 			r.Done = true
 		}
 		return nil
+	}
+	if now := r.Now(); now.Sub(r.Next) > maxLag {
+		r.Next = now
 	}
 	for !r.Now().Before(r.Next) {
 		if poll != nil {

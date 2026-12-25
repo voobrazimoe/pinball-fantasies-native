@@ -202,3 +202,20 @@ func TestDeadlinesThatBecomeDueDuringPCMSinkAreDrained(t *testing.T) {
 		t.Fatal("returned to host before draining due PCM", count, r.Next, *now)
 	}
 }
+
+// The computer may sleep with the game in front. The lost time is skipped, not
+// played at once with nobody at the flippers.
+func TestLongStallDoesNotPlayLostTime(t *testing.T) {
+	r, s, now := fixture(t)
+	advance(t, r)
+	*now = now.Add(8 * time.Hour)
+	advance(t, r)
+	if len(s.inputs) != 2 || !r.Next.Equal(now.Add(time.Second/71)) {
+		t.Fatalf("ticks %d next %v", len(s.inputs), r.Next)
+	}
+	*now = now.Add(maxLag)
+	advance(t, r)
+	if len(s.inputs) < 2+2*70 {
+		t.Fatalf("a short stall lost ticks: %d", len(s.inputs))
+	}
+}
