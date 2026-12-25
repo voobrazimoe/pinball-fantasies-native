@@ -1,7 +1,7 @@
 // Keeps the page's own files for playing without a network. The build puts the
 // version and the list of files in, so every build is stored as a whole.
 'use strict';
-const VERSION = '843595a122bf9dc9', FILES = ['./', 'audio-worklet.js', 'crt.glsl', 'files.js', 'font.js', 'host.js', 'icon-256.png', 'icon-512.png', 'manifest.webmanifest', 'pad.js', 'pinball.wasm', 'screen.js', 'style.css', 'wasm_exec.js', ];
+const VERSION = '343180ab9392d034', FILES = ['./', 'audio-worklet.js', 'crt.glsl', 'files.js', 'font.js', 'host.js', 'icon-256.png', 'icon-512.png', 'manifest.webmanifest', 'pad.js', 'pinball.wasm', 'screen.js', 'style.css', 'wasm_exec.js', ];
 const CACHE = 'pinball-fantasies-' + VERSION;
 addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))));

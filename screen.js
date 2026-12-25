@@ -21,7 +21,6 @@ function makeScreen(canvas, redraw) {
     void main() { vTexCoord = vec2(aPosition.x, 1.0 - aPosition.y); gl_Position = vec4(aPosition * 2.0 - 1.0, 0.0, 1.0); }`;
   const PLAIN = `precision mediump float; varying vec2 vTexCoord; uniform sampler2D uTexture;
     void main() { gl_FragColor = vec4(texture2D(uTexture, vTexCoord).rgb, 1.0); }`;
-  let fence = null, fenceLate = false;
   let crtSource, plain, crt, passes, frames, wide;
   function program(fragment) {
     const p = gl.createProgram();
@@ -87,7 +86,6 @@ function makeScreen(canvas, redraw) {
     } else if (pixels) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   }
   function setUp() {
-    fence = null;
     plain = program(PLAIN);
     passes = gl2 && crtSource ? split(crtSource) : null;
     crt = crtSource && !passes ? program(crtSource) : null;
@@ -110,15 +108,6 @@ function makeScreen(canvas, redraw) {
   }
   const screen = {
     crt: false,
-    // late counts the pictures that the GPU had not finished one frame later.
-    // The page's own rate stays at 60 then, but the display repeats pictures.
-    late: 0, shown: 0,
-    checkGPU() {
-      if (!gl2 || !fence) return;
-      const done = gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED;
-      if (!done && !fenceLate) { fenceLate = true; screen.late++; }
-      if (done) { gl.deleteSync(fence); fence = null; }
-    },
     detail: 1, // the share of the display's pixels each way, less when CRT is too slow
     resize(width, height) { // in CSS pixels; the canvas gets the display's own
       const ratio = devicePixelRatio * screen.detail;
@@ -149,12 +138,6 @@ function makeScreen(canvas, redraw) {
       } else {
         upload(frames.plain, gl.RGBA, pixels, w, h);
         draw(profile && crt || plain, canvas.height);
-      }
-      screen.shown++;
-      if (gl2 && !fence) {
-        fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        fenceLate = false;
-        gl.flush();
       }
     },
   };
