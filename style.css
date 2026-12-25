@@ -37,7 +37,9 @@ button:disabled { background: var(--mid); color: var(--shade); }
 #game { position: fixed; inset: 0; touch-action: none; }
 #screen { position: absolute; image-rendering: pixelated; }
 .zone, #pull { position: absolute; pointer-events: none; display: flex; align-items: center; justify-content: center; color: var(--amber); }
-.zone { background: rgb(243 178 69 / .1); border: 1px solid rgb(243 178 69 / .3); }
+/* --art is the player's opacity: 1 is the original look, 0 leaves the zones working but unseen. */
+.zone { background: rgb(243 178 69 / calc(.1 * var(--art, 1))); border: 1px solid rgb(243 178 69 / calc(.3 * var(--art, 1))); }
+.zone span, #pull { opacity: var(--art, 1); }
 #pull { flex-direction: column-reverse; justify-content: flex-start; gap: 8px; }
 #pull i { display: block; width: 8px; height: 0; background: var(--amber); }
 /* The target is larger than the visible tab. */
@@ -47,7 +49,8 @@ button:disabled { background: var(--mid); color: var(--shade); }
   position: absolute; display: grid; gap: 8px; padding: 8px; background: var(--face);
   box-shadow: inset 2px 2px var(--light), inset -2px -2px var(--shade); outline: 1px solid #000;
 }
-#panel button { min-height: 48px; }
+#panel button { min-height: 44px; }
+#panel .name { display: flex; align-items: center; justify-content: center; color: #000; }
 #stats {
   position: absolute; pointer-events: none; padding: 4px 6px; background: rgb(0 0 0 / .75); color: var(--amber);
   font-size: 11px; line-height: 1.35;
