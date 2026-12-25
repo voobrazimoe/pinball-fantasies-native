@@ -1,4 +1,4 @@
-# Pinball Fantasies v0.1.13
+# Pinball Fantasies v0.2.0
 
 - **Import from GOG.** Choose the GOG installer, a GOG installation, a CD image
   or a folder above the game. The installer does not have to be run. Works on

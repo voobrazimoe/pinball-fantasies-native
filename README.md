@@ -8,18 +8,18 @@ Native, source-guided beta reimplementation of the DOS version of **Pinball Fant
 
 ## Quick start
 
-Download the latest [v0.1.13 release](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) for your platform:
+Download the latest [v0.2.0 release](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) for your platform:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-Windows-x64.zip) (or the single [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-android.apk)
-- [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-Windows-x64.zip) (or the single [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-android.apk)
+- [SHA256 checksums](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/SHA256SUMS.txt)
 
 > **Ball feels heavy?** So it does in the original DOS game: its default table angle is `HIGH`. Like the original, the port lets you set `ANGLE: LOW` in the F5 options (or on the launcher page), and the ball floats more.
 
-## What's new in v0.1.13
+## What's new in v0.2.0
 
 - **Import from GOG.** Choose the GOG installer, a GOG installation, a CD image or a folder above the game. The installer does not have to be run.
 - **Whole table with one key.** `V` switches between the whole table and the scrolling view.
@@ -36,7 +36,7 @@ Download the latest [v0.1.13 release](https://github.com/voobrazimoe/pinball-fan
 - CRT profiles (`LOTTES`, `HYLLIAN`, `PI`), remembered fullscreen, full-table view.
 - Multiplayer for up to 8 players, as in the original.
 
-See the [v0.1.13 release notes](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) and [gamepad / Steam Deck controls](docs/gamepads-steam-deck.md).
+See the [v0.2.0 release notes](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) and [gamepad / Steam Deck controls](docs/gamepads-steam-deck.md).
 
 Every build starts by offering a choice until the full game is installed: **import the full game** from your original DOS folder, a GOG installation or the GOG installer itself, or **play the bundled 10-minute demo**. Imported files are validated and copied into the app's own storage; the choice no longer appears once the full game is imported.
 
@@ -55,7 +55,7 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Android quick start
 
-Download the public `PinballFantasies-android.apk` from the v0.1.13 release above:
+Download the public `PinballFantasies-android.apk` from the v0.2.0 release above:
 
 1. Install the APK and open Pinball Fantasies (Android 8.1 or later).
 2. Tap **Import game folder** and choose the folder with the supported original DOS files listed below, a GOG installation or the GOG installer, or tap **Play 10-minute demo**.

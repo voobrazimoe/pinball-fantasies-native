@@ -8,18 +8,18 @@
 
 ## Быстрый старт
 
-Скачайте актуальный [релиз v0.1.13](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) для своей платформы:
+Скачайте актуальный [релиз v0.2.0](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) для своей платформы:
 
-- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/pinballfantasies.exe))
-- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-x86_64.AppImage)
-- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-arm64.zip)
-- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-macOS-x64.zip)
-- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/PinballFantasies-android.apk)
-- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.1.13/SHA256SUMS.txt)
+- [Windows x86_64: PinballFantasies-Windows-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-Windows-x64.zip) (или отдельный [pinballfantasies.exe](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/pinballfantasies.exe))
+- [Linux x86_64: PinballFantasies-x86_64.AppImage](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-x86_64.AppImage)
+- [macOS Apple Silicon ARM64: PinballFantasies-macOS-arm64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-macOS-arm64.zip)
+- [macOS Intel x86_64: PinballFantasies-macOS-x64.zip](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-macOS-x64.zip)
+- [Android ARM64 + x86_64: PinballFantasies-android.apk](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/PinballFantasies-android.apk)
+- [Контрольные суммы SHA256](https://github.com/voobrazimoe/pinball-fantasies-native/releases/download/v0.2.0/SHA256SUMS.txt)
 
 > **Шар кажется тяжёлым?** В DOS-оригинале он такой же: там по умолчанию угол стола `HIGH`. Как и в оригинале, можно выбрать `ANGLE: LOW` в настройках F5 (или на странице игры в лаунчере), и шар станет легче.
 
-## Что нового в v0.1.13
+## Что нового в v0.2.0
 
 - **Импорт из GOG.** Можно выбрать установщик GOG, установленную GOG-версию, образ CD или папку выше игры. Запускать установщик не нужно.
 - **Весь стол одной клавишей.** `V` переключает вид всего стола и вид со скроллом.
@@ -36,7 +36,7 @@
 - Профили CRT (`LOTTES`, `HYLLIAN`, `PI`), запоминаемый полноэкранный режим, вид всего стола.
 - До 8 игроков, как в оригинале.
 
-Подробнее в [описании релиза v0.1.13](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.1.13) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
+Подробнее в [описании релиза v0.2.0](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) и [инструкции по геймпадам и Steam Deck](docs/gamepads-steam-deck.md).
 
 Пока полная игра не установлена, при запуске любая сборка предлагает выбор: **импортировать полную игру** из папки с оригинальной DOS-версией, из установленной GOG-версии или прямо из установщика GOG либо **запустить встроенную 10-минутную демоверсию**. Импортированные файлы проверяются и копируются в собственное хранилище приложения; после импорта полной игры выбор больше не появляется.
 
@@ -55,7 +55,7 @@ chmod +x PinballFantasies-x86_64.AppImage
 
 ## Быстрый старт на Android
 
-Скачайте публичный `PinballFantasies-android.apk` из релиза v0.1.13 по ссылке выше:
+Скачайте публичный `PinballFantasies-android.apk` из релиза v0.2.0 по ссылке выше:
 
 1. Установите APK и откройте Pinball Fantasies (Android 8.1 или новее).
 2. Нажмите **Import game folder** и выберите папку с поддерживаемыми оригинальными DOS-файлами из списка ниже, с установленной GOG-версией или с установщиком GOG либо нажмите **Play 10-minute demo**.
