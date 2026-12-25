@@ -71,8 +71,9 @@ func Logo(data string) (picture *image.RGBA, logo, ground image.Rectangle, err e
 }
 
 // Suspended tells whether the last program with state was ended by the system
-// during a game, which the next Load then restores.
-func Suspended(state string) bool {
+// during a game, which the next Load then restores. The demo and the full game
+// share the place.
+func Suspended(state, _ string) bool {
 	_, err := os.Stat(filepath.Join(state, engine.SnapshotName))
 	return err == nil
 }
