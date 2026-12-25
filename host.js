@@ -66,15 +66,15 @@
   const writeAll = () => document.querySelectorAll('[data-text]').forEach(e => write(e, e.dataset.text));
 
   // ---- The player's settings of this page; the game keeps its own ----
-  const settings = {zone: 1, opacity: 50, volume: 100, shake: false, side: false, crt: ''}; // crt: '' lets the page choose, 'light' or 'full'
+  const settings = {zone: 1, opacity: 50, volume: 100, shake: false, side: false, crt: ''}; // crt: 'off' once the page has turned it off, 'keep' when the player wants it all the same
   try { Object.assign(settings, JSON.parse(localStorage.getItem('touch') || '{}')); } catch (error) { console.warn(error); }
+  if (settings.crt !== 'keep' && settings.crt !== 'off') settings.crt = '';
   function saveSettings() {
     try { localStorage.setItem('touch', JSON.stringify(settings)); } catch (error) { console.warn(error); }
   }
   function settingsChanged() {
     saveSettings();
     applySettings();
-    setDetail();
     layout();
     shown = '';
     showPanel();
@@ -179,6 +179,7 @@
       demo = isDemo;
       const data = demo ? call('demo') : FULL;
       if (speaker) speaker.port.postMessage('clear');
+      pace.crt = -1;
       call('load', data, demo ? '/state/demo' : '/state/full', forward(now()), hear, screen.crt);
       pad.reset();
       $('start').hidden = true;
@@ -279,22 +280,41 @@
   addEventListener('pageshow', resume);
 
   // ---- A slow GPU ----
-  // With the shared CRT shader an older GPU falls behind, and pictures are left
-  // out. Such a phone gets the light form, unless the player chose the full one.
-  const WAIT = 7, LATE = 25, WINDOW = 5000;
-  const pace = {crt: 0, from: 0, last: 0, waits: 0};
-  function setDetail() { screen.light = settings.crt === 'light'; turned = true; }
+  // With CRT an older GPU falls behind: the ball jerks and the sound breaks up.
+  // There the page turns CRT off, once. A player who turns it on again keeps it.
+  const WAIT = 7, LATE = 25, WINDOW = 5000, MANY = 5;
+  const pace = {crt: -1, from: 0, last: 0, waits: 0, dropping: false, tapped: 0};
   function watchPace(at, drawing) {
-    if (state.crt !== pace.crt) { pace.crt = state.crt; pace.from = 0; setDetail(); }
-    if (!state.crt || settings.crt || state.mode !== PLAYING) { pace.from = 0; return; }
+    if (state.crt !== pace.crt) {
+      if (pace.crt === 0 && settings.crt === 'off') { settings.crt = 'keep'; saveSettings(); }
+      pace.crt = state.crt;
+      pace.from = 0;
+    }
+    if (!state.crt) pace.dropping = false;
+    if (!state.crt || settings.crt === 'keep' || state.mode !== PLAYING) { pace.from = 0; return; }
+    if (settings.crt === 'off') pace.dropping = true;
+    if (pace.dropping) { // S goes through the profiles, and off comes after the last
+      if (at - pace.tapped > 200) { pace.tapped = at; tap(KEY.s); }
+      return;
+    }
     // Loading and shader start-up are over after a second of steady play.
     const gap = at - pace.last;
     if (!pace.from || gap > 250) { pace.from = at + 1000; pace.waits = 0; }
     pace.last = at;
     if (at < pace.from) return;
     if (drawing > WAIT || gap > LATE) pace.waits++;
-    if (pace.waits >= 3) { settings.crt = 'light'; saveSettings(); setDetail(); }
-    else if (at - pace.from > WINDOW) { pace.from = at; pace.waits = 0; }
+    if (pace.waits >= MANY) {
+      settings.crt = 'off';
+      saveSettings();
+      notice('CRT is too slow here and was turned off');
+    } else if (at - pace.from > WINDOW) { pace.from = at; pace.waits = 0; }
+  }
+  let noticeEnd;
+  function notice(text) {
+    $('notice').hidden = false;
+    write($('notice'), text);
+    clearTimeout(noticeEnd);
+    noticeEnd = setTimeout(() => { $('notice').hidden = true; }, 5000);
   }
 
   // ---- Measurements ----
@@ -314,7 +334,7 @@
       `engine  ${(sum(costs) / costs.length).toFixed(1)} ms, worst ${costs.at(-1).toFixed(1)} ms\n` +
       `drawing ${(sum(draws) / draws.length).toFixed(1)} ms, worst ${draws.at(-1).toFixed(1)} ms\n` +
       (audio ? `sound   ${soundReport.queued.toFixed(0)} + ${(1000 * (audio.outputLatency || audio.baseLatency || 0)).toFixed(0)} ms, ` +
-        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     ${$('screen').width}x${$('screen').height}${state.crt ? screen.light ? ' CRT light' : ' CRT' : ''}` : '');
+        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     ${$('screen').width}x${$('screen').height}${state.crt ? ' CRT' : ''}` : '');
     samples = [samples.at(-1)];
     statsAt = start;
   }
@@ -421,14 +441,13 @@
       ['+', set(key, Math.min(100, settings[key] + by)), false, 1],
     ];
     const rows = [['Zones', null, false, 3], ...['S', 'M', 'L'].map((name, i) => [name, set('zone', i), settings.zone === i, 1])];
-    const wide = innerWidth > innerHeight, half = wide ? 6 / (1 + !!window.DeviceMotionEvent + !!screen.crt) : 6;
+    const wide = innerWidth > innerHeight, half = wide && window.DeviceMotionEvent ? 3 : 6;
     rows.push(...step('Opacity', 'opacity', 25), ...step('Volume', 'volume', 10));
     if (window.DeviceMotionEvent) rows.push([settings.shake ? 'Shake on' : 'Shake off', async () => {
       settings.shake = !settings.shake && await listenToShakes();
       settingsChanged();
     }, false, half]);
     if (wide) rows.push([settings.side ? 'Sides on' : 'Sides off', set('side', !settings.side), false, half]);
-    if (screen.crt) rows.push([settings.crt === 'light' ? 'CRT light' : 'CRT full', set('crt', settings.crt === 'light' ? 'full' : 'light'), false, half]);
     rows.push(['Done', () => { menu = ''; showZones(); showPanel(); }, true, 6]);
     return rows;
   }
@@ -626,7 +645,6 @@
   // ---- Start ----
   (async () => {
     applySettings();
-    setDetail();
     writeAll();
     write($('help'), 'Loading...');
     try {
