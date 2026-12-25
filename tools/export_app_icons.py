@@ -75,7 +75,7 @@ def android(master):
     red, green, blue = inner.split()
     bright = ImageChops.lighter(ImageChops.lighter(red, green), blue)
     drawing = Image.new('RGBA', inner.size, (255, 255, 255, 0))
-    drawing.putalpha(bright.point(lambda v: max(0, min(255, (v-130)*6))))
+    drawing.putalpha(ImageChops.multiply(bright.point(lambda v: max(0, min(255, (v-130)*6))), feather))
     inner.putalpha(feather)
 
     def layer(image):
