@@ -21,15 +21,17 @@ AudioWorklet needs it.
   holds the touch zones and panels in the Android app's proportions.
 - `screen.js` presents frames with WebGL, nearest or through the shared CRT
   shader (`trilogy/crt/shader.glsl`). WebGL 2 runs that shader in two
-  passes, about a third of the work. When a phone still makes
-  the page wait for its GPU, CRT is drawn with 0.6 of the resolution each way;
-  Settings shows it as CRT light and can change it. Without WebGL
+  passes, about a third of the work. An older phone still
+  leaves pictures out with it, so there is CRT light: similar profiles from one
+  filtered read per pixel. The page switches to it by itself, and Settings
+  can change it. Without WebGL
   there is a plain canvas and the CRT option is hidden.
 - `pad.js` reads one gamepad with the browser's standard mapping. The touch
   controls hide while it is used, and the next touch brings them back.
 - `audio-worklet.js` plays the PCM from a short queue. It holds the queue's lowest
   point near 9 ms by changing the speed by up to 0.3%, raises that
-  margin after a gap and lowers it again in quiet play.
+  margin after a gap and lowers it again in quiet play. When a picture is late,
+  a timer advances the game so that the sound still comes in time.
 - `sw.js` keeps the page's files for playing offline. Each build is stored as a
   whole, and a new one takes over on the start page, never during a game.
 - The site holds no commercial game files, only the official 10-minute demo that

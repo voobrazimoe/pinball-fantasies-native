@@ -217,7 +217,7 @@
     if (!running) return;
     requestAnimationFrame(loop);
     if (suspended) return;
-    const start = now();
+    const start = drawn = now();
     let drawing = 0;
     try {
       pad.poll();
@@ -233,6 +233,14 @@
     measure(start, now(), drawing);
     watchPace(start, drawing);
   }
+  // The sound does not wait for a late picture: when the display has not asked
+  // for one in time, the game goes on without it. Its next picture shows that.
+  const PATIENCE = 21;
+  let drawn = 0;
+  setInterval(() => {
+    if (!running || suspended || now() - drawn < PATIENCE || now() - clock < 14) return;
+    try { call('advance', forward(now())); } catch (error) { console.warn(error); }
+  }, 5);
   function present() {
     const size = call('frame'), w = size >> 16, h = size & 65535;
     if (source.w !== w || source.h !== h) {
@@ -271,41 +279,42 @@
   addEventListener('pageshow', resume);
 
   // ---- A slow GPU ----
-  // A GPU that falls behind makes the page wait inside its drawing calls. The
-  // ball jerks then, and the sound, which the page also delivers, comes late.
-  // Such a phone gets CRT with fewer pixels, unless the player chose the detail.
-  const LIGHT = .6, WAIT = 7, WINDOW = 5000;
+  // With the shared CRT shader an older GPU falls behind, and pictures are left
+  // out. Such a phone gets the light form, unless the player chose the full one.
+  const WAIT = 7, LATE = 25, WINDOW = 5000;
   const pace = {crt: 0, from: 0, last: 0, waits: 0};
-  function setDetail() {
-    const detail = state.crt && settings.crt === 'light' ? LIGHT : 1;
-    if (screen.detail !== undefined && screen.detail !== detail) { screen.detail = detail; layout(); }
-  }
+  function setDetail() { screen.light = settings.crt === 'light'; turned = true; }
   function watchPace(at, drawing) {
     if (state.crt !== pace.crt) { pace.crt = state.crt; pace.from = 0; setDetail(); }
     if (!state.crt || settings.crt || state.mode !== PLAYING) { pace.from = 0; return; }
     // Loading and shader start-up are over after a second of steady play.
-    if (!pace.from || at - pace.last > 250) { pace.from = at + 1000; pace.waits = 0; }
+    const gap = at - pace.last;
+    if (!pace.from || gap > 250) { pace.from = at + 1000; pace.waits = 0; }
     pace.last = at;
     if (at < pace.from) return;
-    if (drawing > WAIT) pace.waits++;
+    if (drawing > WAIT || gap > LATE) pace.waits++;
     if (pace.waits >= 3) { settings.crt = 'light'; saveSettings(); setDetail(); }
     else if (at - pace.from > WINDOW) { pace.from = at; pace.waits = 0; }
   }
 
   // ---- Measurements ----
-  let samples = [], statsAt = 0;
+  let samples = [], statsAt = 0, before = 0, late = [];
   function measure(start, end, drawing) {
-    if ($('stats').hidden) return;
+    if ($('stats').hidden) { before = 0; late = []; return; }
+    if (before && start - before > 25) late.push(start);
+    before = start;
+    late = late.filter(at => start - at < 10000);
     samples.push({start, cost: end - start - drawing, drawing});
     if (start - statsAt < 1000) return;
     const gaps = samples.slice(1).map((s, i) => s.start - samples[i].start).sort((a, b) => a - b);
     const costs = samples.map(s => s.cost).sort((a, b) => a - b), draws = samples.map(s => s.drawing).sort((a, b) => a - b), sum = a => a.reduce((x, y) => x + y, 0);
     if (gaps.length) $('stats').textContent =
       `picture ${(1000 / (sum(gaps) / gaps.length)).toFixed(0)}/s, worst wait ${gaps.at(-1).toFixed(0)} ms\n` +
+      `late    ${late.length} in the last 10 s\n` +
       `engine  ${(sum(costs) / costs.length).toFixed(1)} ms, worst ${costs.at(-1).toFixed(1)} ms\n` +
       `drawing ${(sum(draws) / draws.length).toFixed(1)} ms, worst ${draws.at(-1).toFixed(1)} ms\n` +
       (audio ? `sound   ${soundReport.queued.toFixed(0)} + ${(1000 * (audio.outputLatency || audio.baseLatency || 0)).toFixed(0)} ms, ` +
-        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     ${$('screen').width}x${$('screen').height}${state.crt ? ' CRT' : ''}` : '');
+        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (screen.crt ? `\nGPU     ${$('screen').width}x${$('screen').height}${state.crt ? screen.light ? ' CRT light' : ' CRT' : ''}` : '');
     samples = [samples.at(-1)];
     statsAt = start;
   }
@@ -617,6 +626,7 @@
   // ---- Start ----
   (async () => {
     applySettings();
+    setDetail();
     writeAll();
     write($('help'), 'Loading...');
     try {
