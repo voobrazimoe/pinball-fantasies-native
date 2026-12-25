@@ -156,6 +156,7 @@ func (e *Engine) adopt(rt *frontend.Runtime, journal *source.Journal, ticks uint
 	r.Journal, r.Ticks = journal, ticks
 	e.runner = r
 	e.musicPicks = rt.Model.MusicPicks
+	e.viewPicks = rt.Model.ViewPicks
 }
 
 // saveSnapshot writes the suspended game, or removes a stale snapshot when

@@ -118,6 +118,12 @@ type Model struct {
 	MusicPicks int
 	MusicMode  music.Mode
 
+	// ViewPicks counts V presses (the engine shows the view's name);
+	// lastScroll is the scroll mode V returns to. See view.go.
+	ViewPicks   int
+	lastScroll  settings.ScrollMode
+	scrollKnown bool
+
 	// Original cheats typed in attract (cheats.go).
 	cheatDecoder                     gameplay.CheatDecoder
 	cheatTimeline                    *presentation.CheatTimeline
