@@ -2,7 +2,12 @@ package frontend
 
 import (
 	"image"
+
+	"pinballfantasies/internal/settings"
 )
+
+// matrixField is MATRIX in the order of settings.Config.Values.
+const matrixField = 6
 
 func (m *Model) openOptions() {
 	m.OptionsOrigin = m.Mode
@@ -16,7 +21,7 @@ func (m *Model) openOptions() {
 // Options rows by settings field: the DOS menu, then MATRIX, then CRT where the
 // host can show it. SAVE AND EXIT follows them.
 func (m *Model) optionFields() []int {
-	fields := []int{0, 1, 2, 3, 4, 6}
+	fields := []int{0, 1, 2, 3, 4, matrixField}
 	if m.CRTAvailable {
 		fields = append(fields, 5)
 	}
@@ -30,6 +35,16 @@ func (m *Model) optionsKey(k Key) {
 		return
 	}
 	rows := m.optionSaveRow() + 1
+	if k == WholeSelect {
+		if m.OptionRow < m.optionSaveRow() && m.optionFields()[m.OptionRow] == matrixField {
+			scroll := m.Settings.ScrollMode
+			m.Settings.ScrollMode = settings.ScrollOff
+			m.Settings.Cycle(matrixField)
+			m.Settings.ScrollMode = scroll
+			return
+		}
+		k = Enter
+	}
 	switch k {
 	case Up:
 		m.OptionRow = (m.OptionRow + rows - 1) % rows
@@ -65,7 +80,9 @@ func (m *Model) tickOptions() {
 	}
 }
 
-func (v *View) optionsFrame(m *Model) *image.RGBA {
+// optionsFrame shows MATRIX for the whole table when whole is set: the host
+// then shows that view whatever SCROLLING says.
+func (v *View) optionsFrame(m *Model, whole bool) *image.RGBA {
 	// SHOWMENU fades the preceding page for five syncs before exposing text.
 	if m.OptionTick < 5 && !m.OptionsLeaving {
 		previous := *m
@@ -84,6 +101,11 @@ func (v *View) optionsFrame(m *Model) *image.RGBA {
 	}
 	v.sidebarInfo(out, m.SidebarTick, v.Art.OptionsInfo)
 	values := m.Settings.Values()
+	if whole {
+		c := m.Settings
+		c.ScrollMode = settings.ScrollOff
+		values[matrixField] = c.Values()[matrixField]
+	}
 	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       "}
 	rows := []string{"OPTIONS MENU", ""}
 	for _, field := range m.optionFields() {

@@ -640,27 +640,32 @@ func ComposeHeight(field *image.RGBA, d *Display, p [768]byte, off, on byte, hei
 	return out
 }
 
-// ComposeFullTable places the unchanged table-space renderer below the matrix.
+// ComposeFullTable places the unchanged table-space renderer below the matrix,
+// its default place.
 func ComposeFullTable(field *image.RGBA, d *Display, p [768]byte, off, on byte) *image.RGBA {
 	return ComposeFullTableOffset(field, d, p, off, on, 0)
+}
+
+func ComposeFullTableOffset(field *image.RGBA, d *Display, p [768]byte, off, on byte, screenOffset int16) *image.RGBA {
+	return composeWhole(field, d, p, off, on, screenOffset, settings.Config{ScrollMode: settings.ScrollOff})
 }
 
 // SETSCREENSTART adds SCREENPOSY to the source raster: positive nudge exposes
 // later table rows, moving artwork upward by exactly that many pixels. Keep
 // the matrix fixed and clip the field to its own rectangle. No shake clock.
-func ComposeFullTableOffset(field *image.RGBA, d *Display, p [768]byte, off, on byte, screenOffset int16) *image.RGBA {
+func composeWhole(field *image.RGBA, d *Display, p [768]byte, off, on byte, screenOffset int16, c settings.Config) *image.RGBA {
 	out := image.NewRGBA(image.Rect(0, 0, 320, 609))
-	area := image.Rect(0, 33, 320, 609)
+	area := image.Rect(0, c.TableY(), 320, c.TableY()+576)
 	if screenOffset != 0 {
 		draw.Draw(out, area, image.NewUniform(color.Black), image.Point{}, draw.Src)
 	}
 	draw.Draw(out, area, field, image.Pt(0, int(screenOffset)), draw.Src)
-	d.DrawAt(out, p, off, on, 0)
+	d.DrawAt(out, p, off, on, c.MatrixY())
 	return out
 }
 func ComposeNative(field *image.RGBA, d *Display, p [768]byte, off, on byte, c settings.Config, screenOffset int16) *image.RGBA {
 	if c.ScrollMode == settings.ScrollOff {
-		return ComposeFullTableOffset(field, d, p, off, on, screenOffset)
+		return composeWhole(field, d, p, off, on, screenOffset, c)
 	}
 	if c.MatrixY() != 0 {
 		return ComposeHeight(field, d, p, off, on, c.FieldHeight())

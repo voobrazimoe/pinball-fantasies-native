@@ -22,6 +22,11 @@ const (
 	F8     Key = 66
 	Up     Key = 72
 	Down   Key = 80
+
+	// WholeSelect is Enter in the options while the host shows the whole
+	// table whatever SCROLLING says, as a tall screen does: MATRIX then
+	// changes the place in that view. No keyboard sends it.
+	WholeSelect Key = 0xF0
 )
 
 // ALFA_KEYS matches all four pinned DOS PRGs: A-Z and Space as '*'.

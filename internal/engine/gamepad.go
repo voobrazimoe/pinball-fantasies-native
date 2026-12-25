@@ -55,6 +55,7 @@ func (e *Engine) Gamepad(kind, a, b int) error {
 	input.Gameplay.Left, input.Gameplay.Right = p.Left, p.Right
 	input.Gameplay.Down, input.Gameplay.Tilt = p.Down, p.Tilt
 	input.Gameplay.Release = input.Gameplay.Release && !e.held.Down
+	input.Keys = e.keys(input.Keys...)
 	e.runner.Submit(input)
 	return nil
 }

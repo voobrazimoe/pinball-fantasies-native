@@ -184,6 +184,35 @@ func TestFullscreenPreference(t *testing.T) {
 	}
 }
 
+// Each view keeps its own place of the matrix; the row changes the chosen
+// view's.
+func TestMatrixPlaceOfTheWholeTable(t *testing.T) {
+	c := Defaults()
+	c.ScrollMode = ScrollOff
+	if c.MatrixY() != 0 || c.TableY() != 33 || c.Values()[6] != "TOP   " {
+		t.Fatal("the whole table has the matrix on top by default", c)
+	}
+	c.Cycle(6)
+	if c.MatrixY() != 576 || c.TableY() != 0 || c.Values()[6] != "BOTTOM" || c.MatrixTop != 0 {
+		t.Fatal("matrix below the whole table", c)
+	}
+	for _, crt := range []CRTMode{CRTOff, CRTPiLite} {
+		for top := byte(0); top < 2; top++ {
+			c.CRT, c.MatrixTop = crt, top
+			if got, e := Decode(c.Bytes()); e != nil || got != c {
+				t.Fatal(got, e)
+			}
+			if got := Defaults().ApplyText(c.Text()); got != c {
+				t.Fatal("settings.ini", got)
+			}
+		}
+	}
+	c.ScrollMode, c.MatrixTop = ScrollSoft, 0
+	if c.MatrixY() != 207 || c.Values()[6] != "BOTTOM" {
+		t.Fatal("scrolling view", c)
+	}
+}
+
 func TestMatrixPlace(t *testing.T) {
 	c := Defaults()
 	if c.MatrixY() != 207 || c.TableY() != 0 || c.Bytes()[4] != 1 {

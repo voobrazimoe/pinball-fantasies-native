@@ -37,7 +37,7 @@ func (v *View) framePresentation(m *Model, full bool) *image.RGBA {
 	case Startup:
 		return v.startup(m)
 	case Options:
-		return v.optionsFrame(m)
+		return v.optionsFrame(m, full)
 	case Selector, SelectorText:
 		return v.selectorFrame(m)
 	case Quit:

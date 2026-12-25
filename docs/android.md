@@ -309,7 +309,7 @@ performed by the setter or orientation choice.
 
 The renderer chooses portrait when surface height ≥ width, sets full_table=1
 before retrieval, and presents the complete 320×33 matrix above the 320×576
-field (320×609) in table modes. Frontend menus keep their own authoritative
+field (320×609), or below it if MATRIX says so for the whole table, in table modes. Frontend menus keep their own authoritative
 raster. Landscape sets 0 and immediately restores saved HARD/MEDIUM/SOFT/OFF
 presentation, including preferences changed through the normal options screen.
 Orientation never writes or temporarily assigns saved settings.

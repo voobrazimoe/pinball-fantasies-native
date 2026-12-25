@@ -27,7 +27,7 @@ func TestMatrixOnTopSwapsTheFrame(t *testing.T) {
 	}
 	for _, g := range games {
 		for table := 1; table <= g.tables; table++ {
-			for resolution := byte(0); resolution < 2; resolution++ {
+			for resolution := byte(0); resolution < 3; resolution++ { // 2 is the whole table
 				load := func(top byte) *Runtime {
 					r, err := LoadConfigured(g.dir, nil, &settings.Store{Directory: t.TempDir()})
 					if err != nil {
@@ -35,6 +35,10 @@ func TestMatrixOnTopSwapsTheFrame(t *testing.T) {
 					}
 					c := settings.Defaults()
 					c.Resolution, c.MatrixTop = resolution, top
+					if resolution == 2 {
+						c.Resolution, c.MatrixTop = 0, 0
+						c.ScrollMode, c.WholeBottom = settings.ScrollOff, 1-top
+					}
 					r.Model.Settings = c
 					runKey(t, r, Space)
 					runKey(t, r, Key(int(F1)+table-1))

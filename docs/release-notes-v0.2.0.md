@@ -5,8 +5,9 @@
   Windows, Linux, macOS and Android.
 - **Whole table with one key.** `V` switches between the whole table and the
   scrolling view at a table, in play and in pause.
-- **Matrix above or below.** The new `MATRIX` line in the F5 options puts the
-  dot matrix above the scrolling table. By default it stays below, as in DOS.
+- **Matrix above or below.** The new `MATRIX` line in the F5 options moves the
+  dot matrix above or below the table. The scrolling view and the whole table
+  each keep their own place.
 - **Shorter sound delay on Windows and Linux.** The sound queue no longer grows
   during play or after a stall. On macOS, late sound after a stall is dropped.
 - **Windows keeps the game running** when the sound device disappears or the

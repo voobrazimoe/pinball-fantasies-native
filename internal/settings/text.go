@@ -29,6 +29,7 @@ var textKeys = []struct {
 	{"resolution", []string{"normal", "high"}},
 	{"crt", []string{"off", "lottes", "hyllian", "pi"}},
 	{"matrix", []string{"bottom", "top"}},
+	{"matrix-table", []string{"top", "bottom"}},
 }
 
 func (c *Config) textField(i int) *byte {
@@ -45,8 +46,10 @@ func (c *Config) textField(i int) *byte {
 		return &c.Resolution
 	case 5:
 		return (*byte)(&c.CRT)
-	default:
+	case 6:
 		return &c.MatrixTop
+	default:
+		return &c.WholeBottom
 	}
 }
 

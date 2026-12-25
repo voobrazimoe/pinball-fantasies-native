@@ -38,8 +38,9 @@ type Config struct {
 	Music, Resolution byte
 	CRT               CRTMode
 	// MatrixTop puts the dot matrix above the scrolling field, as on the
-	// Amiga; DOS has it below. The whole-table view always has it on top.
-	MatrixTop byte
+	// Amiga; DOS has it below. The whole-table view keeps its own place, on top
+	// unless WholeBottom is set.
+	MatrixTop, WholeBottom byte
 }
 
 type LegacyRecord struct{ Balls, Angle, Scrolling, Music, Resolution, Mode byte }
@@ -69,8 +70,9 @@ func Legacy() Config { return Config{Angle: 1, ScrollMode: ScrollSoft, Resolutio
 
 // Native v2 stored CRT on/off. Native v3 stores the selected profile, with
 // Lottes Fast taking the place of the old ON value. OFF can still be saved as v1.
-// v4 adds the matrix place and is written only when it differs from DOS, so
-// older versions keep reading the file.
+// v4 adds the matrix place of the scrolling view and v5 that of the whole
+// table. Each is written only when a place differs from the default, so older
+// versions keep reading the file.
 func (c Config) Bytes() []byte {
 	b := []byte{'P', 'F', 'N', 'C', 1, 5, c.Balls, c.Angle, byte(c.ScrollMode), c.Music, c.Resolution}
 	if c.CRT != CRTOff {
@@ -81,10 +83,14 @@ func (c Config) Bytes() []byte {
 		b[4], b[5] = 4, 7
 		b = append(b[:11], byte(c.CRT), c.MatrixTop)
 	}
+	if c.WholeBottom != 0 {
+		b[4], b[5] = 5, 8
+		b = append(b[:11], byte(c.CRT), c.MatrixTop, c.WholeBottom)
+	}
 	return b
 }
 func (c Config) Validate() error {
-	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite || c.MatrixTop > 1 {
+	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite || c.MatrixTop > 1 || c.WholeBottom > 1 {
 		return fmt.Errorf("invalid native settings")
 	}
 	return nil
@@ -102,6 +108,8 @@ func Decode(b []byte) (Config, error) {
 		case 2, 3:
 		case 4:
 			payload = 7
+		case 5:
+			payload = 8
 		default:
 			return Defaults(), fmt.Errorf("unsupported native config version %d", version)
 		}
@@ -118,6 +126,9 @@ func Decode(b []byte) (Config, error) {
 		if version >= 4 {
 			c.MatrixTop = b[12]
 		}
+		if version >= 5 {
+			c.WholeBottom = b[13]
+		}
 		if e := c.Validate(); e != nil {
 			return Defaults(), e
 		}
@@ -133,6 +144,7 @@ func (c *Config) CycleCRT() {
 	c.CRT = (c.CRT + 1) % CRTMode(len(crtNames))
 }
 
+// Cycle changes a row of the options. MATRIX is the place in the chosen view.
 func (c *Config) Cycle(row int) {
 	if row == 5 {
 		c.CycleCRT()
@@ -142,7 +154,11 @@ func (c *Config) Cycle(row int) {
 		c.ScrollMode = (c.ScrollMode + 1) % 4
 		return
 	}
-	fields := [7]*byte{&c.Balls, &c.Angle, nil, &c.Music, &c.Resolution, nil, &c.MatrixTop}
+	matrix := &c.MatrixTop
+	if c.FullTable() {
+		matrix = &c.WholeBottom
+	}
+	fields := [7]*byte{&c.Balls, &c.Angle, nil, &c.Music, &c.Resolution, nil, matrix}
 	if row < 0 || row >= len(fields) {
 		return
 	}
@@ -151,7 +167,11 @@ func (c *Config) Cycle(row int) {
 	}
 }
 func (c Config) Values() [7]string {
-	return [7]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT], []string{"BOTTOM", "TOP   "}[c.MatrixTop]}
+	matrix := "BOTTOM"
+	if c.matrixAbove() {
+		matrix = "TOP   "
+	}
+	return [7]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT], matrix}
 }
 
 // FieldHeight is the source camera viewport, even when native OFF hides it.
@@ -174,10 +194,18 @@ func (c Config) MatrixY() int {
 	if c.TableY() != 0 {
 		return 0
 	}
-	return c.FieldHeight()
+	return c.RenderHeight()
+}
+
+// matrixAbove reports the place of the matrix in the chosen view.
+func (c Config) matrixAbove() bool {
+	if c.FullTable() {
+		return c.WholeBottom == 0
+	}
+	return c.MatrixTop != 0
 }
 func (c Config) TableY() int {
-	if c.FullTable() || c.MatrixTop != 0 {
+	if c.matrixAbove() {
 		return 33
 	}
 	return 0

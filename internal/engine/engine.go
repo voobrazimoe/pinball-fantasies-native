@@ -108,7 +108,20 @@ func (e *Engine) SetAction(a Action, down bool) error {
 // Key is an original logical DOS make code, never a native OS keycode.
 // Hosts suppress OS repeats and submit each physical make once.
 func (e *Engine) Key(code uint8) {
-	e.runner.Submit(frontend.Input{Gameplay: e.controls(), Keys: []frontend.Key{frontend.Key(code)}})
+	e.runner.Submit(frontend.Input{Gameplay: e.controls(), Keys: e.keys(frontend.Key(code))})
+}
+
+// keys tells the options, by the key itself, that the host shows the whole
+// table. So a suspended game's replay needs no more than the keys.
+func (e *Engine) keys(keys ...frontend.Key) []frontend.Key {
+	if e.fullTable && e.runner.Runtime.Model.Mode == frontend.Options {
+		for i, k := range keys {
+			if k == frontend.Enter || k == frontend.Space {
+				keys[i] = frontend.WholeSelect
+			}
+		}
+	}
+	return keys
 }
 func (e *Engine) Release() {
 	e.controls()

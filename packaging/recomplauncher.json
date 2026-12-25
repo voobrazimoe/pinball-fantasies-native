@@ -56,6 +56,7 @@
         "resolution": "normal",
         "crt": "off",
         "matrix": "bottom",
+        "matrix-table": "top",
         "fullscreen": "off"
       }
     }
@@ -232,6 +233,29 @@
       ],
       "defaults": {
         "matrix": "bottom"
+      }
+    },
+    {
+      "id": "matrix-table",
+      "label": "Dot matrix, whole table",
+      "help": "Where the score display is when the whole table is shown.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Bottom",
+          "set": {
+            "matrix-table": "bottom"
+          }
+        },
+        {
+          "label": "Top",
+          "set": {
+            "matrix-table": "top"
+          }
+        }
+      ],
+      "defaults": {
+        "matrix-table": "top"
       }
     },
     {
