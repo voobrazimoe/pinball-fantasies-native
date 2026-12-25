@@ -10,9 +10,9 @@ import (
 
 func TestViewKeySwitchesWholeTable(t *testing.T) {
 	dir := testinputs.DemoDir()
-	tables := 1
+	tables, first := 1, Playing // the demo goes straight to play
 	if d := os.Getenv("PF_DELUXE_CD_DATA"); d != "" {
-		dir, tables = d, 4
+		dir, tables, first = d, 4, TableAttract
 	}
 	for table := 1; table <= tables; table++ {
 		store := &settings.Store{Directory: t.TempDir()}
@@ -43,10 +43,12 @@ func TestViewKeySwitchesWholeTable(t *testing.T) {
 			}
 		}
 		runKey(t, r, V)
-		check("attract whole", TableAttract, settings.ScrollOff, 609)
+		check("first whole", first, settings.ScrollOff, 609)
 		runKey(t, r, V)
-		check("attract scrolling", TableAttract, settings.ScrollHard, 240)
-		runKey(t, r, Enter)
+		check("first scrolling", first, settings.ScrollHard, 240)
+		if first == TableAttract {
+			runKey(t, r, Enter)
+		}
 		runTicks(t, r, 150)
 		runKey(t, r, V)
 		check("play whole", Playing, settings.ScrollOff, 609)
@@ -61,7 +63,7 @@ func TestViewKeySwitchesWholeTable(t *testing.T) {
 		runKey(t, r, Space)
 		runKey(t, r, Key(int(F1)+table-1))
 		runKey(t, r, V)
-		check("next launch", TableAttract, settings.ScrollMedium, 240)
+		check("next launch", first, settings.ScrollMedium, 240)
 	}
 }
 
