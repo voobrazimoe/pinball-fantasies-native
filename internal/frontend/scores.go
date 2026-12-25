@@ -99,20 +99,38 @@ func (f FileStore) Load(table int) (Scores, error) {
 
 func (f FileStore) loadWithDefault(table int, fallback Scores) (Scores, error) {
 	name := fmt.Sprintf("TABLE%d.HI", table)
-	b, e := os.ReadFile(filepath.Join(f.Directory, name))
+	path := filepath.Join(f.Directory, name)
+	b, e := os.ReadFile(path)
+	if e == nil {
+		s, de := DecodeScores(b)
+		if de == nil {
+			return s, nil
+		}
+		// A damaged file must not keep the game from starting. The next high
+		// score replaces it, so keep a copy.
+		fmt.Fprintf(os.Stderr, "high scores in %s are damaged, kept as %s.damaged: %v\n", name, name, de)
+		if we := os.WriteFile(path+".damaged", b, 0600); we != nil {
+			storageWarning("damaged high scores", we)
+		}
+	} else if !os.IsNotExist(e) {
+		return Scores{}, e
+	}
+	if f.SeedDirectory == "" {
+		return fallback, nil
+	}
+	b, e = dosname.ReadFile(f.SeedDirectory, name)
 	if os.IsNotExist(e) {
-		if f.SeedDirectory == "" {
-			return fallback, nil
-		}
-		b, e = dosname.ReadFile(f.SeedDirectory, name)
-		if os.IsNotExist(e) {
-			return fallback, nil
-		}
+		return fallback, nil
 	}
 	if e != nil {
 		return Scores{}, e
 	}
-	return DecodeScores(b)
+	s, de := DecodeScores(b)
+	if de != nil {
+		fmt.Fprintf(os.Stderr, "original high scores in %s not used: %v\n", name, de)
+		return fallback, nil
+	}
+	return s, nil
 }
 func (f FileStore) Save(table int, s Scores) error {
 	if e := os.MkdirAll(f.Directory, 0700); e != nil {
