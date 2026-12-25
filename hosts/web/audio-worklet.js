@@ -1,6 +1,8 @@
 // Plays the engine's 48 kHz stereo blocks from a short queue.
 'use strict';
 const RING = 48000; // frames, one second
+const LEAST = 0.009 * 48000, MOST = 0.03 * 48000, STEP = 0.003 * 48000; // the margin
+const STALL = 0.06 * 48000 / 128; // blocks
 class Pinball extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -14,12 +16,15 @@ class Pinball extends AudioWorkletProcessor {
     this.blocks = 0;
     // The game delivers in steps of up to two ticks, so the queue swings. What
     // guards against a gap is its lowest point, which is held at the margin;
-    // every gap raises the margin a little, for a slower device.
-    this.margin = 0.009 * 48000;
+    // a gap raises it a little, and a quiet minute lowers it again. A long
+    // silence is a stall, such as a table being loaded, which no margin helps.
+    this.margin = LEAST;
+    this.silence = 0;  // blocks since the queue ran dry, 0 when it has not
+    this.calm = 0;     // seconds without a gap
     this.bottom = Infinity;
     this.speed = 1;
     this.port.onmessage = e => {
-      if (e.data === 'clear') { this.at = this.head; this.playing = false; return; }
+      if (e.data === 'clear') { this.at = this.head; this.playing = false; this.silence = 0; return; }
       const pcm = new Int16Array(e.data);
       for (let i = 0; i < pcm.length; i += 2) {
         const to = this.head++ % RING;
@@ -34,7 +39,15 @@ class Pinball extends AudioWorkletProcessor {
   process(_, [out]) {
     const left = out[0], right = out[1] || out[0], n = left.length;
     const queued = this.head - this.at;
-    if (!this.playing && queued >= this.start()) this.playing = true;
+    if (!this.playing && queued >= this.start()) {
+      this.playing = true;
+      if (this.silence && this.silence < STALL) {
+        this.gaps++;
+        this.calm = 0;
+        this.margin = Math.min(this.margin + STEP, MOST);
+      }
+      this.silence = 0;
+    } else if (this.silence) this.silence++;
     if (this.playing) {
       this.low = Math.min(this.low, queued);
       this.bottom = Math.min(this.bottom, queued);
@@ -43,7 +56,7 @@ class Pinball extends AudioWorkletProcessor {
       const step = 48000 / sampleRate * this.speed;
       if (step === 1) this.at = Math.round(this.at);
       for (let i = 0; i < n; i++) {
-        if (this.at + 1 >= this.head) { this.playing = false; this.gaps++; this.margin = Math.min(this.margin + 0.003 * 48000, 0.03 * 48000); break; }
+        if (this.at + 1 >= this.head) { this.playing = false; this.silence = 1; break; }
         const whole = Math.floor(this.at), part = this.at - whole, a = whole % RING, b = (whole + 1) % RING;
         left[i] = this.left[a] + (this.left[b] - this.left[a]) * part;
         right[i] = this.right[a] + (this.right[b] - this.right[a]) * part;
@@ -55,7 +68,8 @@ class Pinball extends AudioWorkletProcessor {
       this.speed = spare > 0.003 * 48000 ? 1.003 : spare < -0.003 * 48000 ? 0.997 : 1;
       this.bottom = Infinity;
     }
-    if (this.blocks % 375 === 0) { // each second
+    if (this.blocks % 375 === 0) {
+      if (++this.calm % 60 === 0) this.margin = Math.max(LEAST, this.margin - STEP); // each second
       this.port.postMessage({gaps: this.gaps, low: this.low === Infinity ? 0 : this.low / 48, queued: queued / 48});
       this.low = Infinity;
     }

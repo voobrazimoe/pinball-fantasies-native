@@ -24,8 +24,8 @@ AudioWorklet needs it.
 - `pad.js` reads one gamepad with the browser's standard mapping. The touch
   controls hide while it is used, and the next touch brings them back.
 - `audio-worklet.js` plays the PCM from a short queue. It holds the queue's lowest
-  point near 9 ms by changing the speed by up to 0.3%, and raises that margin
-  after each gap.
+  point near 9 ms by changing the speed by up to 0.3%, raises that
+  margin after a gap and lowers it again after a quiet minute.
 - `sw.js` keeps the page's files for playing offline. Each build is stored as a
   whole, and a new one takes over on the start page, never during a game.
 - The site holds no commercial game files, only the official 10-minute demo that
