@@ -10,6 +10,7 @@ const (
 	M      Key = 50
 	P      Key = 25
 	S      Key = 31
+	V      Key = 47
 	Space  Key = 57
 	F1     Key = 59
 	F2     Key = 60
@@ -42,7 +43,7 @@ func (m *Model) handleKeys(keys []Key) (consumedTick bool, err error) {
 		keys = keys[len(keys)-1:]
 	} // SCAN_CODE is one byte.
 	for _, k := range keys {
-		if m.crtKey(k) {
+		if m.crtKey(k) || m.viewKey(k) {
 			continue
 		}
 		mode := m.Mode

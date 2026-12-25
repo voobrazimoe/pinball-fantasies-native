@@ -47,6 +47,7 @@ func (m *Model) optionsKey(k Key) {
 }
 
 func (m *Model) leaveOptions() {
+	m.rememberScroll(m.optionEntry)
 	if m.Settings != m.optionEntry {
 		m.saveSettings()
 	}
