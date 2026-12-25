@@ -17,6 +17,8 @@ Users provide their own legally obtained DOS copy of Pinball Fantasies. PRG, MOD
 
 The public release artifacts are asset-free. Original game files are read as data containers and their x86 code is never executed.
 
+The screenshots in `docs/screenshots` show the running port with the original game's artwork, which stays with its owners.
+
 ## Project license
 
 The native implementation and project-authored material are released under the MIT License, copyright (c) 2026 voobrazimoe.

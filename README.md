@@ -6,6 +6,13 @@ Native, source-guided beta reimplementation of the DOS version of **Pinball Fant
 
 > **Important:** public builds include only the official 10-minute Party Land demo. To play the full game you need your own legally obtained DOS copy.
 
+<p align="center">
+  <img src="docs/screenshots/party-land.png" width="24%" alt="Party Land">
+  <img src="docs/screenshots/speed-devils.png" width="24%" alt="Speed Devils">
+  <img src="docs/screenshots/billion-dollar-gameshow.png" width="24%" alt="Billion Dollar Gameshow">
+  <img src="docs/screenshots/stones-n-bones.png" width="24%" alt="Stones 'n Bones">
+</p>
+
 ## Quick start
 
 Download the latest [v0.2.0 release](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) for your platform:

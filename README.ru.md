@@ -6,6 +6,13 @@
 
 > **Важно:** публичные сборки содержат только официальную 10-минутную демоверсию Party Land. Для полной игры нужна собственная легально полученная DOS-версия.
 
+<p align="center">
+  <img src="docs/screenshots/party-land.png" width="24%" alt="Party Land">
+  <img src="docs/screenshots/speed-devils.png" width="24%" alt="Speed Devils">
+  <img src="docs/screenshots/billion-dollar-gameshow.png" width="24%" alt="Billion Dollar Gameshow">
+  <img src="docs/screenshots/stones-n-bones.png" width="24%" alt="Stones 'n Bones">
+</p>
+
 ## Быстрый старт
 
 Скачайте актуальный [релиз v0.2.0](https://github.com/voobrazimoe/pinball-fantasies-native/releases/tag/v0.2.0) для своей платформы:
