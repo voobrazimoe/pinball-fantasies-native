@@ -222,6 +222,7 @@
       return startPage('The game stopped: ' + error.message);
     }
     measure(start, now());
+    watchPace(start);
   }
   function present() {
     const size = call('frame'), w = size >> 16, h = size & 65535;
@@ -260,6 +261,32 @@
   addEventListener('pagehide', suspend);
   addEventListener('pageshow', resume);
 
+  // ---- A slow GPU ----
+  // When CRT keeps a phone from drawing 50 pictures a second, it is drawn with
+  // fewer pixels. If that does not help, the limit lies elsewhere (as in the
+  // battery saver, which halves the display's rate) and the pixels come back.
+  const DETAIL = .67;
+  const pace = {crt: 0, from: 0, frames: 0, slow: 0, before: 0, done: false};
+  function setDetail(detail) { screen.detail = detail; layout(); }
+  function watchPace(at) {
+    if (state.crt !== pace.crt) {
+      if (screen.detail < 1 && !state.crt) setDetail(1);
+      Object.assign(pace, {crt: state.crt, from: 0, slow: 0, before: 0, done: false});
+    }
+    if (!state.crt || pace.done || screen.detail === undefined) return;
+    if (!pace.from || at - pace.last > 250) { pace.from = pace.last = at; pace.frames = 0; return; } // a start, or a stall
+    pace.last = at;
+    pace.frames++;
+    if (at - pace.from < 1000) return;
+    const rate = pace.frames * 1000 / (at - pace.from);
+    pace.from = 0;
+    if (pace.before) { // the second after the change
+      if (rate < pace.before * 1.15) setDetail(1);
+      pace.done = true;
+    } else if (rate >= 50) pace.slow = 0;
+    else if (++pace.slow === 2) { pace.before = rate; setDetail(DETAIL); }
+  }
+
   // ---- Measurements ----
   let samples = [], statsAt = 0;
   function measure(start, end) {
@@ -272,7 +299,7 @@
       `picture ${(1000 / (sum(gaps) / gaps.length)).toFixed(0)}/s, worst wait ${gaps.at(-1).toFixed(0)} ms\n` +
       `engine  ${(sum(costs) / costs.length).toFixed(1)} ms, worst ${costs.at(-1).toFixed(1)} ms\n` +
       (audio ? `sound   ${soundReport.queued.toFixed(0)} + ${(1000 * (audio.outputLatency || audio.baseLatency || 0)).toFixed(0)} ms, ` +
-        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound');
+        `gaps ${soundReport.gaps}\n        ${audio.sampleRate} Hz, ${audio.state}` : 'no sound') + (state.crt ? `\nCRT     ${$('screen').width}x${$('screen').height}` : '');
     samples = [samples.at(-1)];
     statsAt = start;
   }
