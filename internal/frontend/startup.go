@@ -68,11 +68,7 @@ func (v *View) startup(m *Model) *image.RGBA {
 	case 3:
 		blit(out, a[6], 0, 0, 320, 200, 0, 0)
 	case 4:
-		// BIOS mode12h clears VRAM to index0, then INTRO fades the image's
-		// entire DAC palette. Unwritten pixels therefore use its color0 too.
-		pal := a[7].Palette
-		draw.Draw(out, out.Rect, image.NewUniform(color.RGBA{pal[0], pal[1], pal[2], 255}), image.Point{}, draw.Src)
-		blit(out, a[7], 0, 150, 640, 178, 0, 0)
+		out = titlePicture(v.Art)
 	}
 	fade := p
 	phase := m.SegmentTick
@@ -112,4 +108,31 @@ func (v *View) startup(m *Model) *image.RGBA {
 		}
 	}
 	return out
+}
+
+// titlePicture is the last picture of the startup, 640x480.
+func titlePicture(art *assets.FrontendArt) *image.RGBA {
+	out, title := black(640, 480), art.Startup[7]
+	// BIOS mode12h clears VRAM to index0, then INTRO fades the image's
+	// entire DAC palette. Unwritten pixels therefore use its color0 too.
+	pal := title.Palette
+	draw.Draw(out, out.Rect, image.NewUniform(color.RGBA{pal[0], pal[1], pal[2], 255}), image.Point{}, draw.Src)
+	blit(out, title, 0, 150, 640, 178, 0, 0)
+	return out
+}
+
+// TitlePicture reads the title picture of the full game in dataDir.
+func TitlePicture(dataDir string) (*image.RGBA, error) {
+	files, err := readFiles(dataDir, runtimeNamesRequired)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := files.detectProfile(); err != nil {
+		return nil, err
+	}
+	art, err := assets.DecodeFrontend(files["INTRO.PRG"])
+	if err != nil {
+		return nil, err
+	}
+	return titlePicture(art), nil
 }

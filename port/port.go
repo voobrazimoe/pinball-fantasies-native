@@ -60,3 +60,10 @@ func Shape(frame image.Point) image.Point {
 
 // Explain says what a folder without the game lacks.
 func Explain(dir string) error { return install.Check(dir) }
+
+// Logo is the title picture of the game in data, with the places of the
+// game's name and of plain ground in it. The picture fills a 4:3 screen.
+func Logo(data string) (picture *image.RGBA, logo, ground image.Rectangle, err error) {
+	picture, err = frontend.TitlePicture(data)
+	return picture, image.Rect(50, 140, 540, 336), image.Rect(0, 0, 40, 40), err
+}
