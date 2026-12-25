@@ -61,7 +61,7 @@ func main() {
 		if err != nil {
 			return nil, err
 		}
-		g.SetCRTSupport(false)
+		g.SetCRTSupport(a[4].Bool())
 		game, queue = g, a[3]
 		return nil, nil
 	})
@@ -82,17 +82,20 @@ func main() {
 		// One number, so that asking each frame makes no garbage in the page.
 		s := game.State()
 		flags := 0
-		for i, set := range []bool{s.Suspended, s.Done, s.MouseActive} {
+		for i, set := range []bool{s.Suspended, s.Done, s.MouseActive, s.Gamepad} {
 			if set {
 				flags |= 1 << i
 			}
 		}
-		return float64(s.Tick)*4096 + float64(s.Table&15)*256 + float64(s.Mode&15)*16 + float64(flags), nil
+		return float64(s.Tick)*16384 + float64(s.CRT&3)*4096 + float64(s.Table&15)*256 + float64(s.Mode&15)*16 + float64(flags), nil
 	})
 	play("suspend", func([]js.Value) (any, error) { return nil, game.Suspend() })
 	play("resume", func(a []js.Value) (any, error) { return nil, game.Resume(nanoseconds(a[0])) })
 	play("action", func(a []js.Value) (any, error) {
 		return nil, game.SetAction(uint32(a[0].Int()), a[1].Bool())
+	})
+	play("gamepad", func(a []js.Value) (any, error) {
+		return nil, game.Gamepad(a[0].Int(), a[1].Int(), a[2].Int())
 	})
 	play("key", func(a []js.Value) (any, error) { game.Key(uint8(a[0].Int())); return nil, nil })
 	play("release", func([]js.Value) (any, error) { game.Release(); return nil, nil })

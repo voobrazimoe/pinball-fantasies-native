@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const [STARTUP, SELECTOR, SELECTOR_TEXT, OPTIONS, ATTRACT, PLAYING, PAUSED, QUESTION, , INITIALS, , QUIT] = Array(13).keys();
   const LEFT = 0, RIGHT = 1, SPRING = 2, TILT = 3;
-  const KEY = {esc: 1, enter: 28, space: 57, up: 72, down: 80, y: 21, n: 49, p: 25, m: 50, f1: 59, any: 127};
+  const KEY = {esc: 1, enter: 28, space: 57, up: 72, down: 80, y: 21, n: 49, p: 25, m: 50, s: 31, f1: 59, any: 127};
   const LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM';
   const MAKES = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 45, 46, 47, 48, 49, 50];
 
@@ -57,7 +57,28 @@
     };
     return b;
   }
+  function cell(label) {
+    const d = document.createElement('div');
+    d.className = 'name';
+    d.fit = () => draw(d, label, d.clientWidth < 8 * 2 * label.length ? 1 : 2);
+    return d;
+  }
   const writeAll = () => document.querySelectorAll('[data-text]').forEach(e => write(e, e.dataset.text));
+
+  // ---- The player's settings of this page; the game keeps its own ----
+  const settings = {zone: 1, opacity: 50, volume: 100, shake: false, side: false};
+  try { Object.assign(settings, JSON.parse(localStorage.getItem('touch') || '{}')); } catch (error) { console.warn(error); }
+  function settingsChanged() {
+    try { localStorage.setItem('touch', JSON.stringify(settings)); } catch (error) { console.warn(error); }
+    applySettings();
+    layout();
+    shown = '';
+    showPanel();
+  }
+  function applySettings() {
+    $('game').style.setProperty('--art', settings.opacity / 50);
+    if (volume) volume.gain.value = (settings.volume / 100) ** 2; // each step sounds about as large as the last
+  }
 
   // ---- Engine calls ----
   let pinball; // the engine's calls, set when it has started
@@ -70,7 +91,7 @@
   const now = () => performance.now();
 
   // ---- Sound ----
-  let audio, speaker, soundReport = {gaps: 0, low: 0, queued: 0};
+  let audio, speaker, volume, soundReport = {gaps: 0, low: 0, queued: 0};
   async function startAudio() {
     // Without this an iPhone plays web audio as an effect: the ring switch mutes it.
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -80,7 +101,9 @@
       await audio.audioWorklet.addModule('audio-worklet.js');
       speaker = new AudioWorkletNode(audio, 'pinball', {numberOfInputs: 0, outputChannelCount: [2]});
       speaker.port.onmessage = e => { soundReport = e.data; };
-      speaker.connect(audio.destination);
+      volume = audio.createGain();
+      speaker.connect(volume).connect(audio.destination);
+      applySettings();
       await Promise.race([resumed, new Promise(ok => setTimeout(ok, 500))]);
     } else if (audio.state !== 'running') audio.resume().catch(() => {});
   }
@@ -94,6 +117,7 @@
   const FULL = '/data/full', full = () => call('ready', FULL);
   function startPage(message = '') {
     running = false;
+    updatePage();
     $('game').hidden = true;
     $('start').hidden = false;
     const have = full();
@@ -145,15 +169,17 @@
   async function play(isDemo) {
     try {
       const sound = startAudio();
+      if (settings.shake) listenToShakes(); // asks for the sensor inside the tap
       await busy('Starting...');
       await sound.catch(error => console.warn('sound', error));
       demo = isDemo;
       const data = demo ? call('demo') : FULL;
       if (speaker) speaker.port.postMessage('clear');
-      call('load', data, demo ? '/state/demo' : '/state/full', now(), hear);
+      call('load', data, demo ? '/state/demo' : '/state/full', now(), hear, screen.crt);
+      pad.reset();
       $('start').hidden = true;
       $('game').hidden = false;
-      state.mode = -1; tick = -1; shown = ''; menuOpen = false;
+      state.mode = -1; tick = -1; shown = ''; menu = '';
       running = true;
       layout();
       resume();
@@ -166,17 +192,18 @@
 
   // ---- Clock and picture ----
   let running = false, suspended = false, demo = false, tick = -1, turned = true;
-  let image, imageOf, source = {w: 320, h: 609};
-  const context = $('screen').getContext('2d', {alpha: false});
-  const state = {mode: -1, table: 0, plunger: false, done: false};
+  let source = {w: 320, h: 609};
+  const screen = makeScreen($('screen'), () => { turned = true; });
+  const state = {mode: -1, table: 0, plunger: false, done: false, crt: 0};
   function readState() {
-    const s = call('state'), low = s % 4096;
+    const s = call('state'), low = s % 4096, crt = Math.floor(s / 4096) % 4;
+    if (crt !== state.crt) { state.crt = crt; turned = true; }
     const mode = low >> 4 & 15, plunger = !!(low & 4);
     const same = mode === state.mode && plunger === state.plunger && (low >> 8) === state.table;
     if (mode === ATTRACT && state.mode !== ATTRACT) players = 1;
     state.mode = mode; state.table = low >> 8; state.plunger = plunger; state.done = !!(low & 2);
     if (!same) modeChanged();
-    return Math.floor(s / 4096);
+    return Math.floor(s / 16384);
   }
   function loop() {
     if (!running) return;
@@ -184,6 +211,7 @@
     if (suspended) return;
     const start = now();
     try {
+      pad.poll();
       call('advance', start);
       const at = readState();
       if (state.done || state.mode === QUIT) return leave();
@@ -197,16 +225,12 @@
   }
   function present() {
     const size = call('frame'), w = size >> 16, h = size & 65535;
-    if (imageOf !== pinball.pixels) {
-      imageOf = pinball.pixels;
-      image = new ImageData(new Uint8ClampedArray(imageOf.buffer), w, h);
-    }
-    if (source.w !== w || source.h !== h || $('screen').width !== w || $('screen').height !== h) {
-      $('screen').width = w; $('screen').height = h;
+    if (source.w !== w || source.h !== h) {
       source = {w, h};
       layout();
+      turned = false;
     }
-    context.putImageData(image, 0, 0);
+    screen.show(pinball.pixels, w, h, state.crt);
   }
   async function leave() {
     running = false;
@@ -254,6 +278,8 @@
   }
 
   // ---- Layout, in the proportions of the Android app ----
+  // Each table's muted colour for the sides of a wide screen, as on Android.
+  const SIDES = ['', '#3c3352', '#523232', '#2e3c56', '#3a503c'];
   let zones = {}, frame, safe;
   function insets() {
     const probe = document.createElement('div');
@@ -282,11 +308,14 @@
     const left = safe.left + (width - across * scale) / 2, top = i.top + (height - down * scale) / 2;
     frame = rect(left, top, left + across * scale, top + down * scale);
     put($('screen'), frame);
+    screen.resize(across * scale, down * scale);
+    $('game').style.background = settings.side && !tall ? SIDES[state.mode >= ATTRACT && state.mode < QUIT ? state.table : 0] || '' : '';
 
     const safeWidth = width, safeHeight = safe.bottom - safe.top;
-    const zoneHeight = Math.min(safeHeight * .3, 160);
-    const zoneWidth = tall ? Math.min(safeWidth * .46, 200)
-      : Math.min(safeWidth * .4, 240, Math.max(160, frame.left - safe.left + 48));
+    const size = [.75, 1, 1.25][settings.zone] || 1;
+    const zoneHeight = Math.min(Math.min(safeHeight * .3, 160) * size, safeHeight * .38);
+    const zoneWidth = Math.min(safeWidth * .48, 240 * size, size * (tall ? Math.min(safeWidth * .46, 200)
+      : Math.min(safeWidth * .4, Math.max(160, frame.left - safe.left + 48))));
     zones.left = rect(safe.left, safe.bottom - zoneHeight, safe.left + zoneWidth, h);
     zones.right = rect(safe.right - zoneWidth, safe.bottom - zoneHeight, safe.right, h);
     const neutral = Math.min(frame.bottom, zones.left.top - 24) - 8;
@@ -303,21 +332,23 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 
   // ---- Panels ----
-  let players = 1, menuOpen = false, shown = '';
+  let players = 1, menu = '', shown = '', usingPad = false; // menu: '', 'list' or 'settings'
   function tap(code) {
     if (suspended || !running) return;
     if (code === KEY.enter) call('release');
     call('key', code);
   }
-  const press = code => () => { menuOpen = false; tap(code); showPanel(); };
+  const press = code => () => { menu = ''; tap(code); showPanel(); };
   function contents() {
-    const stats = ['Measurements', () => { $('stats').hidden = !$('stats').hidden; samples = []; menuOpen = false; showPanel(); }];
-    if (menuOpen) {
+    const stats = ['Measurements', () => { $('stats').hidden = !$('stats').hidden; samples = []; menu = ''; showPanel(); }];
+    if (menu === 'settings') return {columns: 6, list: settingRows()};
+    if (menu) {
       const list = [];
       if (state.mode === PLAYING) list.push(['Pause', press(KEY.p)], ['Music', press(KEY.m)]);
+      if (screen.crt && (state.mode === PLAYING || state.mode === PAUSED)) list.push(['CRT', press(KEY.s)]);
       if (state.mode === ATTRACT) list.push(['Back to tables', press(KEY.esc)]);
       if (state.mode === SELECTOR || state.mode === SELECTOR_TEXT) list.push(['Exit game', press(KEY.esc)]);
-      return {columns: 1, list: [...list, stats]};
+      return {columns: 1, list: [...list, ['Settings', openSettings], stats]};
     }
     switch (state.mode) {
       case STARTUP: return {columns: 1, list: [['Tap to continue', press(KEY.space)]]};
@@ -334,36 +365,86 @@
     }
     return {columns: 1, list: []};
   }
+  function openSettings() {
+    if (state.mode === PLAYING) tap(KEY.p); // the still table shows the zones
+    menu = 'settings';
+    showZones();
+    showPanel();
+  }
+  function settingRows() {
+    const set = (key, value) => () => { settings[key] = value; settingsChanged(); };
+    const step = (name, key, by) => [
+      ['−', set(key, Math.max(0, settings[key] - by)), false, 1],
+      [`${name} ${settings[key]}%`, null, false, 4],
+      ['+', set(key, Math.min(100, settings[key] + by)), false, 1],
+    ];
+    const rows = [['Zones', null, false, 3], ...['S', 'M', 'L'].map((name, i) => [name, set('zone', i), settings.zone === i, 1])];
+    const wide = innerWidth > innerHeight, half = wide && window.DeviceMotionEvent ? 3 : 6;
+    rows.push(...step('Opacity', 'opacity', 25), ...step('Volume', 'volume', 10));
+    if (window.DeviceMotionEvent) rows.push([settings.shake ? 'Shake on' : 'Shake off', async () => {
+      settings.shake = !settings.shake && await listenToShakes();
+      settingsChanged();
+    }, false, half]);
+    if (wide) rows.push([settings.side ? 'Sides on' : 'Sides off', set('side', !settings.side), false, half]);
+    rows.push(['Done', () => { menu = ''; showZones(); showPanel(); }, true, 6]);
+    return rows;
+  }
   function count(by) { players = Math.max(1, Math.min(8, players + by)); shown = ''; showPanel(); }
   function showPanel() {
-    const {columns, list} = contents(), id = JSON.stringify([columns, list.map(l => l[0])]);
+    const {columns, list} = usingPad && !menu && state.mode !== INITIALS ? {columns: 1, list: []} : contents(), id = JSON.stringify([columns, list.map(l => l[0])]);
     if (id === shown) return;
     shown = id;
     $('panel').hidden = !list.length;
-    $('panel').style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-    $('panel').replaceChildren(...list.map(([label, act, primary]) => button(label, act, primary)));
-    write($('tab').firstElementChild, menuOpen ? '▲' : '▼');
+    $('panel').dataset.columns = columns;
+    $('panel').replaceChildren(...list.map(([label, act, primary, span]) => {
+      const item = act ? button(label, act, primary) : cell(label);
+      if (span) item.style.gridColumn = 'span ' + span;
+      return item;
+    }));
+    write($('tab').firstElementChild, menu ? '▲' : '▼');
     placePanel();
   }
   function placePanel() {
     const panel = $('panel');
     if (panel.hidden || !frame) return;
-    const width = Math.min(safe.right - safe.left - 24, menuOpen ? 240 : 360);
+    // Beside the picture when a wide screen leaves room there.
+    const room = safe.right - frame.right;
+    const aside = !menu && room >= 120 && [ATTRACT, PAUSED, QUESTION, OPTIONS].includes(state.mode);
+    const width = aside ? Math.min(room - 16, 200) : Math.min(safe.right - safe.left - 24, menu === 'list' ? 240 : menu ? 300 : 360);
+    const columns = aside ? (state.mode === ATTRACT && !demo ? 2 : 1) : panel.dataset.columns;
+    panel.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    panel.style.maxHeight = safe.bottom - safe.top + 'px';
     panel.style.width = width + 'px';
     [...panel.children].forEach(b => b.fit());
     const height = panel.offsetHeight, tab = $('tab').getBoundingClientRect();
-    const left = menuOpen ? Math.max(safe.left + 8, tab.right - width) : safe.left + (safe.right - safe.left - width) / 2;
-    const top = menuOpen ? tab.bottom + 4 : Math.max(safe.top, Math.min(safe.bottom, frame.bottom + height + 8) - height - 8);
+    const left = aside ? frame.right + (room - width) / 2 : menu ? Math.max(safe.left + 8, tab.right - width) : safe.left + (safe.right - safe.left - width) / 2;
+    const top = aside ? safe.top + Math.max(0, (safe.bottom - safe.top - height) / 2)
+      : menu ? Math.max(safe.top, Math.min(tab.bottom + 4, safe.bottom - height)) : Math.max(safe.top, Math.min(safe.bottom, frame.bottom + height + 8) - height - 8);
     panel.style.left = left + 'px'; panel.style.top = top + 'px';
   }
   function modeChanged() {
-    menuOpen = false;
+    if (menu !== 'settings') menu = '';
     if (state.mode !== PLAYING) clearTouches();
-    $('left').hidden = $('right').hidden = state.mode !== PLAYING;
-    $('pull').hidden = !(state.mode === PLAYING && state.plunger);
+    if (settings.side) layout();
+    showZones();
     showPanel();
   }
-  $('tab').addEventListener('click', () => { menuOpen = !menuOpen; showPanel(); });
+  function showZones() {
+    const preview = menu === 'settings';
+    $('left').hidden = $('right').hidden = !preview && (usingPad || state.mode !== PLAYING);
+    $('pull').hidden = usingPad || !(state.mode === PLAYING && state.plunger);
+    $('tab').hidden = usingPad;
+  }
+  // The touch controls step aside for a gamepad or a keyboard until the next touch.
+  function handsOff(on) {
+    if (usingPad === on) return;
+    usingPad = on;
+    menu = '';
+    showZones();
+    showPanel();
+  }
+  const pad = makePad((kind, a, b) => { if (!suspended) call('gamepad', kind, a, b); }, handsOff);
+  $('tab').addEventListener('click', () => { menu = menu ? '' : 'list'; showZones(); showPanel(); });
 
   // ---- Touch, by the rules of the Android app ----
   const SLOP = 8, TAP_MS = 300, NUDGE_MS = 50;
@@ -380,8 +461,10 @@
   }
   const pulling = () => [...touches.values()].find(t => t.does === 'pull');
   function touchDown(id, x, y, time) {
-    if (!running || suspended || state.mode !== PLAYING) return;
-    if (menuOpen) { menuOpen = false; showPanel(); return; }
+    if (!running || suspended) return;
+    if (usingPad) return handsOff(false);
+    if (menu) { menu = ''; showZones(); showPanel(); return; }
+    if (state.mode !== PLAYING) return;
     const t = {x, y, time, tap: true, at: 0};
     if (inside(zones.left, x, y)) t.does = LEFT;
     else if (inside(zones.right, x, y)) t.does = RIGHT;
@@ -407,13 +490,35 @@
     if (!t) return;
     touches.delete(id);
     if (t.does === 'pull') { call('plungerFire'); $('pull').firstElementChild.style.height = 0; }
-    if (t.does === 'maybe nudge' && t.tap && time - t.time <= TAP_MS) {
-      clearTimeout(nudging);
-      nudging = setTimeout(() => { nudging = 0; actions(); }, NUDGE_MS);
-      actions();
-      call('key', KEY.space);
-    }
+    if (t.does === 'maybe nudge' && t.tap && time - t.time <= TAP_MS) nudge();
     actions();
+  }
+  function nudge() {
+    clearTimeout(nudging);
+    nudging = setTimeout(() => { nudging = 0; actions(); }, NUDGE_MS);
+    actions();
+    call('key', KEY.space);
+  }
+  // A sharp jolt of the phone is one nudge. Gravity is tracked by a slow
+  // filter, so tilting or turning the phone never nudges.
+  const JOLT = 13, JOLT_PAUSE = 300;
+  let gravity = null, jolted = 0, listening = false;
+  async function listenToShakes() {
+    if (listening) return true;
+    try {
+      if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') return false;
+    } catch (error) { console.warn(error); return false; }
+    addEventListener('devicemotion', e => {
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x === null) return;
+      const v = [g.x, g.y, g.z];
+      if (!gravity) { gravity = v; return; }
+      gravity = gravity.map((old, i) => .8 * old + .2 * v[i]);
+      if (Math.hypot(...v.map((x, i) => x - gravity[i])) < JOLT || now() - jolted < JOLT_PAUSE) return;
+      jolted = now();
+      if (settings.shake && running && !suspended && state.mode === PLAYING) nudge();
+    });
+    return listening = true;
   }
   function clearTouches() {
     if (pulling() && running && !suspended) call('plungerTarget', 0);
@@ -436,6 +541,7 @@
   touch('touchmove', touchMove);
   touch('touchend', (id, x, y, time) => touchUp(id, time));
   surface.addEventListener('touchcancel', clearTouches);
+  surface.addEventListener('mousedown', e => { if (!onButton(e)) handsOff(false); });
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -451,13 +557,32 @@
     if (!(e.code in CODES) && !(e.code in MAKE)) return;
     e.preventDefault();
     if (e.repeat) return;
+    handsOff(true);
     if (e.code in CODES) { keys.add(CODES[e.code]); actions(); }
     tap(MAKE[e.code] || KEY.any);
   });
   addEventListener('keyup', e => { if (e.code in CODES) { keys.delete(CODES[e.code]); actions(); } });
 
+  // ---- Offline copy and updates ----
+  // sw.js keeps the page's files. A new version waits until no game is running.
+  let update;
+  function updatePage() { if (update && !running) update.postMessage('activate'); }
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    const first = !navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!first && !running) location.reload(); });
+    navigator.serviceWorker.register('sw.js').then(registration => {
+      const ready = worker => { if (worker && navigator.serviceWorker.controller) { update = worker; updatePage(); } };
+      ready(registration.waiting);
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing;
+        worker.addEventListener('statechange', () => { if (worker.state === 'installed') ready(worker); });
+      });
+    }).catch(error => console.warn('offline copy', error));
+  }
+
   // ---- Start ----
   (async () => {
+    applySettings();
     writeAll();
     write($('help'), 'Loading...');
     try {
@@ -466,7 +591,7 @@
       const bytes = fetch('pinball.wasm').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
       const {instance} = await WebAssembly.instantiate(await bytes, go.importObject);
       go.run(instance);
-      await engineReady;
+      await Promise.all([engineReady, screen.ready]);
       startPage();
     } catch (error) {
       console.warn(error);
