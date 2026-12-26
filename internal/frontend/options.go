@@ -9,6 +9,9 @@ import (
 // matrixField is MATRIX in the order of settings.Config.Values.
 const matrixField = 6
 
+// turnField is ROTATE.
+const turnField = 7
+
 func (m *Model) openOptions() {
 	m.OptionsOrigin = m.Mode
 	m.optionEntry = m.Settings
@@ -18,12 +21,15 @@ func (m *Model) openOptions() {
 	m.OptionsLeaving = false
 }
 
-// Options rows by settings field: the DOS menu, then MATRIX, then CRT where the
-// host can show it. SAVE AND EXIT follows them.
+// Options rows by settings field: the DOS menu, then MATRIX, then CRT and
+// ROTATE where the host has them. SAVE AND EXIT follows them.
 func (m *Model) optionFields() []int {
 	fields := []int{0, 1, 2, 3, 4, matrixField}
 	if m.CRTAvailable {
 		fields = append(fields, 5)
+	}
+	if m.TurnAvailable {
+		fields = append(fields, turnField)
 	}
 	return fields
 }
@@ -52,7 +58,11 @@ func (m *Model) optionsKey(k Key) {
 		m.OptionRow = (m.OptionRow + 1) % rows
 	case Enter, Space:
 		if m.OptionRow != m.optionSaveRow() {
-			m.Settings.Cycle(m.optionFields()[m.OptionRow])
+			if field := m.optionFields()[m.OptionRow]; field == turnField {
+				m.nextTurn()
+			} else {
+				m.Settings.Cycle(field)
+			}
 			return
 		}
 		m.leaveOptions()
@@ -106,7 +116,7 @@ func (v *View) optionsFrame(m *Model, whole bool) *image.RGBA {
 		c.ScrollMode = settings.ScrollOff
 		values[matrixField] = c.Values()[matrixField]
 	}
-	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       "}
+	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       ", "  ROTATE:       "}
 	rows := []string{"OPTIONS MENU", ""}
 	for _, field := range m.optionFields() {
 		rows = append(rows, names[field]+values[field])

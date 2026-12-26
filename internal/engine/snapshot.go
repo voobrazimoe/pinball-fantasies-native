@@ -45,6 +45,7 @@ type snapshotFile struct {
 	Version     int
 	Origin      snapshotOrigin
 	CRT         bool
+	Turn        bool
 	RunnerTicks uint64
 	Hash        []byte
 	Journal     []byte
@@ -127,6 +128,7 @@ func (e *Engine) restore(data []byte) error {
 	}
 	m := rt.Model
 	m.Settings, m.Scores, m.CRTAvailable = f.Origin.Settings, f.Origin.Scores, f.CRT
+	m.TurnAvailable = f.Turn
 	// Replayed games already saved their scores and settings once.
 	store, config := m.Store, m.SettingsStore
 	m.Store, m.SettingsStore = nil, nil
@@ -172,7 +174,7 @@ func (e *Engine) saveSnapshot() {
 		return
 	}
 	var b bytes.Buffer
-	f := snapshotFile{Version: snapshotVersion, Origin: s.origin, CRT: m.CRTAvailable, RunnerTicks: e.runner.Ticks, Hash: stateHash(m), Journal: j.Bytes()}
+	f := snapshotFile{Version: snapshotVersion, Origin: s.origin, CRT: m.CRTAvailable, Turn: m.TurnAvailable, RunnerTicks: e.runner.Ticks, Hash: stateHash(m), Journal: j.Bytes()}
 	if err := gob.NewEncoder(&b).Encode(&f); err != nil {
 		fmt.Fprintln(os.Stderr, "could not encode suspended game:", err)
 		return

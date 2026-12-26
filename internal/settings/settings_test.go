@@ -233,3 +233,20 @@ func TestMatrixPlace(t *testing.T) {
 		}
 	}
 }
+
+func TestTurnIsKept(t *testing.T) {
+	c := Defaults()
+	for c.Turn = 1; c.Turn < 3; c.Turn++ {
+		for _, c := range []Config{c, {CRT: CRTPiLite, WholeBottom: 1, Turn: c.Turn}} {
+			if got, e := Decode(c.Bytes()); e != nil || got != c {
+				t.Fatal(got, e)
+			}
+			if got := Defaults().ApplyText(c.Text()); got != c {
+				t.Fatal("settings.ini", got)
+			}
+		}
+	}
+	if c.Validate() == nil {
+		t.Fatal("a fourth turn is taken")
+	}
+}

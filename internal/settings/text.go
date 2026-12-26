@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 	shared "github.com/voobrazimoe/pinball-fantasies-native/trilogy/settings"
 )
 
@@ -30,6 +31,7 @@ var textKeys = []struct {
 	{"crt", []string{"off", "lottes", "hyllian", "pi"}},
 	{"matrix", []string{"bottom", "top"}},
 	{"matrix-table", []string{"top", "bottom"}},
+	{"rotate", []string{hostabi.TurnNone.String(), hostabi.TurnRight.String(), hostabi.TurnLeft.String()}},
 }
 
 func (c *Config) textField(i int) *byte {
@@ -48,8 +50,10 @@ func (c *Config) textField(i int) *byte {
 		return (*byte)(&c.CRT)
 	case 6:
 		return &c.MatrixTop
-	default:
+	case 7:
 		return &c.WholeBottom
+	default:
+		return &c.Turn
 	}
 }
 

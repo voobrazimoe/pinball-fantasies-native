@@ -27,6 +27,10 @@ const (
 	// table whatever SCROLLING says, as a tall screen does: MATRIX then
 	// changes the place in that view. No keyboard sends it.
 	WholeSelect Key = 0xF0
+
+	// TurnSelect picks the next turn of the picture on any screen, for a
+	// program around the game. No keyboard sends it.
+	TurnSelect Key = 0xF1
 )
 
 // ALFA_KEYS matches all four pinned DOS PRGs: A-Z and Space as '*'.
@@ -48,7 +52,7 @@ func (m *Model) handleKeys(keys []Key) (consumedTick bool, err error) {
 		keys = keys[len(keys)-1:]
 	} // SCAN_CODE is one byte.
 	for _, k := range keys {
-		if m.crtKey(k) || m.viewKey(k) {
+		if m.crtKey(k) || m.viewKey(k) || m.turnKey(k) {
 			continue
 		}
 		mode := m.Mode

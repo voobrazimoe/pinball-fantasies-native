@@ -76,6 +76,8 @@ type Model struct {
 	SettingsStore *settings.Store
 	// CRTAvailable is set by a host that applies CRT profiles on the GPU.
 	CRTAvailable bool
+	// TurnAvailable is set by a host that can turn the picture.
+	TurnAvailable bool
 
 	// Startup pictures (startup.go).
 	Segment, SegmentTick int
@@ -123,6 +125,7 @@ type Model struct {
 	ViewPicks   int
 	lastScroll  settings.ScrollMode
 	scrollKnown bool
+	turnScrolls bool // the view before the picture was turned scrolls; turn.go
 
 	// Original cheats typed in attract (cheats.go).
 	cheatDecoder                     gameplay.CheatDecoder

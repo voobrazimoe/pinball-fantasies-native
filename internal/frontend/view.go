@@ -15,7 +15,14 @@ func (m *Model) viewKey(k Key) bool {
 	default:
 		return false
 	}
-	if m.Settings.ScrollMode == settings.ScrollOff {
+	m.setWholeTable(m.Settings.ScrollMode != settings.ScrollOff)
+	m.saveSettings()
+	m.ViewPicks++
+	return true
+}
+
+func (m *Model) setWholeTable(whole bool) {
+	if !whole {
 		m.Settings.ScrollMode = settings.Defaults().ScrollMode
 		if m.scrollKnown {
 			m.Settings.ScrollMode = m.lastScroll
@@ -29,9 +36,6 @@ func (m *Model) viewKey(k Key) bool {
 	if s, ok := m.Session.(playfieldOwner); ok && s.PlayfieldPhysics() != nil {
 		s.PlayfieldPhysics().Settings.ScrollMode = m.Settings.ScrollMode
 	}
-	m.saveSettings()
-	m.ViewPicks++
-	return true
 }
 
 // rememberScroll keeps the scroll mode of c for the way back from the whole

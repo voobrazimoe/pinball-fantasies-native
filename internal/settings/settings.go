@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"pinballfantasies/internal/dosname"
 
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 	shared "github.com/voobrazimoe/pinball-fantasies-native/trilogy/settings"
 )
 
@@ -41,6 +42,8 @@ type Config struct {
 	// Amiga; DOS has it below. The whole-table view keeps its own place, on top
 	// unless WholeBottom is set.
 	MatrixTop, WholeBottom byte
+	// Turn is how the host turns the picture (hostabi.Turn).
+	Turn byte
 }
 
 type LegacyRecord struct{ Balls, Angle, Scrolling, Music, Resolution, Mode byte }
@@ -71,7 +74,7 @@ func Legacy() Config { return Config{Angle: 1, ScrollMode: ScrollSoft, Resolutio
 // Native v2 stored CRT on/off. Native v3 stores the selected profile, with
 // Lottes Fast taking the place of the old ON value. OFF can still be saved as v1.
 // v4 adds the matrix place of the scrolling view and v5 that of the whole
-// table. Each is written only when a place differs from the default, so older
+// table, and v6 the turn. Each is written only when it differs from the default, so older
 // versions keep reading the file.
 func (c Config) Bytes() []byte {
 	b := []byte{'P', 'F', 'N', 'C', 1, 5, c.Balls, c.Angle, byte(c.ScrollMode), c.Music, c.Resolution}
@@ -87,10 +90,14 @@ func (c Config) Bytes() []byte {
 		b[4], b[5] = 5, 8
 		b = append(b[:11], byte(c.CRT), c.MatrixTop, c.WholeBottom)
 	}
+	if c.Turn != 0 {
+		b[4], b[5] = 6, 9
+		b = append(b[:11], byte(c.CRT), c.MatrixTop, c.WholeBottom, c.Turn)
+	}
 	return b
 }
 func (c Config) Validate() error {
-	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite || c.MatrixTop > 1 || c.WholeBottom > 1 {
+	if c.Balls > 1 || c.Angle > 1 || c.ScrollMode > ScrollOff || c.Music > 1 || c.Resolution > 1 || c.CRT > CRTPiLite || c.MatrixTop > 1 || c.WholeBottom > 1 || c.Turn > byte(hostabi.TurnLeft) {
 		return fmt.Errorf("invalid native settings")
 	}
 	return nil
@@ -110,6 +117,8 @@ func Decode(b []byte) (Config, error) {
 			payload = 7
 		case 5:
 			payload = 8
+		case 6:
+			payload = 9
 		default:
 			return Defaults(), fmt.Errorf("unsupported native config version %d", version)
 		}
@@ -128,6 +137,9 @@ func Decode(b []byte) (Config, error) {
 		}
 		if version >= 5 {
 			c.WholeBottom = b[13]
+		}
+		if version >= 6 {
+			c.Turn = b[14]
 		}
 		if e := c.Validate(); e != nil {
 			return Defaults(), e
@@ -166,12 +178,12 @@ func (c *Config) Cycle(row int) {
 		*field = (*field + 1) % 2
 	}
 }
-func (c Config) Values() [7]string {
+func (c Config) Values() [8]string {
 	matrix := "BOTTOM"
 	if c.matrixAbove() {
 		matrix = "TOP   "
 	}
-	return [7]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT], matrix}
+	return [8]string{[]string{"3", "5"}[c.Balls], []string{"HIGH  ", "LOW   "}[c.Angle], []string{"HARD  ", "MEDIUM", "SOFT  ", "OFF   "}[c.ScrollMode], []string{"ON ", "OFF"}[c.Music], []string{"NORMAL", "HIGH  "}[c.Resolution], crtNames[c.CRT], matrix, hostabi.Turn(c.Turn).Label()}
 }
 
 // FieldHeight is the source camera viewport, even when native OFF hides it.

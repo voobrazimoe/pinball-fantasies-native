@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
+
 	"pinballfantasies/internal/demodata"
 	"pinballfantasies/internal/frontend"
 )
@@ -35,6 +37,9 @@ func snapshotScript(t *testing.T, e *Engine, step int, table, players frontend.K
 		mustAction(t, e, Spring, step%300 < 40)
 		if step%2500 == 1234 {
 			e.Key(uint8(frontend.M))
+		}
+		if step%1700 == 901 { // by the program around the game, or in its options
+			e.SetTurn(hostabi.Turn(e.runner.Runtime.Model.Settings.Turn).Next())
 		}
 	case frontend.Paused:
 		if step%20 == 19 {

@@ -178,6 +178,8 @@ Windows, Linux and macOS reopen in the last fullscreen or windowed mode. Use the
 
 `MATRIX` puts the dot matrix above or below the table, and each view keeps its own place. By default the matrix is below the scrolling table, as in DOS, and above the whole table.
 
+`ROTATE` turns the picture by 90 degrees for a monitor on its side while the desktop stays wide, on Windows, Linux and macOS. Turning it on shows the whole table, and turning it off gives the earlier view back. If the system itself shows the desktop upright, leave it off.
+
 ## Audio
 
 The native mixer reproduces the original four-channel tracker/module playback and effects as 48 kHz signed 16-bit stereo. Tracker voices 0 and 3 are routed left, and 1 and 2 right, following the Amiga Paula channel layout.
