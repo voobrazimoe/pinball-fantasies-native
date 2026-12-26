@@ -318,9 +318,11 @@ func (g *Game) copyFlipper(i int) {
 	}
 }
 
+// checkRamps is CHECK_RAMPS, which leaves out SCREENPOSY, unlike the checks of
+// levels, areas and targets: a nudge does not move the ramps' slopes.
 func (g *Game) checkRamps() {
 	b := &g.Ball
-	si := int(uint16(b.PixelY+8+g.ScreenOffset))*40 + int(uint16(b.PixelX+8)>>3) - 1
+	si := int(uint16(b.PixelY+8))*40 + int(uint16(b.PixelX+8)>>3) - 1
 	for n := 0; n < 3; n++ {
 		i := si + n
 		if i < 0 || i >= 23040 {
