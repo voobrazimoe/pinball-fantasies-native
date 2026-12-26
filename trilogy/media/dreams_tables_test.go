@@ -47,12 +47,17 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 	wantZones := [...]struct{ floorEvents, rampEvents, targets int }{
 		{21, 0, 14}, {25, 4, 8}, {17, 7, 5}, {19, 3, 11},
 	}
+	wantWrites := [4][2]int{{4, 0}, {6, 0}, {4, 2}, {2, 0}}
+	wantResets := [4][2]int{{5, 0}, {8, 0}, {0, 0}, {0, 0}}
 	// Located independently using the original drawing data references.
 	ignitionFrames := "d6049ac814a4d291dddf46fd628597a477c5cc7f607d894be00b8d6870c5a2e5"
 	sharedFrames := "91db9fe479262fa7233d8e557a9249eb7259464ff65c38d6b067e0a70c8692f3"
 	for i, table := range aTables {
 		if !reflect.DeepEqual(table, iTables[i]) {
 			t.Errorf("table %d differs between ADF and IPF", i+1)
+		}
+		if got, want := table.Serve, (DreamsServePoint{X: 302, Y: 470}); got != want {
+			t.Errorf("table %d serve point = %v, want %v", i+1, got, want)
 		}
 		rampBytes := 61440
 		rampOcclusionBytes := 20640
@@ -84,6 +89,30 @@ func TestOriginalDreamsTableMedia(t *testing.T) {
 		zones := struct{ floorEvents, rampEvents, targets int }{len(table.Zones.Floor.Events), rampEvents, targets}
 		if zones != wantZones[i] {
 			t.Errorf("table %d zones = %v, want %v", i+1, zones, wantZones[i])
+		}
+		for layer, zoneLayer := range []*DreamsZoneLayer{&table.Zones.Floor, table.Zones.Ramps} {
+			events := make(map[int]bool)
+			resets := 0
+			if zoneLayer != nil {
+				for _, event := range zoneLayer.Events {
+					if event.Collision != nil {
+						events[event.Event] = true
+					}
+				}
+				for _, group := range zoneLayer.Targets {
+					for _, target := range group.Targets {
+						if target.CollisionReset != nil {
+							resets++
+						}
+					}
+				}
+			}
+			if got, want := len(events), wantWrites[i][layer]; got != want {
+				t.Errorf("table %d layer %d: %d collision events, want %d", i+1, layer, got, want)
+			}
+			if want := wantResets[i][layer]; resets != want {
+				t.Errorf("table %d layer %d: %d collision resets, want %d", i+1, layer, resets, want)
+			}
 		}
 		masks := 0
 		for _, group := range table.LampGroups {
