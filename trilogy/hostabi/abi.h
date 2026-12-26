@@ -31,6 +31,9 @@ extern "C" {
 #define PF_STATE_POINTER (1u << 7)
 /* CRT profile in flags bits 5-6 when PF_STATE_CRT is set: 1 Lottes, 2 Hyllian, 3 Pi. */
 #define PF_STATE_CRT_PROFILE(flags) (((flags) >> 5) & 3u)
+/* How the host turns the picture, flags bits 8-9: 0 not at all, 1 its top is
+ * at the right edge of the output, 2 at the left edge. */
+#define PF_STATE_TURN(flags) (((flags) >> 8) & 3u)
 /* Sink runs synchronously on the engine call path. PCM is interleaved signed
  * little-endian int16, 48000 Hz stereo; bytes is divisible by four. Borrowed
  * samples are valid ONLY during the callback: copy into a host-owned ring.
@@ -86,10 +89,15 @@ int32_t pf_engine_frame(uint64_t handle, uint8_t **pixels, int32_t *width, int32
  * off; the saved profile is kept. Pixels from pf_engine_frame are never
  * filtered. */
 int32_t pf_engine_set_crt_support(uint64_t handle, int32_t supported);
+/* Optional: the host turns the picture as PF_STATE_TURN says (supported=1).
+ * Until a host says so the setting is hidden and the state reports 0. Games
+ * without the setting ignore it. Pixels from pf_engine_frame are upright. */
+int32_t pf_engine_set_turn_support(uint64_t handle, int32_t supported);
 /* flags: bit 0 suspended, bit 1 quit, bit 2 mouse plunger active,
  * bit 3 controller connected (contextual hints rendered in host frame),
  * bit 4 CRT profile enabled, bits 5-6 its profile (host presentation only),
- * bit 7 the screen is worked with a pointer: touch hosts send pf_engine_pointer. */
+ * bit 7 the screen is worked with a pointer: touch hosts send pf_engine_pointer,
+ * bits 8-9 how the host turns the picture. */
 int32_t pf_engine_state(uint64_t handle, uint64_t *tick, uint32_t *mode, uint32_t *table, uint32_t *flags);
 /* Optional: finds the folder with the original game files for the host's own
  * import, in or below chosen: a folder, one of the game's files, a CD image, a

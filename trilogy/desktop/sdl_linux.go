@@ -84,6 +84,7 @@ import "C"
 import (
 	"fmt"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/diagnostics"
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 	"image"
 	"runtime"
 	"unsafe"
@@ -101,6 +102,7 @@ type hostWindow struct {
 	controller         *C.SDL_GameController
 	controllerReady    bool
 	controllerMetadata bool
+	turn               hostabi.Turn
 }
 
 func openHost(first *image.RGBA) (_ *hostWindow, err error) {
@@ -232,7 +234,7 @@ func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) err
 	}
 	fail := func() error { return fmt.Errorf("SDL2: %s", C.GoString(C.SDL_GetError())) }
 	if h.size != sourceSize {
-		logical := logicalSize(sourceSize)
+		logical := turned(logicalSize(sourceSize), h.turn)
 		if C.SDL_RenderSetLogicalSize(h.renderer, C.int(logical.X), C.int(logical.Y)) != 0 {
 			return fail()
 		}
@@ -253,11 +255,29 @@ func (h *hostWindow) presentFrame(frame *image.RGBA, sourceSize image.Point) err
 		return fail()
 	}
 	runtime.KeepAlive(frame)
-	if C.SDL_RenderClear(h.renderer) != 0 || C.SDL_RenderCopy(h.renderer, h.texture, nil, nil) != 0 {
+	if C.SDL_RenderClear(h.renderer) != 0 || h.copyTurned() != 0 {
 		return fail()
 	}
 	C.SDL_RenderPresent(h.renderer)
 	return nil
+}
+
+// copyTurned fills the logical area, which has the turned shape. SDL turns
+// the target rectangle about its middle.
+func (h *hostWindow) copyTurned() C.int {
+	if h.turn == hostabi.TurnNone {
+		return C.SDL_RenderCopy(h.renderer, h.texture, nil, nil)
+	}
+	angle := C.double(90)
+	if h.turn == hostabi.TurnLeft {
+		angle = -90
+	}
+	size := logicalSize(h.size)
+	target := C.SDL_FRect{
+		x: C.float(size.Y-size.X) / 2, y: C.float(size.X-size.Y) / 2,
+		w: C.float(size.X), h: C.float(size.Y),
+	}
+	return C.SDL_RenderCopyExF(h.renderer, h.texture, nil, &target, angle, nil, C.SDL_FLIP_NONE)
 }
 
 // RenderPresent or the OpenGL swap already waits for vsync. With OpenGL and a

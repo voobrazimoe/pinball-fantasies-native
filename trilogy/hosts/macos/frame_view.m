@@ -6,9 +6,24 @@
 #import <QuartzCore/QuartzCore.h>
 #import <Metal/Metal.h>
 #import "crt_shader.h"
+/* A tightly packed copy of the frame, turned for the plain layer. Metal turns
+   its own picture in the vertex function. */
+static CFDataRef turnedPixels(const uint8_t *pixels,int32_t w,int32_t h,int32_t stride,int turn) {
+    CFMutableDataRef data=CFDataCreateMutable(NULL,0);
+    if (!data) return NULL;
+    CFDataSetLength(data,(CFIndex)w*h*4);
+    uint8_t *to=CFDataGetMutableBytePtr(data);
+    if (!to) { CFRelease(data); return NULL; }
+    for (int32_t y=0;y<h;y++) for (int32_t x=0;x<w;x++) {
+        size_t row=turn==1 ? x : w-1-x, column=turn==1 ? h-1-y : y;
+        memcpy(to+(row*(size_t)h+column)*4,pixels+(size_t)y*stride+(size_t)x*4,4);
+    }
+    return data;
+}
 @implementation PFFrameView {
     CGImageRef _image;
-    int32_t _width, _height;
+    int32_t _width, _height; /* of the frame before it is turned */
+    int _shownTurn;           /* of the last accepted frame */
     CALayer *_frameLayer;
     NSTrackingArea *_tracking;
     /* CRT: the unfiltered frame as a texture, drawn by the shared shader into a
@@ -25,7 +40,7 @@
     int _current;
     CAMetalLayer *_crtLayer;
 }
-@synthesize crtProfile=_crtProfile, vrr=_vrr;
+@synthesize crtProfile=_crtProfile, vrr=_vrr, turn=_turn;
 - (BOOL)metalReady { return _pipeline!=nil; }
 - (void)setupMetal {
     if (getenv("PF_MACOS_METAL") && !strcmp(getenv("PF_MACOS_METAL"),"0")) return;
@@ -81,16 +96,17 @@
     if (!pixels || !pf_frame_valid(w,h,s)) return NO;
     /* Core Animation may retain an older image while compositing. Give every
        submitted image immutable storage, independent of the borrowed ABI view. */
-    CFDataRef data=CFDataCreate(NULL,pixels,(CFIndex)s*h);
+    CFDataRef data=_turn ? turnedPixels(pixels,w,h,s,_turn) : CFDataCreate(NULL,pixels,(CFIndex)s*h);
     if (!data) return NO;
+    int32_t iw=_turn ? h : w, ih=_turn ? w : h;
     CGDataProviderRef provider=CGDataProviderCreateWithCFData(data);
     CGColorSpaceRef color=CGColorSpaceCreateDeviceRGB();
-    CGImageRef image=CGImageCreate(w,h,8,32,s,color,
+    CGImageRef image=CGImageCreate(iw,ih,8,32,_turn ? iw*4 : s,color,
         kCGBitmapByteOrder32Big|kCGImageAlphaLast,provider,NULL,false,kCGRenderingIntentDefault);
     CGDataProviderRelease(provider); CGColorSpaceRelease(color); CFRelease(data);
     if (!image) return NO;
     if (_image) CGImageRelease(_image);
-    _image=image; _width=w; _height=h;
+    _image=image; _width=w; _height=h; _shownTurn=_turn;
     if (_pipeline) {
         int next=(_current+1)%3;
         [_readers[next] waitUntilCompleted]; _readers[next]=nil;
@@ -111,6 +127,7 @@
 - (void)placeFrame {
     if (!_image || !_frameLayer) return;
     double lw,lh; pf_logical_size(_width,_height,&lw,&lh);
+    if (_shownTurn) { double side=lw; lw=lh; lh=side; }
     double scale=fmin(self.bounds.size.width/lw,self.bounds.size.height/lh);
     _frameLayer.frame=CGRectMake((self.bounds.size.width-lw*scale)/2,
         (self.bounds.size.height-lh*scale)/2,lw*scale,lh*scale);
@@ -148,8 +165,10 @@
     id<MTLCommandBuffer> commands=[_queue commandBuffer];
     id<MTLRenderCommandEncoder> encoder=[commands renderCommandEncoderWithDescriptor:pass];
     PFCRTParams params={{(float)texture.width,(float)texture.height},_crtProfile,
-        pf_crt_strength((int)texture.height,pixels.height)};
+        pf_crt_strength((int)texture.height,_shownTurn ? pixels.width : pixels.height)};
+    int32_t turn=_shownTurn;
     [encoder setRenderPipelineState:_pipeline];
+    [encoder setVertexBytes:&turn length:sizeof turn atIndex:0];
     [encoder setFragmentTexture:texture atIndex:0];
     [encoder setFragmentBytes:&params length:sizeof params atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];

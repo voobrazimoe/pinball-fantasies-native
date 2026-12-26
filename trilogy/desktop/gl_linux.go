@@ -61,7 +61,6 @@ static pf_gl_program pf_gl_plain, pf_gl_crt;
 static GLuint pf_gl_texture;
 static int pf_gl_tw, pf_gl_th;
 static char pf_gl_message[512];
-static const GLfloat pf_gl_quad[16] = {-1,-1,0,1, 1,-1,1,1, -1,1,0,0, 1,1,1,0};
 static const char *pf_gl_vertex =
  "#version 110\n"
  "attribute vec2 aPosition;\nattribute vec2 aTexCoord;\nvarying vec2 vTexCoord;\n"
@@ -167,7 +166,7 @@ static void pf_gl_upload(const void *pixels, int w, int h, int stride) {
  }
  pf_glPixelStorei(0x0cf2, 0);
 }
-static int pf_gl_draw(SDL_Window *window, int cw, int ch, int x, int y, int w, int h, int mode, float strength) {
+static int pf_gl_draw(SDL_Window *window, int cw, int ch, int x, int y, int w, int h, int mode, float strength, const GLfloat *quad) {
  pf_gl_program p = mode && pf_gl_crt.id ? pf_gl_crt : pf_gl_plain;
  pf_glViewport(0, 0, cw, ch);
  pf_glClearColor(0, 0, 0, 1);
@@ -185,8 +184,8 @@ static int pf_gl_draw(SDL_Window *window, int cw, int ch, int x, int y, int w, i
  pf_glBindBuffer(0x8892, 0);
  pf_glEnableVertexAttribArray(0);
  pf_glEnableVertexAttribArray(1);
- pf_glVertexAttribPointer(0, 2, 0x1406, 0, 16, pf_gl_quad);
- pf_glVertexAttribPointer(1, 2, 0x1406, 0, 16, pf_gl_quad + 2);
+ pf_glVertexAttribPointer(0, 2, 0x1406, 0, 16, quad);
+ pf_glVertexAttribPointer(1, 2, 0x1406, 0, 16, quad + 2);
  pf_glDrawArrays(0x0005, 0, 4);
  return (int)pf_glGetError();
 }
@@ -276,13 +275,13 @@ func (h *hostWindow) presentGL(frame *image.RGBA, sourceSize image.Point) error 
 	C.pf_gl_upload(unsafe.Pointer(&frame.Pix[0]), C.int(size.X), C.int(size.Y), C.int(frame.Stride))
 	runtime.KeepAlive(frame)
 	client := h.glDrawableSize()
-	dst := aspectRect(client, logicalSize(sourceSize))
+	dst := aspectRect(client, turned(logicalSize(sourceSize), h.turn))
 	mode := 0
 	if h.gl.crt {
 		mode = int(h.gl.mode)
 	}
-	strength := crt.ScanlineStrength(size.Y, dst.Dy())
-	if e := C.pf_gl_draw(h.window, C.int(client.X), C.int(client.Y), C.int(dst.Min.X), C.int(dst.Min.Y), C.int(dst.Dx()), C.int(dst.Dy()), C.int(mode), C.float(strength)); e != 0 {
+	strength := crt.ScanlineStrength(size.Y, lineExtent(dst, h.turn))
+	if e := C.pf_gl_draw(h.window, C.int(client.X), C.int(client.Y), C.int(dst.Min.X), C.int(dst.Min.Y), C.int(dst.Dx()), C.int(dst.Dy()), C.int(mode), C.float(strength), (*C.GLfloat)(&quads[h.turn][0])); e != 0 {
 		return fmt.Errorf("OpenGL draw error %#x", int(e))
 	}
 	g := h.gl

@@ -5,17 +5,18 @@
 /* Metal form of trilogy/crt/shader.glsl: the same profiles, compiled when the
    view starts, plus mode 0, the plain frame (nearest), for variable refresh
    presentation without CRT. Keep the profiles in step. The vertex function draws the letterboxed
-   layer as one strip with the top row at v=0. */
+   layer as one strip with the top row at v=0. Its turn is PF_STATE_TURN. */
 static const char *const pf_crt_metal_source =
 "#include <metal_stdlib>\n"
 "using namespace metal;\n"
 "struct PFVertex { float4 position [[position]]; float2 uv; };\n"
 "struct PFParams { float2 source; int mode; float strength; };\n"
-"vertex PFVertex pf_crt_vertex(uint id [[vertex_id]]) {\n"
+"vertex PFVertex pf_crt_vertex(uint id [[vertex_id]], constant int &turn [[buffer(0)]]) {\n"
 "    float2 p = float2((id & 1u) ? 1.0 : -1.0, (id & 2u) ? 1.0 : -1.0);\n"
 "    PFVertex o;\n"
 "    o.position = float4(p, 0.0, 1.0);\n"
-"    o.uv = float2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5);\n"
+"    float2 at = float2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5);\n"
+"    o.uv = turn == 1 ? float2(at.y, 1.0 - at.x) : turn == 2 ? float2(1.0 - at.y, at.x) : at;\n"
 "    return o;\n"
 "}\n"
 "static float3 pf_linear(float3 c) {\n"

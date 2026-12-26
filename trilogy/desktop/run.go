@@ -73,6 +73,7 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 	// CRT exists only where the presenter has its GPU shader.
 	crt := host.presentCRT(crtOff)
 	core.SetCRTSupport(crt)
+	hostabi.SetTurnSupport(core, true)
 	audit, err := openPacingLog()
 	if err != nil {
 		return err
@@ -111,6 +112,7 @@ func Run(core hostabi.Core, first *image.RGBA, o Options) (err error) {
 			return nil
 		}
 		start = time.Now()
+		host.setTurn(hostabi.TurnOf(core))
 		err := host.presentFrame(frame, frame.Rect.Size())
 		audit.mark("present", start, host.presentation.IsFullscreen(), device)
 		return err

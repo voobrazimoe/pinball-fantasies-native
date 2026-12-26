@@ -11,5 +11,8 @@
 /* Variable refresh: every new frame goes out through Metal at once, at most
    once per game tick (PF_GAME_HZ), instead of at the display's fixed refresh. */
 @property(nonatomic) BOOL vrr;
+/* PF_STATE_TURN of the frames accepted from now on: 0 upright, 1 the picture's
+   top at the right edge, 2 at the left edge. */
+@property(nonatomic) int turn;
 - (BOOL)acceptPixels:(const uint8_t *)pixels width:(int32_t)w height:(int32_t)h stride:(int32_t)s;
 @end

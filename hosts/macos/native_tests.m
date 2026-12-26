@@ -286,6 +286,29 @@ static void frameTests(void) {
     assert(![frame animationForKey:@"contents"] && ![frame animationForKey:@"bounds"]);
     puts("PASS layer presenter: immutable frames, orientation, nearest colours, bars, selector aspect, resize without animation");
 }
+static void turnTests(void) {
+    /* The picture red green blue / white black black, 3x2, in a 2x3 view. */
+    uint8_t pixels[24]={255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255,0,0,0,255,0,0,0,255};
+    for (int turn=1;turn<=2;turn++) {
+        PFFrameView *view=[[PFFrameView alloc] initWithFrame:NSMakeRect(0,0,20,30)];
+        view.turn=turn;
+        assert([view acceptPixels:pixels width:3 height:2 stride:12]);
+        [view updateLayer];
+        CALayer *frame=view.layer.sublayers.firstObject;
+        assert(frame.frame.size.width==20 && frame.frame.size.height==30);
+        CGImageRef image=(__bridge CGImageRef)frame.contents;
+        assert(CGImageGetWidth(image)==2 && CGImageGetHeight(image)==3);
+        CFDataRef data=CGDataProviderCopyData(CGImageGetDataProvider(image));
+        const uint8_t *p=CFDataGetBytePtr(data);
+        const uint8_t *topLeft=turn==1 ? p+4 : p+2*8; /* of the upright picture */
+        const uint8_t *next=turn==1 ? topLeft+8 : topLeft-8;
+        assert(topLeft[0]==255 && topLeft[1]==0 && topLeft[2]==0);
+        assert(next[0]==0 && next[1]==255 && next[2]==0);
+        CFRelease(data);
+        if (view.metalReady) for (int profile=1;profile<=3;profile++) { view.crtProfile=profile; [view updateLayer]; }
+    }
+    puts("PASS turned picture: both directions, swapped shape, CRT draws");
+}
 static void digitKeyTests(void) {
     /* The digit row doubles F1-F8 (media keys on Mac keyboards). */
     const uint16_t digits[8]={18,19,20,21,23,22,26,28}, fkeys[8]={122,120,99,118,96,97,98,100};
@@ -324,6 +347,7 @@ static void abiTests(void) {
     assert(pf_engine_suspend(0)==PF_INVALID); assert(pf_engine_resume(0,0)==PF_INVALID);
     assert(pf_engine_set_action(0,PF_LEFT,1)==PF_INVALID); assert(pf_engine_key(0,57)==PF_INVALID);
     assert(pf_engine_gamepad(0,0,0,1)==PF_INVALID);
+    assert(pf_engine_set_turn_support(0,1)==PF_INVALID);
     assert(pf_engine_release(0)==PF_INVALID); assert(pf_engine_plunger_delta(0,8)==PF_INVALID);
     assert(pf_engine_plunger_fire(0)==PF_INVALID); assert(pf_engine_advance(0,0,NULL,NULL)==PF_INVALID);
     uint8_t *pixels; int32_t w,h,s; uint64_t ticks; uint32_t mode,table,flags;
@@ -506,7 +530,7 @@ static void gamepadTests(void) {
 
 int main(int argc,const char **argv) {
     @autoreleasepool {
-        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests(); digitKeyTests(); metalCRTTests();
+        abiTests(); gamepadTests(); modifierTests(); audioTests(); storageTests(); demoStorageTests(); frameTests(); turnTests(); digitKeyTests(); metalCRTTests();
         if (argc==2) { NSString *originals=[NSString stringWithUTF8String:argv[1]]; compatibilityImportTests(originals); bundledStorageTests(originals); journey(originals); }
         else puts("UNVERIFIED original-backed four-table macOS journey: external originals not supplied");
     }

@@ -309,6 +309,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
         uint64_t dropped=atomic_load(&_audio.ring.dropped);
         /* The CRT option exists only while the view can draw it with Metal. */
         [self check:pf_engine_set_crt_support(_engine,_view.metalReady ? 1 : 0)];
+        [self check:pf_engine_set_turn_support(_engine,1)];
         [self check:pf_engine_advance(_engine,[self now],pf_audio_enqueue,&_audio)];
         if (_pacing) _advanceTime=fmax(_advanceTime,([self now]-start)/1e6);
         if (atomic_load(&_audio.ring.dropped)!=dropped) {
@@ -324,6 +325,7 @@ static CVReturn pfDisplayLinkFired(CVDisplayLinkRef link,const CVTimeStamp *now,
         if (flags&2) { [NSApp terminate:nil]; return; }
         _mouseActive=(flags&4)!=0;
         _view.crtProfile=(flags&PF_STATE_CRT) ? (int)PF_STATE_CRT_PROFILE(flags) : 0;
+        _view.turn=(int)PF_STATE_TURN(flags);
         if (mode==PF_MODE_PAUSED || mode==PF_MODE_QUIT_QUESTION) pf_audio_pause(&_audio);
         else pf_audio_play(&_audio);
         [self updateCursor];

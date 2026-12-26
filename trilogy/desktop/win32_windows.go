@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/diagnostics"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/gamepad"
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 	"image"
 	"os"
 	"runtime"
@@ -115,6 +116,7 @@ type hostWindow struct {
 	lastDrawCall                             string
 	transitionDevice                         *AudioDevice
 	gl                                       *glPresenter // nil: GDI presentation
+	turn                                     hostabi.Turn
 }
 
 func utf(s string) *uint16                { p, _ := syscall.UTF16PtrFromString(s); return p }
@@ -162,7 +164,7 @@ func openHost(first *image.RGBA) (_ *hostWindow, err error) {
 	if v, _, e := up("AdjustWindowRectEx").Call(uintptr(unsafe.Pointer(&bounds)), style, 0, 0); v == 0 {
 		return nil, apiError("AdjustWindowRectEx", e)
 	}
-	h := &hostWindow{style: style, noPresent: os.Getenv("PF12_NO_PRESENT") == "1", size: first.Rect.Size(), pixels: frameBGRA(nil, first), dirty: true}
+	h := &hostWindow{style: style, noPresent: os.Getenv("PF12_NO_PRESENT") == "1", size: first.Rect.Size(), pixels: frameBGRA(nil, first, hostabi.TurnNone), dirty: true}
 	h.openInputLog()
 	defer func() {
 		if err != nil && h.inputLog != nil {
@@ -400,7 +402,7 @@ func (h *hostWindow) drawGL() error {
 	if err := h.serviceSources(); err != nil {
 		return err
 	}
-	if err := h.gl.draw(h.drawableSize(), logicalSize(h.size)); err != nil {
+	if err := h.gl.draw(h.drawableSize(), logicalSize(h.size), h.turn); err != nil {
 		// A driver reset or update ends the OpenGL context. GDI still draws, so
 		// the game goes on without CRT instead of closing.
 		fmt.Fprintln(os.Stderr, "OpenGL output lost, drawing with GDI:", err)
@@ -437,8 +439,8 @@ func (h *hostWindow) presentFrame(f *image.RGBA, sourceSize image.Point) error {
 		}
 		return nil
 	}
-	h.bitmapSize = f.Rect.Size()
-	h.pixels = frameBGRA(h.pixels, f)
+	h.bitmapSize = turned(f.Rect.Size(), h.turn)
+	h.pixels = frameBGRA(h.pixels, f, h.turn)
 	h.dirty = true
 	if err := h.draw(); err != nil {
 		return err
@@ -576,7 +578,7 @@ func (h *hostWindow) drawDC(dc uintptr) error {
 		if err := h.serviceSources(); err != nil {
 			return err
 		}
-		dst := aspectRect(size, logicalSize(h.size))
+		dst := aspectRect(size, turned(logicalSize(h.size), h.turn))
 		bi := bitmapInfo{Size: 40, Width: int32(h.bitmapSize.X), Height: -int32(h.bitmapSize.Y), Planes: 1, Bits: 32}
 		v, _, e := h.drawCall(callTimes, "StretchDIBits", h.surfaceDC, uintptr(dst.Min.X), uintptr(dst.Min.Y), uintptr(dst.Dx()), uintptr(dst.Dy()), 0, 0, uintptr(h.bitmapSize.X), uintptr(h.bitmapSize.Y), uintptr(unsafe.Pointer(&h.pixels[0])), uintptr(unsafe.Pointer(&bi)), 0, 0xcc0020)
 		runtime.KeepAlive(h.pixels)

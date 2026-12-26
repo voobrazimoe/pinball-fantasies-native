@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/crt"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/diagnostics"
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 	"image"
 	"os"
 	"runtime"
@@ -72,14 +73,6 @@ void main() {
     gl_FragColor = texture2D(uTexture, vTexCoord);
 }
 `
-
-// Full-viewport strip: position xy, texture uv with row 0 at the top.
-var quad = [16]float32{
-	-1, -1, 0, 1,
-	1, -1, 1, 1,
-	-1, 1, 0, 0,
-	1, 1, 1, 0,
-}
 
 type glProgram struct {
 	id                              uintptr
@@ -297,14 +290,14 @@ func (p *glPresenter) upload(f *image.RGBA) {
 }
 
 // draw letterboxes the texture into the client area and swaps.
-func (p *glPresenter) draw(client, logical image.Point) error {
+func (p *glPresenter) draw(client, logical image.Point, turn hostabi.Turn) error {
 	if client.X <= 0 || client.Y <= 0 || p.textureSize.X <= 0 {
 		return nil
 	}
 	p.callGL("glViewport", 0, 0, uintptr(client.X), uintptr(client.Y))
 	p.callGL("glClearColor", 0, 0, 0, 0)
 	p.callGL("glClear", glColorBufferBit)
-	dst := aspectRect(client, logical)
+	dst := aspectRect(client, turned(logical, turn))
 	p.callGL("glViewport", uintptr(dst.Min.X), uintptr(client.Y-dst.Max.Y), uintptr(dst.Dx()), uintptr(dst.Dy()))
 	program := p.plain
 	if p.mode != crtOff && p.crt.id != 0 {
@@ -316,7 +309,7 @@ func (p *glPresenter) draw(client, logical image.Point) error {
 	p.call("glUniform1i", uintptr(program.texture), 0)
 	if program.id == p.crt.id {
 		source := [2]float32{float32(p.textureSize.X), float32(p.textureSize.Y)}
-		strength := float32(crt.ScanlineStrength(p.textureSize.Y, dst.Dy()))
+		strength := float32(crt.ScanlineStrength(p.textureSize.Y, lineExtent(dst, turn)))
 		p.call("glUniform2fv", uintptr(program.source), 1, uintptr(unsafe.Pointer(&source[0])))
 		p.call("glUniform1i", uintptr(program.mode), uintptr(p.mode))
 		p.call("glUniform1fv", uintptr(program.strength), 1, uintptr(unsafe.Pointer(&strength)))
@@ -324,6 +317,7 @@ func (p *glPresenter) draw(client, logical image.Point) error {
 	p.call("glBindBuffer", glArrayBuffer, 0)
 	p.call("glEnableVertexAttribArray", 0)
 	p.call("glEnableVertexAttribArray", 1)
+	quad := &quads[turn]
 	p.call("glVertexAttribPointer", 0, 2, glFloat, 0, 16, uintptr(unsafe.Pointer(&quad[0])))
 	p.call("glVertexAttribPointer", 1, 2, glFloat, 0, 16, uintptr(unsafe.Pointer(&quad[2])))
 	p.callGL("glDrawArrays", glTriangleStrip, 0, 4)

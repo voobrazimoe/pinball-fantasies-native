@@ -247,6 +247,14 @@ func pf_engine_set_crt_support(h C.uint64_t, supported C.int32_t) C.int32_t {
 	})
 }
 
+//export pf_engine_set_turn_support
+func pf_engine_set_turn_support(h C.uint64_t, supported C.int32_t) C.int32_t {
+	return invoke(h, func(i *instance) C.int32_t {
+		SetTurnSupport(i.core, supported != 0)
+		return C.PF_OK
+	})
+}
+
 func (i *instance) copyFrame(frame *image.RGBA, p **C.uint8_t, w, h, stride *C.int32_t) C.int32_t {
 	n := len(frame.Pix)
 	if n > i.capacity {
@@ -295,6 +303,7 @@ func pf_engine_state(h C.uint64_t, tick *C.uint64_t, mode, table, flags *C.uint3
 		if s.CRT != 0 {
 			*flags |= C.PF_STATE_CRT | C.uint32_t(s.CRT&3)<<5
 		}
+		*flags |= C.uint32_t(TurnOf(i.core)) << 8
 		return C.PF_OK
 	})
 }

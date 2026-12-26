@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"testing"
+
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
 )
 
 func TestGDITransferRowsStrideChannels(t *testing.T) {
@@ -17,8 +19,49 @@ func TestGDITransferRowsStrideChannels(t *testing.T) {
 	f.SetRGBA(1, 2, color.RGBA{R: 7, G: 8, B: 9, A: 255})
 	f.SetRGBA(2, 2, color.RGBA{R: 10, G: 11, B: 12, A: 255})
 	want := []byte{3, 2, 1, 0, 6, 5, 4, 0, 9, 8, 7, 0, 12, 11, 10, 0}
-	if got := frameBGRA(nil, f); !bytes.Equal(got, want) {
+	if got := frameBGRA(nil, f, hostabi.TurnNone); !bytes.Equal(got, want) {
 		t.Fatalf("BGRX transfer: %v", got)
+	}
+}
+
+// The picture 1 2 3 / 4 5 6 in every turn, by the red of its pixels.
+func TestGDITransferTurns(t *testing.T) {
+	f := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for i := 0; i < 6; i++ {
+		f.Pix[i*4] = uint8(i + 1)
+	}
+	for turn, want := range [][]byte{
+		hostabi.TurnNone:  {1, 2, 3, 4, 5, 6},
+		hostabi.TurnRight: {4, 1, 5, 2, 6, 3},
+		hostabi.TurnLeft:  {3, 6, 2, 5, 1, 4},
+	} {
+		var got []byte
+		pixels := frameBGRA(nil, f, hostabi.Turn(turn))
+		for i := 2; i < len(pixels); i += 4 {
+			got = append(got, pixels[i])
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("turn %d: %v", turn, got)
+		}
+	}
+}
+
+// Each corner of the output samples the corner of the picture that the GDI
+// transfer puts there.
+func TestQuadsTurnAsTheTransfer(t *testing.T) {
+	f := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 0; i < 4; i++ {
+		f.Pix[i*4] = uint8(i)
+	}
+	for turn, quad := range quads {
+		pixels := frameBGRA(nil, f, hostabi.Turn(turn))
+		for i := 0; i < 16; i += 4 {
+			x, y := int(quad[i]+1)/2, int(1-quad[i+1])/2
+			u, v := int(quad[i+2]), int(quad[i+3])
+			if got, want := v*2+u, int(pixels[(y*2+x)*4+2]); got != want {
+				t.Errorf("turn %d, corner %d,%d: %d, not %d", turn, x, y, got, want)
+			}
+		}
 	}
 }
 func TestClientAspectAtDPIAndAllModes(t *testing.T) {
