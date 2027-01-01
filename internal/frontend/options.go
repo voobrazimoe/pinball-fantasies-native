@@ -43,13 +43,15 @@ func (m *Model) optionFields() []int {
 
 func (m *Model) optionSaveRow() int { return len(m.optionFields()) }
 
-// optionsTop is where the title stands, 18 lines above the next row as in DOS.
-// The longest list begins higher, or its last row would be cut off.
-func (m *Model) optionsTop() int {
+// optionY is the top of a row of the options; the title stands above the
+// first. DOS leaves an empty row between them, which the longest list has no
+// room for.
+func (m *Model) optionY(row int) int {
+	top := 50
 	if m.optionSaveRow() > 9 {
-		return 2
+		top = 28
 	}
-	return 14
+	return top + row*18
 }
 
 func (m *Model) optionsKey(k Key) {
@@ -158,10 +160,14 @@ func (v *View) optionsFrame(m *Model, whole bool) *image.RGBA {
 				s += " "
 			}
 		}
-		v.optionsText(out, font, s, 164+(24-len(s))*9, m.optionsTop()+i*18, level, font == v.Art.MonoFont)
+		y := m.optionY(i - 2)
+		if i == 0 {
+			y = min(14, m.optionY(-1)-6)
+		}
+		v.optionsText(out, font, s, 164+(24-len(s))*9, y, level, font == v.Art.MonoFont)
 	}
 	if m.OptionTick >= 45 && !m.OptionsLeaving {
-		v.selectorTextFont(out, v.Art.Font, ">", 175, m.optionsTop()+(2+m.OptionRow)*18, 63)
+		v.selectorTextFont(out, v.Art.Font, ">", 175, m.optionY(m.OptionRow), 63)
 	}
 	return out
 }

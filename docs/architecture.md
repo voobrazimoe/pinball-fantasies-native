@@ -12,7 +12,7 @@ The project has one shared native game implementation with platform-specific hos
 | Screens | One file per screen in `internal/frontend`, listed below, with its keys, its tick and its frame. `frontend.Model.Update` orders close, focus loss, input and one screen tick. | `trilogy/hostabi.Core` is the boundary for input, time, frames and PCM. |
 | CRT | `internal/frontend/crt.go` owns the S key and checks host support. `internal/settings` holds the saved selection. `engine.noticeCRT` shows a change. | `trilogy/crt` supplies profiles and shaders. The platform presenter applies the active profile. |
 | PAD HINTS, the panel with the gamepad's buttons | `internal/gamepad` lists and draws them; `internal/engine/engine.go` leaves them out when the option is off. | |
-| HEADPHONES | `internal/engine/engine.go` passes the finished sound through it. | `trilogy/headphones` softens the stereo. |
+| HEADPHONES, H key | `internal/frontend/headphones.go` owns the key. `internal/engine/engine.go` passes the finished sound through it. | `trilogy/headphones` softens the stereo. |
 | ROTATE | `internal/frontend/turn.go` owns the setting and the view that comes with it. | `trilogy/hostabi/turn.go` has the interface; the presenters in `trilogy/desktop` and `trilogy/hosts/macos` turn the picture after the CRT profile. |
 | Settings and scores | `internal/settings` reads and writes settings. `frontend/storage.go` handles settings save requests and write failures. `frontend/score_entry.go` inserts a score, and `frontend/scores.go` owns score storage. | `trilogy/settings` and `trilogy/storage` supply shared settings and file operations. Each host chooses the game’s data and state directories. |
 | Music and effects | `frontend/music.go` cycles the music mode with the M key. `internal/audio` owns Fantasies tracker playback and effects. `internal/tablemusic` holds the jingle, music option and mute code of all four tables; each table's `audio.go` gives its module positions. `internal/engine` displays the notice and delivers PCM. | `trilogy/music` defines the mode order and names. The host queues PCM to its audio device. |
@@ -42,6 +42,7 @@ Paths prefixed with `frontend/` above are relative to `internal/`. Each game int
 | Key | Context and action |
 | --- | --- |
 | S | During play or pause, cycle and save CRT if the host supports it. At initials it enters S. In attract it reaches the original cheat decoder. Without CRT support the ordinary screen handler receives S. |
+| H | During play or pause, switch and save HEADPHONES. Elsewhere it is a letter. |
 | M | During play, cycle music and jingles, jingles only, effects only. At initials it enters M. |
 | P | During play, pause once the resume delay expires. In pause, an ordinary key resumes. Focus loss always requests pause during play. |
 | Esc | Leave selector or closing text. Leave options after its input fade. In full-game play, abort to attract when the chute is ready. From attract or pause, open quit confirmation. Y confirms. |

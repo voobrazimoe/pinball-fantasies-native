@@ -48,6 +48,7 @@ type Engine struct {
 	crtSeen     bool
 	musicPicks  int // the M presses already shown
 	viewPicks   int // the V presses already shown
+	headPicks   int // the H presses already shown
 	snapshots   *snapshots
 	headphones  headphones.Mixer
 }
@@ -222,6 +223,10 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 	if m := e.runner.Runtime.Model; m.MusicPicks != e.musicPicks {
 		e.musicPicks = m.MusicPicks
 		e.notice.Show(m.MusicMode.Notice(), ns)
+	}
+	if m := e.runner.Runtime.Model; m.HeadphonesPicks != e.headPicks {
+		e.headPicks = m.HeadphonesPicks
+		e.notice.Show("HEADPHONES "+strings.TrimSpace(m.Settings.Values()[9]), ns)
 	}
 	if m := e.runner.Runtime.Model; m.ViewPicks != e.viewPicks {
 		e.viewPicks = m.ViewPicks

@@ -7,6 +7,7 @@ type Key uint8
 const (
 	Escape Key = 1
 	Enter  Key = 28
+	H      Key = 35
 	M      Key = 50
 	P      Key = 25
 	S      Key = 31
@@ -52,7 +53,7 @@ func (m *Model) handleKeys(keys []Key) (consumedTick bool, err error) {
 		keys = keys[len(keys)-1:]
 	} // SCAN_CODE is one byte.
 	for _, k := range keys {
-		if m.crtKey(k) || m.viewKey(k) || m.turnKey(k) {
+		if m.ownKey(k) {
 			continue
 		}
 		mode := m.Mode
@@ -64,6 +65,12 @@ func (m *Model) handleKeys(keys []Key) (consumedTick bool, err error) {
 		}
 	}
 	return false, nil
+}
+
+// ownKey does what a key of the port does, and reports whether k is one on
+// this screen. In attract the letters of the original cheats must get through.
+func (m *Model) ownKey(k Key) bool {
+	return m.crtKey(k) || m.viewKey(k) || m.headphonesKey(k) || m.turnKey(k)
 }
 
 // screenKey reports true when the key also consumes the tick without a

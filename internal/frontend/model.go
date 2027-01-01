@@ -127,6 +127,9 @@ type Model struct {
 	scrollKnown bool
 	turnScrolls bool // the view before the picture was turned scrolls; turn.go
 
+	// HeadphonesPicks counts H presses, likewise. See headphones.go.
+	HeadphonesPicks int
+
 	// Original cheats typed in attract (cheats.go).
 	cheatDecoder                     gameplay.CheatDecoder
 	cheatTimeline                    *presentation.CheatTimeline
