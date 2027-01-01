@@ -33,6 +33,7 @@ var textKeys = []struct {
 	{"matrix-table", []string{"top", "bottom"}},
 	{"rotate", []string{hostabi.TurnNone.String(), hostabi.TurnRight.String(), hostabi.TurnLeft.String()}},
 	{"gamepad-hints", []string{"off", "on"}},
+	{"headphones", []string{"off", "on"}},
 }
 
 func (c *Config) textField(i int) *byte {
@@ -55,8 +56,10 @@ func (c *Config) textField(i int) *byte {
 		return &c.WholeBottom
 	case 8:
 		return &c.Turn
-	default:
+	case 9:
 		return &c.PadHints
+	default:
+		return &c.Headphones
 	}
 }
 

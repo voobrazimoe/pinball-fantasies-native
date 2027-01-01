@@ -254,6 +254,26 @@ func TestPadHintsAreKept(t *testing.T) {
 	}
 }
 
+func TestHeadphonesAreKept(t *testing.T) {
+	c := Defaults()
+	if c.Headphones != 0 {
+		t.Fatal("on by default")
+	}
+	c.Cycle(9)
+	for _, c := range []Config{c, {CRT: CRTPiLite, MatrixTop: 1, WholeBottom: 1, Turn: 2, PadHints: 1, Headphones: 1}} {
+		if got, e := Decode(c.Bytes()); e != nil || got != c || c.Headphones != 1 {
+			t.Fatal(got, e)
+		}
+		if got := Defaults().ApplyText(c.Text()); got != c {
+			t.Fatal("settings.ini", got)
+		}
+	}
+	c.Cycle(9)
+	if c != Defaults() {
+		t.Fatal("HEADPHONES does not switch back", c)
+	}
+}
+
 func TestTurnIsKept(t *testing.T) {
 	c := Defaults()
 	for c.Turn = 1; c.Turn < 3; c.Turn++ {

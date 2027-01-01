@@ -15,6 +15,9 @@ const turnField = 7
 // padHintsField is PAD HINTS, the panel with the gamepad's buttons.
 const padHintsField = 8
 
+// headphonesField is HEADPHONES, the softer stereo.
+const headphonesField = 9
+
 func (m *Model) openOptions() {
 	m.OptionsOrigin = m.Mode
 	m.optionEntry = m.Settings
@@ -24,10 +27,11 @@ func (m *Model) openOptions() {
 	m.OptionsLeaving = false
 }
 
-// Options rows by settings field: the DOS menu, then MATRIX and PAD HINTS, then
-// CRT and ROTATE where the host has them. SAVE AND EXIT follows them.
+// Options rows by settings field: the DOS menu, then MATRIX, PAD HINTS and
+// HEADPHONES, then CRT and ROTATE where the host has them. SAVE AND EXIT
+// follows them.
 func (m *Model) optionFields() []int {
-	fields := []int{0, 1, 2, 3, 4, matrixField, padHintsField}
+	fields := []int{0, 1, 2, 3, 4, matrixField, padHintsField, headphonesField}
 	if m.CRTAvailable {
 		fields = append(fields, 5)
 	}
@@ -38,6 +42,15 @@ func (m *Model) optionFields() []int {
 }
 
 func (m *Model) optionSaveRow() int { return len(m.optionFields()) }
+
+// optionsTop is where the title stands, 18 lines above the next row as in DOS.
+// The longest list begins higher, or its last row would be cut off.
+func (m *Model) optionsTop() int {
+	if m.optionSaveRow() > 9 {
+		return 2
+	}
+	return 14
+}
 
 func (m *Model) optionsKey(k Key) {
 	if m.OptionTick < 45 || m.OptionsLeaving {
@@ -119,7 +132,7 @@ func (v *View) optionsFrame(m *Model, whole bool) *image.RGBA {
 		c.ScrollMode = settings.ScrollOff
 		values[matrixField] = c.Values()[matrixField]
 	}
-	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       ", "  ROTATE:       ", "  PAD HINTS:    "}
+	names := [...]string{"  BALLS:        ", "  ANGLE:        ", "  SCROLLING:    ", "  MUSIC:        ", "  RESOLUTION:   ", "  CRT:          ", "  MATRIX:       ", "  ROTATE:       ", "  PAD HINTS:    ", "  HEADPHONES:   "}
 	rows := []string{"OPTIONS MENU", ""}
 	for _, field := range m.optionFields() {
 		rows = append(rows, names[field]+values[field])
@@ -145,10 +158,10 @@ func (v *View) optionsFrame(m *Model, whole bool) *image.RGBA {
 				s += " "
 			}
 		}
-		v.optionsText(out, font, s, 164+(24-len(s))*9, 14+i*18, level, font == v.Art.MonoFont)
+		v.optionsText(out, font, s, 164+(24-len(s))*9, m.optionsTop()+i*18, level, font == v.Art.MonoFont)
 	}
 	if m.OptionTick >= 45 && !m.OptionsLeaving {
-		v.selectorTextFont(out, v.Art.Font, ">", 175, 50+m.OptionRow*18, 63)
+		v.selectorTextFont(out, v.Art.Font, ">", 175, m.optionsTop()+(2+m.OptionRow)*18, 63)
 	}
 	return out
 }

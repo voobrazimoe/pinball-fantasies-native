@@ -47,3 +47,13 @@ func TestTurnOption(t *testing.T) {
 		}
 	}
 }
+
+// Every row fits into the picture, 240 lines with letters of 14.
+func TestOptionsFit(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		m := &Model{Mode: Options, CRTAvailable: on, TurnAvailable: on}
+		if y := m.optionsTop() + (2+m.optionSaveRow())*18; y+14 > 240 {
+			t.Fatal("SAVE AND EXIT is cut off", on, y)
+		}
+	}
+}

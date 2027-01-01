@@ -450,7 +450,7 @@ func TestCRTHiddenWithoutGPU(t *testing.T) {
 	runKey(t, r, F5)
 	runTicks(t, r, 46)
 	runKey(t, r, Up) // straight to SAVE AND EXIT
-	if r.Model.OptionRow != 7 {
+	if r.Model.OptionRow != 8 {
 		t.Fatal("CRT row present without the GPU shader")
 	}
 	runKey(t, r, Enter)

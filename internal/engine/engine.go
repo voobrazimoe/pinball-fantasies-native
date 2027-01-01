@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/headphones"
 	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/overlay"
 )
 
@@ -48,6 +49,7 @@ type Engine struct {
 	musicPicks  int // the M presses already shown
 	viewPicks   int // the V presses already shown
 	snapshots   *snapshots
+	headphones  headphones.Mixer
 }
 
 func Load(data, state string, ns int64) (*Engine, error) {
@@ -208,7 +210,14 @@ func (e *Engine) Advance(ns int64, pcm func([]byte) error) error {
 		e.touchSet = false
 		e.delta = 0
 		e.fire = false
-	}, pcm)
+	}, func(sound []byte) error {
+		e.headphones.On = e.runner.Runtime.Model.Settings.Headphones != 0
+		e.headphones.Process(sound)
+		if pcm == nil {
+			return nil
+		}
+		return pcm(sound)
+	})
 	e.noticeCRT(ns)
 	if m := e.runner.Runtime.Model; m.MusicPicks != e.musicPicks {
 		e.musicPicks = m.MusicPicks

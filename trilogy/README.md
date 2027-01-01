@@ -43,6 +43,8 @@ provides its own logic; everything around it lives here.
   as the CRT profile's name when S changes it.
 - `music`: the M key's three modes (music and jingles, jingles only,
   effects only) and their `settings.ini` values.
+- `headphones`: softer stereo for headphones: each side gets the lows of the
+  other. Off, it leaves the sound alone.
 - `cdaudio`: a game CD's audio tracks from OGG files (GOG's
   `MUSIC/TrackNN.ogg`), for games that ask MSCDEX to play CD audio.
 
