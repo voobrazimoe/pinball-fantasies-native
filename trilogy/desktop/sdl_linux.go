@@ -28,6 +28,7 @@ static int pf6_key(SDL_Scancode k) {
  case SDL_SCANCODE_F1:return 59;case SDL_SCANCODE_F2:return 60;case SDL_SCANCODE_F3:return 61;case SDL_SCANCODE_F4:return 62;
  case SDL_SCANCODE_F5:return 63;case SDL_SCANCODE_F6:return 64;case SDL_SCANCODE_F7:return 65;case SDL_SCANCODE_F8:return 66;case SDL_SCANCODE_F9:return 67;case SDL_SCANCODE_F10:return 68;case SDL_SCANCODE_UP:return 72;case SDL_SCANCODE_DOWN:return 80;case SDL_SCANCODE_LEFT:return 75;case SDL_SCANCODE_RIGHT:return 77;
  case SDL_SCANCODE_KP_MULTIPLY:return 55;case SDL_SCANCODE_TAB:return 15;
+ case SDL_SCANCODE_CAPSLOCK:return 0x3A;case SDL_SCANCODE_LSHIFT:return 0x2A;case SDL_SCANCODE_RSHIFT:return 0x36;case SDL_SCANCODE_LCTRL:case SDL_SCANCODE_RCTRL:return 0x1D;
  }
  const char *letters="qwertyuiopasdfghjklzxcvbnm";
  const int scans[]={16,17,18,19,20,21,22,23,24,25,30,31,32,33,34,35,36,37,38,44,45,46,47,48,49,50};

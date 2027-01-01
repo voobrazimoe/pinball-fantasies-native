@@ -92,6 +92,14 @@ func (k *windowsKeys) key(vk uint32, l uintptr, makeKey bool) []hostEvent {
 	switch vk {
 	case 9:
 		code = keyTab
+	case 0x14:
+		code = keyCapsLock
+	case 0xa0:
+		code = keyLeftShift
+	case 0xa1:
+		code = keyRightShift
+	case 0xa2, 0xa3:
+		code = keyCtrl
 	case 27:
 		code = 1
 	case 13:

@@ -20,6 +20,7 @@ typedef struct {
 void pf_input_init(PFInput *, PFEmit, void *);
 void pf_input_key(PFInput *, uint16_t, bool down, bool repeat, bool command, bool option);
 void pf_input_modifiers(PFInput *, const bool sides[6]);
+void pf_input_caps_lock(PFInput *p);
 void pf_input_swap_shift(PFInput *, bool swapped);
 void pf_input_focus(PFInput *, bool);
 void pf_input_button(PFInput *, bool down, bool mouseActive);

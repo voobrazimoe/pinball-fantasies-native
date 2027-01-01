@@ -27,6 +27,8 @@ void pf_macos_focus(PFInput *input,bool focused,uint64_t flags) {
 void pf_macos_modifiers(PFInput *input,uint16_t changedKey,uint64_t flags) {
     unsigned changed=6;
     for (unsigned i=0;i<6;i++) if (changedKey==keys[i]) changed=i;
+    /* Caps Lock reports each press once, as a change of its state. */
+    if (changedKey==57) pf_input_caps_lock(input);
     /* Command, Caps Lock and unrelated events cannot alter flippers. */
     if (changed==6) return;
     bool wasDown=input->physicalModifiers[changed];

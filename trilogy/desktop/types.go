@@ -43,9 +43,18 @@ var TabKey uint8
 // and Dreams want of them; Illusions' menu reads them.
 var SideArrows bool
 
-// The make codes that the keyboard layers give Tab and the side arrows.
+// ModifierKeys sends Caps Lock, Shift and Ctrl as their make codes. Without it
+// they are any other key (127); Illusions' hidden greetings read them. They
+// work the flippers either way.
+var ModifierKeys bool
+
+// The make codes that the keyboard layers give the keys above.
 const (
 	keyTab        = 0x0F
+	keyCtrl       = 0x1D
+	keyLeftShift  = 0x2A
+	keyRightShift = 0x36
+	keyCapsLock   = 0x3A
 	keyLeftArrow  = 0x4B
 	keyRightArrow = 0x4D
 )
@@ -60,6 +69,12 @@ func makeCode(key int) uint8 {
 	}
 	if (key == keyLeftArrow || key == keyRightArrow) && !SideArrows {
 		return 127
+	}
+	switch key {
+	case keyCtrl, keyLeftShift, keyRightShift, keyCapsLock:
+		if !ModifierKeys {
+			return 127
+		}
 	}
 	return uint8(key)
 }

@@ -2,6 +2,11 @@
 #include <limits.h>
 #include <string.h>
 
+/* A game that reads Caps Lock, Shift and Ctrl as keys defines this as 1. */
+#ifndef PF_GAME_MODIFIER_KEYS
+#define PF_GAME_MODIFIER_KEYS 0
+#endif
+
 uint8_t pf_make_code(uint16_t k) {
     switch (k) {
     case 53: return 1; case 36: case 76: return 28; case 49: return 57;
@@ -66,15 +71,20 @@ void pf_input_key(PFInput *p, uint16_t k, bool down, bool repeat, bool command, 
 void pf_input_modifiers(PFInput *p, const bool sides[6]) {
     if (!p->focused) return;
     const unsigned keys[6]={56,60,59,62,58,61};
-    unsigned makes=0;
+    const uint8_t codes[6]={0x2A,0x36,0x1D,0x1D,127,127};
+    bool makes[6];
     for (unsigned i=0;i<6;i++) {
-        if (sides[i] && !p->down[keys[i]]) makes++;
+        makes[i]=sides[i] && !p->down[keys[i]];
         p->down[keys[i]]=sides[i];
     }
     holds(p);
     /* Modifier-only native events must also reach shared pause/quit semantics,
        as ordinary desktop modifier makes do. They are never auto-repeat. */
-    while (makes--) event(p,PF_EVENT_KEY,127,0);
+    for (unsigned i=0;i<6;i++) if (makes[i])
+        event(p,PF_EVENT_KEY,PF_GAME_MODIFIER_KEYS ? codes[i] : 127,0);
+}
+void pf_input_caps_lock(PFInput *p) {
+    if (PF_GAME_MODIFIER_KEYS && p->focused) event(p,PF_EVENT_KEY,0x3A,0);
 }
 void pf_input_focus(PFInput *p, bool focused) {
     if (!focused) {
